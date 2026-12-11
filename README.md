@@ -1,4 +1,4 @@
-# BUILD A RESCUE ROBOT! (v0.1 MVP)
+# BUILD A RESCUE ROBOT! (v0.2)
 
 Garajda robotunu parça parça kur, felaket bölgelerinde mahsur kalan küçük robotları kurtar,
 para kazan, daha iyi parçalar al. Roblox / Luau.
@@ -34,25 +34,50 @@ Rojo kullanmak istersen `default.project.json` hazır (`rojo serve`).
 | `src/server/Services/WorldService.lua` | Garaj ve görev haritaları (bloklardan) |
 | `src/server/Services/RobotService.lua` | Takılı parçalara göre robot görünümü |
 | `src/server/Services/LeaderboardService.lua` | Global sıralama (OrderedDataStore) |
+| `src/server/Services/TrainingService.lua` | AFK eğitim istasyonları, işçi robot geliri, hediyeler, günlük ödül |
 | `src/client/Main.client.lua` | Arayüz, HUD, bildirimler |
 
 ## Neler var
 - 15 parça, 5 yuva (Drive, Motor, Tool, Battery, Utility), mağaza + envanter + takma
-- 2 görev: RUBBLE RUN (enkaz yavaşlatır) ve FLOOD ZONE (su yavaşlatır, ilki bitince açılır)
+- 2 görev, her biri 10 seviyeli. Seviye arttıkça robot sayısı, ödül ve zor engeller artar
 - Her oyuncuya ayrı görev alanı, batarya süresi, kurtarma (E) ve teslim (E), kapasite ve menzil
-- Teslim edilen robotun parası süre bitse de oyuncuda kalır, bonus yalnız görev bitince
-- PC (WASD + E) ve mobil (Roblox joystick + dokunmatik düğmeler), takip kamerası
-- Kayıt, global sıralama, sunucu taraflı doğrulama, istek hız sınırı
-- Arayüz cihaz Türkçe ise Türkçe, değilse İngilizce
+- PC (WASD + E) ve mobil, kayıt, global sıralama, sunucu taraflı doğrulama
+- Arayüz ve dünyadaki yazılar cihaz Türkçe ise Türkçe, değilse İngilizce
+
+## v0.2 oyun döngüsü
+**AFK → robot güçlenir → zor seviye açılır → daha çok para → daha iyi parça → daha hızlı AFK**
+
+- **Eğitim alanı (AFK):** Garajın önünde 4 istasyon var. Robot istasyonun üstünde durdukça o özellik XP toplar:
+  Motor Test Bandı (+%4 hız/seviye), Şarj İstasyonu (+5 sn batarya), Süspansiyon Rampası (+3° tırmanma),
+  Hidrolik Pres (+1 güç). Eğitim hızı ilgili parçanın kademesiyle (+%50/kademe) ve kurtarılan robot
+  sayısıyla (+%1/robot, en çok +%100) artar.
+- **İşçi robotlar:** Kurtarılan her robot, oyunda kalındıkça dakikada $1 getirir (en çok 60 robot sayılır).
+- **Oyunda kalma hediyeleri:** Oturumun 5/10/20/30/45/60. dakikasında $100 ile $1600 arası.
+- **Günlük seri:** 7 gün, $150 ile $2000 arası; gün kaçarsa seri baştan.
+- **Engeller (fiziksel, sahte değil):**
+  - *Tepe:* Gerçek rampa. Robotun tırmanma açısı (Humanoid.MaxSlopeAngle) rampanın açısından küçükse robot çıkamaz.
+    Açı seviye ile 30°'den 66°'ye çıkar. Paletli sürüş +10°, yüzdürücü -4°.
+  - *Çökmüş oda:* Kapıyı enkaz kapatır, robotun gücü yetmezse kaldıramaz. Duvarın arkasındaki robot görüş hattı olmadan alınamaz.
+  - *Derin su adası:* Yüzdürücü takılı değilse görünmez sınır robotu durdurur.
+- **Çarpışma:** Robotun görünmez bir gövde kutusu var. Duvar, makine, ev, araba ve enkazdan geçemez.
+  Küçük moloz ve devrik kütükler alçak, robot bunların içinden değil üstünden geçer.
 
 ## Test durumu (12 Aralık 2026, Studio'da elle denendi)
-Çalıştığı görüldü: açılış, garaj, parça satın alma ve takma, görev başlatma, sürüş, enkaz yavaşlaması,
-kurtarma, teslim ve para, kapasite sınırı, Rubble Run tamamlama ve bonus, Flood Zone kilidinin açılması, suda yavaşlama ve yüzdürücü, batarya bitişi, garaja dönüş.
+v0.1'de görülenler: açılış, garaj, satın alma/takma, sürüş, kurtarma/teslim, Rubble Run tamamlama, Flood kilidi, batarya bitişi.
 
-**Denenmedi:** FLOOD ZONE'u 4 robotla bitirme, gerçek DataStore kaydı (Studio'da kapalı),
-global sıralama, mobil cihaz, 2+ oyuncu. Ayrıntı: `TEST.md`.
+v0.2'de görülenler: günlük ödül, Robot paneli, motor istasyonunda XP dolması, seviye seçici ve gereksinim listesi,
+30° tepeye çıkış (tırmanma 32°) ve 20°'de rampanın dibinde kalma, Güç 1 ile enkazın kalkmaması ("Güç 2 gerekiyor"),
+Güç 2 ile kalkması, odaya girip robotu alma, oda duvarında durma, yüzdürücüsüz derin su sınırında durma,
+yüzdürücüyle adaya gidip kurtarma, işçi robot geliri (+$10/dk), 5. dakika hediyesi (+$100), Türkçe E yazıları ve istasyon tabelaları.
 
-## Bilinçli sınırlar (v0.1)
-- Robot hareketi Humanoid tabanlı (kinematik). Gerçek fizikle parça yerleştirme yok.
+**Denenmedi:** Bir istasyonda tam seviye atlama (ilk seviye 30 sn), SV2+ görevi baştan sona bitirme ve sonraki seviyenin açılması,
+gerçek DataStore kaydı (v1 kayıtların v2'ye taşınması dahil), global sıralama, mobil, 2+ oyuncu. Ayrıntı: `TEST.md`.
+
+## Studio test kancası
+Yalnız Studio'da `ServerStorage.RRDebug` oluşur (canlı oyunda yok). Sunucu komut satırından:
+`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`.
+
+## Bilinçli sınırlar
+- Robot hareketi Humanoid tabanlı (kinematik). Tam araç fiziği (süspansiyon yayı, tekerlek sürtünmesi) yok.
 - Ses yok: uydurma asset ID kullanmamak için eklenmedi. Creator Store'dan lisansı uygun ses seçilip eklenmeli.
 - Gamepass / Developer Product yok. Ürün ID'leri Creator Dashboard'da açılmadan yazılamaz.

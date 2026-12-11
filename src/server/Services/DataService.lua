@@ -39,12 +39,19 @@ local function defaultData()
 		owned[id] = true
 	end
 	local unlocked = {}
+	local levels = {}
 	for id, m in pairs(Config.Missions) do
 		if m.StartUnlocked then
 			unlocked[id] = true
+			levels[id] = 1
+		else
+			levels[id] = 0
 		end
 	end
 	return {
+		Stats = Config.DefaultStats(),
+		MissionLevels = levels, -- açılmış en yüksek görev seviyesi (0 = kilitli)
+		Daily = { Day = 0, Streak = 0 },
 		Version = Config.DataVersion,
 		Cash = Config.StartingCash,
 		Xp = 0,
@@ -114,6 +121,33 @@ local function reconcile(raw)
 				data.BestTimes[id] = tonumber(v)
 			end
 		end
+	end
+	-- v2: robot seviyeleri
+	if type(raw.Stats) == "table" then
+		for _, name in ipairs(Config.StatOrder) do
+			local s = raw.Stats[name]
+			if type(s) == "table" then
+				data.Stats[name].Level = math.clamp(safeNumber(s.Level, 1), 1, Config.Stats[name].Max)
+				data.Stats[name].Xp = safeNumber(s.Xp, 0)
+			end
+		end
+	end
+	-- v2: görev seviyeleri (v1'de açık olan görev seviye 1 sayılır)
+	for id in pairs(Config.Missions) do
+		if data.Unlocked[id] then
+			data.MissionLevels[id] = math.max(data.MissionLevels[id] or 0, 1)
+		end
+	end
+	if type(raw.MissionLevels) == "table" then
+		for id, v in pairs(raw.MissionLevels) do
+			if Config.Missions[id] then
+				data.MissionLevels[id] = math.clamp(safeNumber(v, 0), data.MissionLevels[id] or 0, Config.MaxMissionLevel)
+			end
+		end
+	end
+	if type(raw.Daily) == "table" then
+		data.Daily.Day = safeNumber(raw.Daily.Day, 0)
+		data.Daily.Streak = math.clamp(safeNumber(raw.Daily.Streak, 0), 0, #Config.DailyRewards)
 	end
 	data.Version = Config.DataVersion
 	return data

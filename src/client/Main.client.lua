@@ -48,6 +48,9 @@ local FONT_TITLE = Enum.Font.FredokaOne
 local state = nil
 local openPanelName = nil
 local selectedSlot = "Drive"
+local selectedLevel = {} -- görev id -> seçilen seviye
+local refreshRewards -- ileri bildirim
+local trainHudRef = nil
 local warnedSave = false
 
 ---------------------------------------------------------------- yardımcılar
@@ -65,7 +68,7 @@ local function corner(inst, r)
 end
 
 local function stroke(inst, color, thickness)
-	make("UIStroke", { Color = color, Thickness = thickness or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
+	return make("UIStroke", { Color = color, Thickness = thickness or 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inst)
 end
 
 local function text(parent, props)
@@ -169,7 +172,7 @@ local rescuedLabel = pill(TH.cyan, 190)
 local menu = make("Frame", {
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 16, 0.56, 0), -- sol üstteki Roblox sohbet kutusunun altında
-	Size = UDim2.fromOffset(190, 230),
+	Size = UDim2.fromOffset(190, 300),
 	BackgroundTransparency = 1,
 }, gui)
 make("UIListLayout", { Padding = UDim.new(0, 12) }, menu)
@@ -177,6 +180,9 @@ make("UIListLayout", { Padding = UDim.new(0, 12) }, menu)
 local openPanel -- ileri bildirim
 button(menu, L("garage"), TH.orange, UDim2.fromOffset(190, 64), function()
 	openPanel("garage")
+end)
+button(menu, L("robot"), TH.green, UDim2.fromOffset(190, 64), function()
+	openPanel("robot")
 end)
 button(menu, L("missions"), TH.cyan, UDim2.fromOffset(190, 64), function()
 	openPanel("missions")
@@ -306,10 +312,10 @@ local function showResult(res)
 	toast(L(res.msg, unpack(args)), res.ok and TH.green or TH.red)
 end
 
-local function invoke(action, arg)
+local function invoke(action, arg, arg2)
 	task.spawn(function()
 		local ok, res = pcall(function()
-			return Request:InvokeServer(action, arg)
+			return Request:InvokeServer(action, arg, arg2)
 		end)
 		if ok then
 			showResult(res)
@@ -353,12 +359,13 @@ local function renderGarage()
 		b.TextColor3 = active and TH.bg or TH.text
 	end
 
-	local s = Config.GetStats(state.equipped)
+	local s = state.robot or Config.GetStats(state.equipped, state.stats)
 	text(content, {
-		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 28), TextSize = 18, TextColor3 = TH.cyan,
+		Position = UDim2.fromOffset(0, 54), Size = UDim2.new(1, 0, 0, 28), TextSize = 16, TextColor3 = TH.cyan,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Text = string.format("%s %d   |   %s %d   |   %s %d   |   %s %ds",
-			L("speed"), s.Speed, L("range"), s.Range, L("capacity"), s.Capacity, L("duration"), s.Duration),
+		Text = string.format("%s %.1f | %s %d | %s %d | %s %ds | %s %d° | %s %d%s",
+			L("speed"), s.Speed, L("range"), s.Range, L("capacity"), s.Capacity, L("duration"), s.Duration,
+			L("climb"), s.Climb, L("power"), s.Power, s.Floats and (" | " .. L("floats")) or ""),
 	})
 
 	local row = make("Frame", { Position = UDim2.fromOffset(0, 90), Size = UDim2.new(1, 0, 1, -90), BackgroundTransparency = 1 }, content)
@@ -393,46 +400,133 @@ local function renderGarage()
 	end
 end
 
+local function renderRobot()
+	panelTitle.Text = L("robot") .. "  -  " .. L("robot_level", state and state.robotLevel or 1)
+	clear(content)
+	if not state then
+		return
+	end
+	text(content, {
+		Size = UDim2.new(1, 0, 0, 26), TextSize = 18, TextColor3 = TH.cyan, Text = L("train_where"),
+	})
+	local list = make("Frame", { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 320), BackgroundTransparency = 1 }, content)
+	make("UIListLayout", { Padding = UDim.new(0, 8) }, list)
+	for _, name in ipairs(Config.StatOrder) do
+		local def = Config.Stats[name]
+		local st = state.stats and state.stats[name] or { Level = 1, Xp = 0 }
+		local maxed = st.Level >= def.Max
+		local row = make("Frame", { Size = UDim2.new(1, 0, 0, 72), BackgroundColor3 = TH.card }, list)
+		corner(row, 12)
+		stroke(row, def.Color, 2)
+		text(row, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(0.5, 0, 0, 28), Font = FONT_TITLE, TextSize = 24, TextColor3 = def.Color, TextXAlignment = Enum.TextXAlignment.Left,
+			Text = L("stat_" .. name) .. "  " .. L("level") .. " " .. st.Level .. "/" .. def.Max })
+		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0.5, -14, 0, 24), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Right,
+			Text = L("station_" .. name) .. "  •  " .. L("eff_" .. name) })
+		local back = make("Frame", { Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -150, 0, 18), BackgroundColor3 = TH.bg }, row)
+		corner(back, 9)
+		local need = Config.XpToNext(st.Level)
+		local fill = make("Frame", { Size = UDim2.fromScale(maxed and 1 or math.clamp(st.Xp / need, 0, 1), 1), BackgroundColor3 = def.Color }, back)
+		corner(fill, 9)
+		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 38), Size = UDim2.fromOffset(124, 26), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right,
+			Text = maxed and L("maxed") or string.format("%d / %d", math.floor(st.Xp), need) })
+	end
+	text(content, {
+		Position = UDim2.new(0, 0, 1, -56), Size = UDim2.new(1, 0, 0, 24), TextSize = 18, TextColor3 = TH.green,
+		Text = L("workers", state.workerPay or 0),
+	})
+	text(content, {
+		Position = UDim2.new(0, 0, 1, -28), Size = UDim2.new(1, 0, 0, 24), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted,
+		Text = L("rate_tip"),
+	})
+end
+
 local function renderMissions()
 	panelTitle.Text = L("missions")
 	clear(content)
 	if not state then
 		return
 	end
+	local robot = state.robot or Config.GetStats(state.equipped, state.stats)
 	local row = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, content)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 18), HorizontalAlignment = Enum.HorizontalAlignment.Center }, row)
 	for _, id in ipairs(Config.MissionOrder) do
 		local m = Config.Missions[id]
-		local unlocked = state.unlocked[id] == true
-		local done = state.completed[id] == true
-		local card = make("Frame", { Size = UDim2.fromOffset(360, 400), BackgroundColor3 = TH.card }, row)
+		local maxLevel = (state.missionLevels and state.missionLevels[id]) or 0
+		local unlocked = maxLevel >= 1
+		local card = make("Frame", { Size = UDim2.fromOffset(360, 410), BackgroundColor3 = TH.card }, row)
 		corner(card, 16)
 		stroke(card, unlocked and (m.Hazard == "Water" and TH.cyan or TH.orange) or TH.gray, 2)
-		text(card, { Position = UDim2.fromOffset(16, 14), Size = UDim2.new(1, -32, 0, 40), Font = FONT_TITLE, TextSize = 32, TextColor3 = TH.yellow, Text = m.Name })
-		text(card, { Position = UDim2.fromOffset(16, 60), Size = UDim2.new(1, -32, 0, 60), Font = FONT_REG, TextSize = 18, TextColor3 = TH.muted, Text = m.Desc[lang] or m.Desc.en })
-		local best = state.bestTimes and state.bestTimes[id]
-		local info = string.format("%s: %d\n%s: $%d\n%s: $%d", L("robots"), m.RobotCount, L("reward"), m.RewardPerRobot, L("bonus"), m.CompletionBonus)
-		if best then
-			info = info .. string.format("\n%s: %.1fs", L("best"), best)
-		end
-		text(card, { Position = UDim2.fromOffset(16, 128), Size = UDim2.new(1, -32, 0, 120), TextSize = 21, TextColor3 = TH.text, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = info })
-		local b
-		if unlocked then
-			b = button(card, done and L("replay") or L("start"), TH.green, UDim2.new(1, -32, 0, 60), function()
-				openPanel(nil)
-				invoke("StartMission", id)
-			end)
-		else
+		text(card, { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 36), Font = FONT_TITLE, TextSize = 30, TextColor3 = TH.yellow, Text = m.Name })
+		text(card, { Position = UDim2.fromOffset(16, 46), Size = UDim2.new(1, -32, 0, 40), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, Text = m.Desc[lang] or m.Desc.en })
+		if not unlocked then
 			local prev = nil
 			for _, other in ipairs(Config.MissionOrder) do
 				if Config.Missions[other].Unlocks == id then
 					prev = Config.Missions[other].Name
 				end
 			end
-			b = button(card, L("locked"), TH.gray, UDim2.new(1, -32, 0, 60), nil)
+			local b = button(card, L("locked"), TH.gray, UDim2.new(1, -32, 0, 60), nil)
+			b.Position = UDim2.new(0, 16, 1, -76)
 			text(card, { Position = UDim2.new(0, 16, 1, -120), Size = UDim2.new(1, -32, 0, 40), TextSize = 17, TextColor3 = TH.muted, Text = L("unlock_req", prev or "?") })
+		else
+			local lv = math.clamp(selectedLevel[id] or maxLevel, 1, maxLevel)
+			selectedLevel[id] = lv
+			local spec = Config.MissionSpec(id, lv)
+
+			-- seviye seçici
+			local prevB = button(card, "<", lv > 1 and TH.orange or TH.gray, UDim2.fromOffset(48, 44), function()
+				if lv > 1 then
+					selectedLevel[id] = lv - 1
+					renderMissions()
+				end
+			end)
+			prevB.Position = UDim2.fromOffset(16, 92)
+			local nextB = button(card, ">", lv < maxLevel and TH.orange or TH.gray, UDim2.fromOffset(48, 44), function()
+				if lv < maxLevel then
+					selectedLevel[id] = lv + 1
+					renderMissions()
+				end
+			end)
+			nextB.AnchorPoint = Vector2.new(1, 0)
+			nextB.Position = UDim2.new(1, -16, 0, 92)
+			text(card, { Position = UDim2.fromOffset(70, 92), Size = UDim2.new(1, -140, 0, 44), Font = FONT_TITLE, TextSize = 30, TextColor3 = TH.text,
+				Text = L("level") .. " " .. lv .. " / " .. maxLevel })
+
+			local best = (lv == 1) and state.bestTimes and state.bestTimes[id]
+			local info = string.format("%s: %d   %s: $%d\n%s: $%d", L("robots"), spec.robots, L("reward"), spec.reward, L("bonus"), spec.bonus)
+			if best then
+				info = info .. string.format("   %s: %.1fs", L("best"), best)
+			end
+			text(card, { Position = UDim2.fromOffset(16, 146), Size = UDim2.new(1, -32, 0, 56), TextSize = 19, TextColor3 = TH.text, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = info })
+
+			-- gereksinimler: robot bunları karşılıyor mu
+			local reqs = {}
+			local allOk = true
+			local function req(label, ok)
+				table.insert(reqs, { label, ok })
+				allOk = allOk and ok
+			end
+			if spec.slope then
+				req(L("need_climb", spec.slope) .. "  (" .. robot.Climb .. "°)", robot.Climb >= spec.slope)
+			end
+			if spec.power then
+				req(L("need_power_req", spec.power) .. "  (" .. robot.Power .. ")", robot.Power >= spec.power)
+			end
+			if spec.floats then
+				req(L("need_floats"), robot.Floats == true)
+			end
+			text(card, { Position = UDim2.fromOffset(16, 206), Size = UDim2.new(1, -32, 0, 24), TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("requirements") .. ":" })
+			for i, r in ipairs(reqs) do
+				text(card, { Position = UDim2.fromOffset(16, 206 + i * 26), Size = UDim2.new(1, -32, 0, 24), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = r[2] and TH.green or TH.red, Text = (r[2] and "✓ " or "✗ ") .. r[1] })
+			end
+
+			local b = button(card, (allOk and L("start") or L("not_ready")) .. "  " .. L("level") .. " " .. lv, allOk and TH.green or TH.orange, UDim2.new(1, -32, 0, 60), function()
+				openPanel(nil)
+				invoke("StartMission", id, lv)
+			end)
+			b.Position = UDim2.new(0, 16, 1, -76)
 		end
-		b.Position = UDim2.new(0, 16, 1, -76)
 	end
 end
 
@@ -480,10 +574,15 @@ openPanel = function(name)
 	end
 	openPanelName = name
 	panel.Visible = true
+	if trainHudRef then
+		trainHudRef.Visible = false
+	end
 	if name == "garage" then
 		renderGarage()
 	elseif name == "missions" then
 		renderMissions()
+	elseif name == "robot" then
+		renderRobot()
 	elseif name == "ranks" then
 		renderRanks()
 	end
@@ -528,12 +627,104 @@ Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
 	TweenService:Create(summary, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(520, 330) }):Play()
 end)
 
+---------------------------------------------------------------- AFK: hediye, günlük ödül, eğitim çubuğu
+local rewardCol = make("Frame", {
+	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.34, 0), Size = UDim2.fromOffset(200, 122),
+	BackgroundTransparency = 1,
+}, gui)
+make("UIListLayout", { Padding = UDim.new(0, 10) }, rewardCol)
+local giftDeadline = nil
+local giftCash = 0
+local giftBtn = button(rewardCol, L("gift"), TH.gray, UDim2.fromOffset(200, 56), function()
+	invoke("ClaimGift")
+end)
+local dailyBtn = button(rewardCol, L("daily"), TH.gray, UDim2.fromOffset(200, 56), function()
+	invoke("ClaimDaily")
+end)
+
+refreshRewards = function(s)
+	if s.gift then
+		giftDeadline = os.clock() + s.gift.remaining
+		giftCash = s.gift.cash
+		giftBtn.Visible = true
+	else
+		giftDeadline = nil
+		giftBtn.Visible = false
+	end
+	if s.daily and s.daily.available then
+		dailyBtn.Text = L("daily_claim", s.daily.day, s.daily.cash)
+		dailyBtn.BackgroundColor3 = TH.yellow
+		dailyBtn.TextColor3 = TH.bg
+	else
+		dailyBtn.Text = L("daily") .. ": " .. L("daily_done")
+		dailyBtn.BackgroundColor3 = TH.gray
+		dailyBtn.TextColor3 = TH.text
+	end
+end
+
+task.spawn(function()
+	while true do
+		if giftDeadline then
+			local left = giftDeadline - os.clock()
+			if left <= 0 then
+				giftBtn.Text = L("gift_claim", giftCash)
+				giftBtn.BackgroundColor3 = TH.green
+				giftBtn.TextColor3 = TH.bg
+			else
+				giftBtn.Text = L("gift_in", string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60)))
+				giftBtn.BackgroundColor3 = TH.card
+				giftBtn.TextColor3 = TH.text
+			end
+		end
+		task.wait(0.5)
+	end
+end)
+
+local trainHud = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(460, 92),
+	BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05, Visible = false,
+}, gui)
+corner(trainHud, 16)
+trainHudRef = trainHud
+local trainStroke = stroke(trainHud, TH.orange, 3)
+local trainTitle = text(trainHud, { Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -190, 0, 30), Font = FONT_TITLE, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+local trainRate = text(trainHud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 8), Size = UDim2.fromOffset(160, 26), TextSize = 18, TextColor3 = TH.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
+local trainBack = make("Frame", { Position = UDim2.fromOffset(16, 46), Size = UDim2.new(1, -32, 0, 24), BackgroundColor3 = TH.bg }, trainHud)
+corner(trainBack, 12)
+local trainFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TH.orange }, trainBack)
+corner(trainFill, 12)
+local trainText = text(trainBack, { Size = UDim2.fromScale(1, 1), TextSize = 16, ZIndex = 2, Text = "" })
+
+Remotes:WaitForChild("Training").OnClientEvent:Connect(function(info)
+	if type(info) ~= "table" then
+		trainHud.Visible = false
+		return
+	end
+	local def = Config.Stats[info.stat]
+	local color = def and def.Color or TH.orange
+	trainHud.Visible = not panel.Visible
+	trainStroke.Color = color
+	trainFill.BackgroundColor3 = color
+	trainTitle.TextColor3 = color
+	trainTitle.Text = L("stat_" .. info.stat) .. "  " .. L("level") .. " " .. info.level
+	local maxed = info.level >= info.max
+	trainRate.Text = maxed and L("maxed") or L("rate", info.rate)
+	local f = maxed and 1 or math.clamp(info.xp / info.need, 0, 1)
+	TweenService:Create(trainFill, TweenInfo.new(0.9, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(f, 1) }):Play()
+	trainText.Text = maxed and L("maxed") or string.format("%d / %d XP", math.floor(info.xp), info.need)
+	if openPanelName == "robot" and state and state.stats and state.stats[info.stat] then
+		state.stats[info.stat].Xp = info.xp
+		state.stats[info.stat].Level = info.level
+	end
+end)
+
 ---------------------------------------------------------------- durum
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
 	cashLabel.Text = "$ " .. tostring(s.cash)
 	levelLabel.Text = L("level") .. " " .. tostring(s.level)
+	refreshRewards(s)
 	rescuedLabel.Text = L("rescued") .. ": " .. tostring(s.totalRescued)
 	if oldCash and s.cash > oldCash then
 		cashLabel.TextSize = 28
@@ -544,11 +735,15 @@ local function applyState(s)
 	menu.Visible = not inRun
 	missionHud.Visible = inRun
 	returnBtn.Visible = inRun
+	rewardCol.Visible = not inRun
+	if inRun then
+		trainHud.Visible = false
+	end
 	if inRun then
 		panel.Visible = false
 		openPanelName = nil
 		local m = Config.Missions[s.run.missionId]
-		hudTitle.Text = m and m.Name or ""
+		hudTitle.Text = (m and m.Name or "") .. "  " .. L("level") .. " " .. tostring(s.run.level or 1)
 		hudInfo.Text = string.format("%s %d/%d    %s %d/%d    %s $%d",
 			L("rescued"), s.run.delivered, s.run.total,
 			L("carrying"), s.run.carrying, s.run.capacity,
@@ -568,6 +763,15 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRun = state and state.run
 	applyState(s)
 	if s.run and not wasRun then
+		summary.Visible = false
+		task.delay(0.8, function()
+			local char = player.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			local cam = workspace.CurrentCamera
+			if hrp and cam then
+				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 10, 24)).Position, hrp.Position + Vector3.new(0, 3, 0))
+			end
+		end)
 		hint.Text = L("mission_hint")
 		hint.Visible = true
 		lastRunId = (lastRunId or 0) + 1
@@ -585,9 +789,12 @@ end)
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	args = type(args) == "table" and args or {}
 	local color = TH.text
-	if key == "delivered" or key == "pickup" then
+	if key == "level_up" then
+		args = { L("stat_" .. tostring(args[1])), args[2] }
+		color = TH.yellow
+	elseif key == "delivered" or key == "pickup" or key == "worker_pay" or key == "debris_cleared" then
 		color = TH.green
-	elseif key == "too_far" or key == "full" or key == "nothing_to_deliver" then
+	elseif key == "too_far" or key == "full" or key == "nothing_to_deliver" or key == "need_power" or key == "blocked" then
 		color = TH.red
 	end
 	toast(L(key, unpack(args)), color)
@@ -598,7 +805,7 @@ RunService.RenderStepped:Connect(function()
 	if not state or not state.run then
 		return
 	end
-	local total = Config.GetStats(state.equipped).Duration
+	local total = state.run.duration or Config.GetStats(state.equipped, state.stats).Duration
 	if state.run.completed then
 		hudTime.Text = "✓"
 		barFill.Size = UDim2.fromScale(1, 1)
@@ -640,6 +847,55 @@ CollectionService:GetInstanceAddedSignal("SOSBeacon"):Connect(pulse)
 for _, p in ipairs(CollectionService:GetTagged("SOSBeacon")) do
 	pulse(p)
 end
+
+-- Eğitim istasyonu animasyonları (yalnız görsel)
+local function animateTag(tag, fn)
+	CollectionService:GetInstanceAddedSignal(tag):Connect(fn)
+	for _, p in ipairs(CollectionService:GetTagged(tag)) do
+		fn(p)
+	end
+end
+local belts = {}
+animateTag("Treadmill", function(part)
+	local tex = part:FindFirstChildOfClass("Texture")
+	if tex then
+		table.insert(belts, tex)
+	end
+end)
+RunService.Heartbeat:Connect(function(dt)
+	for _, tex in ipairs(belts) do
+		tex.OffsetStudsV = (tex.OffsetStudsV + dt * 14) % 4
+	end
+end)
+animateTag("LocLabel", function(bb)
+	local label = bb:FindFirstChild("Label")
+	local key = bb:GetAttribute("Key")
+	if label and key then
+		local arg = bb:GetAttribute("Arg")
+		label.Text = (arg ~= nil) and L(key, arg) or L(key)
+	end
+end)
+-- E tuşu yazıları oyuncunun dilinde
+game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt)
+	local a = prompt:GetAttribute("ActionKey")
+	if a then
+		prompt.ActionText = L(a)
+	end
+	local o = prompt:GetAttribute("ObjectKey")
+	if o then
+		local arg = prompt:GetAttribute("ObjectArg")
+		prompt.ObjectText = (arg ~= nil) and L(o, arg) or L(o)
+	end
+end)
+animateTag("PressHead", function(part)
+	TweenService:Create(part, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In, -1, true, 0.3), { CFrame = part.CFrame - Vector3.new(0, 5.5, 0) }):Play()
+end)
+animateTag("Piston", function(part)
+	TweenService:Create(part, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = part.CFrame + Vector3.new(0, 0.8, 0) }):Play()
+end)
+animateTag("Pulse", function(part)
+	TweenService:Create(part, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6, Size = part.Size * 1.25 }):Play()
+end)
 
 -- İlk durum (sunucu veriyi yüklerken birkaç kez dener)
 task.spawn(function()

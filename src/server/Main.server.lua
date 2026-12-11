@@ -11,8 +11,10 @@ local RobotService = require(Services.RobotService)
 local MissionService = require(Services.MissionService)
 local LeaderboardService = require(Services.LeaderboardService)
 local Security = require(Services.Security)
+local TrainingService = require(Services.TrainingService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
+WorldService.SetupCollision()
 WorldService.SetupLighting()
 WorldService.BuildHub()
 
@@ -28,6 +30,9 @@ notifyEvent.Parent = remotes
 local endedEvent = Instance.new("RemoteEvent")
 endedEvent.Name = "MissionEnded"
 endedEvent.Parent = remotes
+local trainingEvent = Instance.new("RemoteEvent")
+trainingEvent.Name = "Training"
+trainingEvent.Parent = remotes
 local request = Instance.new("RemoteFunction")
 request.Name = "Request"
 request.Parent = remotes
@@ -55,6 +60,13 @@ local function buildState(player)
 		unlocked = data.Unlocked,
 		completed = data.Completed,
 		bestTimes = data.BestTimes,
+		stats = data.Stats,
+		robotLevel = Config.RobotLevel(data.Stats),
+		robot = Config.GetStats(data.Equipped, data.Stats),
+		missionLevels = data.MissionLevels,
+		gift = TrainingService.GiftInfo(player),
+		daily = TrainingService.DailyInfo(player),
+		workerPay = math.min(data.TotalRescued, Config.WorkerCap) * Config.WorkerCashPerRobot,
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
 	}
@@ -84,12 +96,20 @@ MissionService.OnEnded = function(player, summary)
 	end
 end
 
+TrainingService.OnChanged = pushState
+TrainingService.OnNotify = notify
+TrainingService.OnTraining = function(player, info)
+	if player.Parent then
+		trainingEvent:FireClient(player, info)
+	end
+end
+
 local function rebuildRobot(player)
 	local data = DataService.Get(player)
 	local char = player.Character
 	if data and char and char:FindFirstChild("HumanoidRootPart") then
 		RobotService.Build(char, data.Equipped)
-		MissionService.ApplyHubSpeed(player)
+		MissionService.ApplyHubStats(player)
 	end
 end
 
@@ -162,12 +182,20 @@ function handlers.Equip(player, partId)
 	return { ok = true, msg = "equipped_toast", args = { part.Name } }
 end
 
-function handlers.StartMission(player, missionId)
-	if not Security.IsShortString(missionId, 40) then
+function handlers.StartMission(player, missionId, level)
+	if not Security.IsShortString(missionId, 40) or type(level) ~= "number" then
 		return { ok = false }
 	end
-	local ok, msg, args = MissionService.Start(player, missionId)
+	local ok, msg, args = MissionService.Start(player, missionId, level)
 	return { ok = ok, msg = msg, args = args }
+end
+
+function handlers.ClaimGift(player)
+	return TrainingService.ClaimGift(player)
+end
+
+function handlers.ClaimDaily(player)
+	return TrainingService.ClaimDaily(player)
 end
 
 function handlers.ReturnToGarage(player)
@@ -175,7 +203,7 @@ function handlers.ReturnToGarage(player)
 	return { ok = true }
 end
 
-request.OnServerInvoke = function(player, action, arg)
+request.OnServerInvoke = function(player, action, arg, arg2)
 	if not Security.IsShortString(action, 32) then
 		return { ok = false }
 	end
@@ -190,7 +218,7 @@ request.OnServerInvoke = function(player, action, arg)
 	if not DataService.Get(player) then
 		return { ok = false, msg = "loading" }
 	end
-	local ok, result = pcall(handler, player, arg)
+	local ok, result = pcall(handler, player, arg, arg2)
 	if not ok then
 		warn("[Request] " .. action .. " hatası: " .. tostring(result))
 		return { ok = false }
@@ -212,6 +240,7 @@ local function onPlayerAdded(player)
 	rescued.Parent = ls
 	ls.Parent = player
 
+	TrainingService.PlayerAdded(player)
 	local profile = DataService.Load(player)
 	if not profile or not player.Parent then
 		return
@@ -237,11 +266,48 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	Security.Cleanup(player)
+	TrainingService.PlayerRemoving(player)
 	DataService.Release(player)
 end)
 
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
+TrainingService.Start()
+
+-- Yalnız Studio: komut satırından test kancası (canlı oyunda yok)
+-- Kullanım (sunucu komut satırı): game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 3)
+if game:GetService("RunService"):IsStudio() then
+	local dbg = Instance.new("BindableFunction")
+	dbg.Name = "RRDebug"
+	dbg.OnInvoke = function(cmd, a, b)
+		local pl = Players:GetPlayers()[1]
+		local d = pl and DataService.Get(pl)
+		if not d then
+			return "no player"
+		end
+		if cmd == "level" then
+			d.MissionLevels[a] = b
+		elseif cmd == "stat" then
+			d.Stats[a].Level = b
+			MissionService.ApplyHubStats(pl)
+		elseif cmd == "cash" then
+			d.Cash = d.Cash + a
+		elseif cmd == "start" then
+			local ok, msg = MissionService.Start(pl, a, b)
+			return tostring(ok) .. " " .. tostring(msg)
+		elseif cmd == "runstat" then
+			local run = MissionService.GetRun(pl)
+			if run then
+				run.stats[a] = b
+			end
+		elseif cmd == "rescued" then
+			d.TotalRescued = a
+		end
+		pushState(pl)
+		return "ok"
+	end
+	dbg.Parent = game:GetService("ServerStorage")
+end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")

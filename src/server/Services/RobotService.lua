@@ -170,6 +170,24 @@ function RobotService.Build(character, equipped)
 		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 1.0, 5.3, 0.9, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
 	end
 
+	-- Gövde kutusu: görünmez, yalnız katı engellerle (duvar, makine, ev, enkaz) çarpışır.
+	-- Zemin ve rampalarla çarpışmaz; yürüyüşü Humanoid yapar. Böylece robot duvarın içine girmez.
+	local hull = Instance.new("Part")
+	hull.Name = "Hull"
+	hull.Size = Vector3.new(6.6, 2.4, 7.4)
+	hull.Transparency = 1
+	hull.CanCollide = true
+	hull.CanQuery = false
+	hull.CanTouch = false
+	hull.Massless = true
+	hull.CollisionGroup = (equipped.Drive == "amphibious_floats") and "HullFloat" or "Hull"
+	hull.CFrame = hrp.CFrame * CFrame.new(0, 2.3 - g, 0)
+	local hw = Instance.new("WeldConstraint")
+	hw.Part0 = hrp
+	hw.Part1 = hull
+	hw.Parent = hull
+	hull.Parent = model
+
 	local light = Instance.new("SpotLight")
 	light.Face = Enum.NormalId.Front
 	light.Range = 30
@@ -204,6 +222,13 @@ end
 function RobotService.ApplySpeed(humanoid, speed)
 	if humanoid and math.abs(humanoid.WalkSpeed - speed) > 0.05 then
 		humanoid.WalkSpeed = speed
+	end
+end
+
+-- Tırmanma açısı: bundan dik rampada robot kayıp geri iner
+function RobotService.ApplyClimb(humanoid, degrees)
+	if humanoid then
+		humanoid.MaxSlopeAngle = math.clamp(degrees, 1, 89)
 	end
 end
 

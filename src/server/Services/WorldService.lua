@@ -1,8 +1,15 @@
--- WorldService: merkez atölyeyi ve oyuncuya özel görev alanlarını kodla kurar.
+-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
+--
+-- Fizik kuralları (v0.2):
+--  * "Solid" grubu (duvar, makine, ev, araba, oda duvarı, enkaz kapısı) robot gövdesini durdurur.
+--  * Tepeler gerçek rampa: Humanoid.MaxSlopeAngle (robotun tırmanma açısı) yetmezse kayıp geri iner.
+--  * Derin su çevresindeki görünmez sınır yalnız yüzdürücüsüz robot gövdesini durdurur.
+--  * Küçük moloz ve devrik kütükler alçaktır, robot üstünden geçer (içinden değil).
 
 local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
+local PhysicsService = game:GetService("PhysicsService")
 
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 
@@ -15,14 +22,33 @@ local C = {
 	yellow = Color3.fromRGB(255, 204, 52),
 	cyan = Color3.fromRGB(70, 200, 255),
 	green = Color3.fromRGB(70, 225, 125),
+	red = Color3.fromRGB(235, 80, 90),
 	concrete = Color3.fromRGB(112, 108, 104),
 	steel = Color3.fromRGB(88, 92, 102),
 	dark = Color3.fromRGB(42, 45, 52),
 	asphalt = Color3.fromRGB(58, 61, 68),
 	water = Color3.fromRGB(48, 132, 214),
+	deep = Color3.fromRGB(20, 70, 150),
 	rubble = Color3.fromRGB(122, 98, 74),
+	dirt = Color3.fromRGB(140, 110, 80),
+	grass = Color3.fromRGB(95, 170, 90),
 }
 WorldService.Colors = C
+
+function WorldService.SetupCollision()
+	for _, g in ipairs({ "Solid", "Hull", "HullFloat", "DeepBarrier" }) do
+		pcall(function()
+			PhysicsService:RegisterCollisionGroup(g)
+		end)
+	end
+	-- Robot gövdesi zeminle/rampayla çarpışmaz (Humanoid yürütür), yalnız katı engellerle çarpışır
+	PhysicsService:CollisionGroupSetCollidable("Hull", "Default", false)
+	PhysicsService:CollisionGroupSetCollidable("HullFloat", "Default", false)
+	-- Derin su sınırı: yalnız yüzdürücüsüz gövde durur
+	PhysicsService:CollisionGroupSetCollidable("DeepBarrier", "Default", false)
+	PhysicsService:CollisionGroupSetCollidable("DeepBarrier", "Solid", false)
+	PhysicsService:CollisionGroupSetCollidable("DeepBarrier", "HullFloat", false)
+end
 
 local function block(parent, name, size, cf, color, material, opts)
 	local p = Instance.new("Part")
@@ -44,8 +70,13 @@ local function block(parent, name, size, cf, color, material, opts)
 end
 WorldService.Block = block
 
+local function solid(parent, name, size, cf, color, material, opts)
+	local p = block(parent, name, size, cf, color, material, opts)
+	p.CollisionGroup = "Solid"
+	return p
+end
+
 local function decor(parent, name, size, cf, color, material, opts)
-	-- Görsel parça: çarpışma ve sorgu yok, fizik maliyeti düşük
 	local p = block(parent, name, size, cf, color, material, opts)
 	p.CanCollide = false
 	p.CanQuery = false
@@ -53,8 +84,22 @@ local function decor(parent, name, size, cf, color, material, opts)
 	return p
 end
 
+local function wedge(parent, name, size, cf, color, material)
+	local w = Instance.new("WedgePart")
+	w.Name = name
+	w.Size = size
+	w.CFrame = cf
+	w.Color = color
+	w.Material = material or Enum.Material.Concrete
+	w.Anchored = true
+	w.TopSurface = Enum.SurfaceType.Smooth
+	w.BottomSurface = Enum.SurfaceType.Smooth
+	w.Parent = parent
+	return w
+end
+
 local function sign(parent, text, size, cf, face, bg, fg)
-	local p = block(parent, "Sign", size, cf, bg or C.navy, Enum.Material.SmoothPlastic)
+	local p = solid(parent, "Sign", size, cf, bg or C.navy, Enum.Material.SmoothPlastic)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face or Enum.NormalId.Front
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -72,6 +117,37 @@ local function sign(parent, text, size, cf, face, bg, fg)
 	return p
 end
 
+-- key/arg: istemci yazıyı oyuncunun diline çevirir (LocLabel etiketi)
+local function billboard(adornee, text, color, offsetY, size, key, arg)
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Info"
+	bb.Size = size or UDim2.fromOffset(220, 46)
+	bb.StudsOffsetWorldSpace = Vector3.new(0, offsetY or 6, 0)
+	bb.AlwaysOnTop = true
+	bb.MaxDistance = 180
+	bb.LightInfluence = 0
+	bb.Adornee = adornee
+	local label = Instance.new("TextLabel")
+	label.Name = "Label"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.GothamBlack
+	label.TextScaled = true
+	label.Text = text
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.25
+	label.Parent = bb
+	if key then
+		bb:SetAttribute("Key", key)
+		if arg ~= nil then
+			bb:SetAttribute("Arg", arg)
+		end
+		CollectionService:AddTag(bb, "LocLabel")
+	end
+	bb.Parent = adornee
+	return bb
+end
+
 function WorldService.SetupLighting()
 	Lighting.ClockTime = 14.5
 	Lighting.Brightness = 2.5
@@ -87,7 +163,101 @@ function WorldService.SetupLighting()
 	end
 end
 
--- Merkez: oyuncuların doğduğu atölye
+---------------------------------------------------------------- Merkez + AFK istasyonları
+local stations = {} -- { stat, minX, maxX, minZ, maxZ, y }
+
+local STATION_DEFS = {
+	{ stat = "Engine", x = -45, title = "ENGINE DYNO" },
+	{ stat = "Battery", x = -15, title = "CHARGING DOCK" },
+	{ stat = "Suspension", x = 15, title = "SUSPENSION RIG" },
+	{ stat = "Power", x = 45, title = "HYDRAULIC PRESS" },
+}
+
+local function buildStation(hub, def)
+	local z = 42
+	local color = Config.Stats[def.stat].Color
+	local folder = Instance.new("Model")
+	folder.Name = "Station_" .. def.stat
+	folder.Parent = hub
+
+	-- taban: 0.6 yüksek, robot rahatça çıkar
+	local pad = block(folder, "Pad", Vector3.new(16, 0.6, 16), CFrame.new(def.x, 0.3, z), C.dark, Enum.Material.DiamondPlate)
+	decor(folder, "Rim", Vector3.new(16.4, 0.2, 16.4), CFrame.new(def.x, 0.05, z), color, Enum.Material.Neon)
+
+	if def.stat == "Engine" then
+		-- koşu bandı: kayan bant (istemci dokuyu kaydırır) + silindirler
+		local belt = decor(folder, "Belt", Vector3.new(10, 0.1, 14), CFrame.new(def.x, 0.65, z), Color3.fromRGB(30, 30, 34), Enum.Material.SmoothPlastic)
+		local tex = Instance.new("Texture")
+		tex.Name = "BeltTexture"
+		tex.Face = Enum.NormalId.Top
+		tex.Texture = "rbxasset://textures/terrain/pavement.png"
+		tex.StudsPerTileU = 4
+		tex.StudsPerTileV = 4
+		tex.Transparency = 0.4
+		tex.Parent = belt
+		CollectionService:AddTag(belt, "Treadmill")
+		for _, dz in ipairs({ -7.2, 7.2 }) do
+			decor(folder, "Roller", Vector3.new(10.4, 1.2, 1.2), CFrame.new(def.x, 0.6, z + dz) * CFrame.Angles(0, 0, 0), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(def.x, 0.6, z + dz) })
+		end
+		solid(folder, "Console", Vector3.new(6, 4, 1.4), CFrame.new(def.x, 2, z - 9), C.steel, Enum.Material.Metal)
+		decor(folder, "Screen", Vector3.new(5, 2.4, 0.1), CFrame.new(def.x, 2.6, z - 8.25), color, Enum.Material.Neon, { Transparency = 0.3 })
+	elseif def.stat == "Battery" then
+		for _, c in ipairs({ { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 } }) do
+			solid(folder, "Coil", Vector3.new(1.4, 7, 1.4), CFrame.new(def.x + c[1], 3.5, z + c[2]), C.steel, Enum.Material.Metal)
+			local orb = decor(folder, "CoilTop", Vector3.new(1.8, 1.8, 1.8), CFrame.new(def.x + c[1], 7.6, z + c[2]), color, Enum.Material.Neon, { Shape = Enum.PartType.Ball })
+			CollectionService:AddTag(orb, "Pulse")
+		end
+		local l = Instance.new("PointLight")
+		l.Color = color
+		l.Range = 16
+		l.Parent = pad
+	elseif def.stat == "Suspension" then
+		for i = -2, 2 do
+			decor(folder, "Bump", Vector3.new(12, 0.3, 1), CFrame.new(def.x, 0.75, z + i * 2.8), color, Enum.Material.SmoothPlastic)
+		end
+		for _, c in ipairs({ { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 } }) do
+			local piston = decor(folder, "Piston", Vector3.new(1, 3, 1), CFrame.new(def.x + c[1], 1.5, z + c[2]), C.steel, Enum.Material.Metal)
+			CollectionService:AddTag(piston, "Piston")
+		end
+	elseif def.stat == "Power" then
+		solid(folder, "FrameL", Vector3.new(1.4, 14, 1.4), CFrame.new(def.x - 7.5, 7, z), C.steel, Enum.Material.Metal)
+		solid(folder, "FrameR", Vector3.new(1.4, 14, 1.4), CFrame.new(def.x + 7.5, 7, z), C.steel, Enum.Material.Metal)
+		decor(folder, "FrameTop", Vector3.new(16.4, 1.6, 2), CFrame.new(def.x, 14.2, z), C.steel, Enum.Material.Metal)
+		local head = decor(folder, "PressHead", Vector3.new(12, 1.6, 10), CFrame.new(def.x, 11.5, z), color, Enum.Material.Metal)
+		CollectionService:AddTag(head, "PressHead")
+	end
+
+	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(def.x, 9, z), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	billboard(anchor, def.title, color, 0, UDim2.fromOffset(240, 40), "station_" .. def.stat)
+	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -1.6, UDim2.fromOffset(220, 26), "afk_here")
+	sub.Name = "Sub"
+	-- yakından okunur, uzaktan yan yana dört istasyonun yazısı birbirine girmesin
+	for _, g in ipairs(anchor:GetChildren()) do
+		if g:IsA("BillboardGui") then
+			g.MaxDistance = 55
+			g.AlwaysOnTop = false
+		end
+	end
+
+	table.insert(stations, {
+		stat = def.stat,
+		minX = def.x - 8, maxX = def.x + 8,
+		minZ = z - 8, maxZ = z + 8,
+	})
+end
+
+function WorldService.StationAt(position)
+	if position.Y > 12 then
+		return nil
+	end
+	for _, s in ipairs(stations) do
+		if position.X >= s.minX and position.X <= s.maxX and position.Z >= s.minZ and position.Z <= s.maxZ then
+			return s.stat
+		end
+	end
+	return nil
+end
+
 function WorldService.BuildHub()
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
@@ -95,25 +265,22 @@ function WorldService.BuildHub()
 
 	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), Color3.fromRGB(78, 86, 98), Enum.Material.Concrete)
 	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), C.navyLight, Enum.Material.SmoothPlastic)
+	block(hub, "YardFloor", Vector3.new(120, 0.2, 40), CFrame.new(0, 0.1, 42), Color3.fromRGB(52, 58, 72), Enum.Material.Concrete)
 
-	-- sarı güvenlik şeritleri
 	for _, x in ipairs({ -30, 30 }) do
 		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Neon)
 	end
 
-	-- duvarlar
-	block(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), C.navy)
-	block(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), C.navy)
-	block(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), C.navy)
+	solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), C.navy)
+	solid(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), C.navy)
+	solid(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), C.navy)
 
-	-- tavan kirişleri (çatı yok: kamera rahat)
 	for i = 0, 4 do
-		block(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.orange, Enum.Material.Metal)
+		decor(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.orange, Enum.Material.Metal)
 	end
 
 	sign(hub, "BUILD A RESCUE ROBOT!", Vector3.new(56, 7, 0.6), CFrame.new(0, 18, -49.6), Enum.NormalId.Back)
 
-	-- holografik ekranlar
 	for _, x in ipairs({ -24, 24 }) do
 		local screen = decor(hub, "HoloScreen", Vector3.new(14, 7, 0.2), CFrame.new(x, 8, -49.8), C.cyan, Enum.Material.Neon, { Transparency = 0.45 })
 		local light = Instance.new("PointLight")
@@ -123,15 +290,23 @@ function WorldService.BuildHub()
 		light.Parent = screen
 	end
 
-	-- tezgâhlar ve raflar
+	-- tezgâhlar ve raflar (dekor)
 	for i = 0, 2 do
 		local z = -40 + i * 16
-		block(hub, "Workbench", Vector3.new(6, 3.5, 10), CFrame.new(-36, 1.75, z), C.steel, Enum.Material.Metal)
+		solid(hub, "Workbench", Vector3.new(6, 3.5, 10), CFrame.new(-36, 1.75, z), C.steel, Enum.Material.Metal)
 		decor(hub, "BenchTop", Vector3.new(6.2, 0.3, 10.2), CFrame.new(-36, 3.6, z), C.orange, Enum.Material.SmoothPlastic)
-		block(hub, "Rack", Vector3.new(4, 10, 12), CFrame.new(38, 5, z), C.dark, Enum.Material.Metal)
+		solid(hub, "Rack", Vector3.new(4, 10, 12), CFrame.new(38, 5, z), C.dark, Enum.Material.Metal)
 		for s = 0, 2 do
 			decor(hub, "Crate", Vector3.new(3, 2, 3), CFrame.new(38, 2 + s * 3.2, z - 3 + (s % 2) * 5), s == 1 and C.yellow or C.orange, Enum.Material.SmoothPlastic)
 		end
+	end
+
+	sign(hub, "TRAINING YARD", Vector3.new(30, 4, 0.5), CFrame.new(0, 12, 63), Enum.NormalId.Front, C.navy, C.cyan)
+	for _, x in ipairs({ -13, 13 }) do
+		solid(hub, "SignPost", Vector3.new(0.8, 10, 0.8), CFrame.new(x, 5, 63), C.dark, Enum.Material.Metal)
+	end
+	for _, def in ipairs(STATION_DEFS) do
+		buildStation(hub, def)
 	end
 
 	local spawn = Instance.new("SpawnLocation")
@@ -146,11 +321,11 @@ function WorldService.BuildHub()
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Parent = hub
 
-	WorldService.HomeCFrame = CFrame.new(0, 5, -4) -- atölye duvarına bakar
+	WorldService.HomeCFrame = CFrame.new(0, 5, -4)
 	return hub
 end
 
--- Kurtarılacak küçük robot
+---------------------------------------------------------------- Kurtarılacak küçük robot
 function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	local palette = {
 		Color3.fromRGB(120, 210, 255), Color3.fromRGB(255, 120, 150),
@@ -165,7 +340,8 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	local base = CFrame.new(position + Vector3.new(0, 1.3, 0)) * tilt
 
 	local body = decor(model, "Body", Vector3.new(2, 1.8, 1.8), base, color, Enum.Material.SmoothPlastic)
-	local head = decor(model, "Head", Vector3.new(1.6, 1.2, 1.4), base * CFrame.new(0, 1.55, 0), Color3.fromRGB(235, 238, 245), Enum.Material.SmoothPlastic)
+	body.CanQuery = true -- görüş hattı ışını robotu bulabilsin
+	decor(model, "Head", Vector3.new(1.6, 1.2, 1.4), base * CFrame.new(0, 1.55, 0), Color3.fromRGB(235, 238, 245), Enum.Material.SmoothPlastic)
 	decor(model, "Visor", Vector3.new(1.2, 0.45, 0.1), base * CFrame.new(0, 1.6, -0.72), Color3.fromRGB(30, 35, 50), Enum.Material.SmoothPlastic)
 	decor(model, "EyeL", Vector3.new(0.22, 0.22, 0.05), base * CFrame.new(-0.3, 1.62, -0.78), C.cyan, Enum.Material.Neon)
 	decor(model, "EyeR", Vector3.new(0.22, 0.22, 0.05), base * CFrame.new(0.3, 1.62, -0.78), C.cyan, Enum.Material.Neon)
@@ -187,7 +363,7 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	bb.Size = UDim2.fromOffset(90, 34)
 	bb.StudsOffsetWorldSpace = Vector3.new(0, 5.2, 0)
 	bb.AlwaysOnTop = true
-	bb.MaxDistance = 260
+	bb.MaxDistance = 300
 	bb.LightInfluence = 0
 	bb.Adornee = body
 	local label = Instance.new("TextLabel")
@@ -202,7 +378,6 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	label.Parent = bb
 	bb.Parent = body
 
-	-- bütün parçaları gövdeye kaynakla (taşınırken tek parça hareket etsin)
 	for _, p in ipairs(model:GetChildren()) do
 		if p:IsA("BasePart") and p ~= body then
 			local w = Instance.new("WeldConstraint")
@@ -213,89 +388,170 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	end
 	model.PrimaryPart = body
 	model.Parent = parent
-	return model, body, head
+	return model, body
 end
 
-local function addRubbleZone(folder, origin, cx, cz, sx, sz, rng, zones, chunkBudget)
+---------------------------------------------------------------- Engel türleri
+local function addZone(zones, kind, origin, cx, cz, sx, sz)
+	table.insert(zones, {
+		kind = kind,
+		minX = origin.X + cx - sx / 2, maxX = origin.X + cx + sx / 2,
+		minZ = origin.Z + cz - sz / 2, maxZ = origin.Z + cz + sz / 2,
+	})
+end
+
+local function addRubbleBed(folder, origin, cx, cz, sx, sz, rng, zones, chunks)
 	decor(folder, "RubbleBed", Vector3.new(sx, 0.2, sz), CFrame.new(origin + Vector3.new(cx, 0.1, cz)), C.rubble, Enum.Material.Slate)
-	local count = math.min(chunkBudget, math.floor(sx * sz / 55))
 	local tones = { Color3.fromRGB(130, 125, 118), Color3.fromRGB(105, 88, 70), Color3.fromRGB(150, 140, 128), C.steel }
-	for i = 1, count do
+	for _ = 1, chunks do
 		local px = cx + (rng:NextNumber() - 0.5) * (sx - 2)
 		local pz = cz + (rng:NextNumber() - 0.5) * (sz - 2)
-		local s = rng:NextNumber(0.8, 2.6)
-		decor(folder, "Chunk", Vector3.new(s, s * rng:NextNumber(0.4, 0.9), s * rng:NextNumber(0.7, 1.3)),
-			CFrame.new(origin + Vector3.new(px, s * 0.25, pz)) * CFrame.Angles(rng:NextNumber(0, 1), rng:NextNumber(0, 6.28), rng:NextNumber(0, 1)),
+		local s = rng:NextNumber(0.6, 1.4)
+		-- yassı moloz: robot üstünden geçer, görsel olarak da gömülü durur
+		decor(folder, "Gravel", Vector3.new(s, s * 0.35, s * rng:NextNumber(0.7, 1.3)),
+			CFrame.new(origin + Vector3.new(px, 0.2 + s * 0.1, pz)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.3, 0.3)),
 			tones[rng:NextInteger(1, #tones)], Enum.Material.Concrete)
 	end
-	table.insert(zones, { kind = "Rubble", minX = origin.X + cx - sx / 2, maxX = origin.X + cx + sx / 2, minZ = origin.Z + cz - sz / 2, maxZ = origin.Z + cz + sz / 2 })
-	return count
+	addZone(zones, "Rubble", origin, cx, cz, sx, sz)
 end
 
-local function addWaterZone(folder, origin, cx, cz, sx, sz, zones)
-	decor(folder, "Water", Vector3.new(sx, 1.4, sz), CFrame.new(origin + Vector3.new(cx, 0.6, cz)), C.water, Enum.Material.Glass, { Transparency = 0.35 })
-	table.insert(zones, { kind = "Water", minX = origin.X + cx - sx / 2, maxX = origin.X + cx + sx / 2, minZ = origin.Z + cz - sz / 2, maxZ = origin.Z + cz + sz / 2 })
+-- Tepe: üstü düz platform, dört yanı verilen açıda rampa. Robot ancak tırmanma açısı yeterse çıkar.
+local PLATEAU_TOP = 20
+local PLATEAU_H = 6
+local function buildPlateau(folder, center, slope, color)
+	local L = PLATEAU_H / math.tan(math.rad(slope))
+	local half = PLATEAU_TOP / 2
+	block(folder, "Plateau", Vector3.new(PLATEAU_TOP, PLATEAU_H, PLATEAU_TOP), CFrame.new(center + Vector3.new(0, PLATEAU_H / 2, 0)), color, Enum.Material.Concrete)
+	local y = PLATEAU_H / 2
+	-- WedgePart: yüksek kenar +Z'de. Her rampanın yüksek kenarı platforma bakar.
+	local sides = {
+		{ CFrame.new(center + Vector3.new(0, y, -half - L / 2)), 0 },
+		{ CFrame.new(center + Vector3.new(0, y, half + L / 2)), math.pi },
+		{ CFrame.new(center + Vector3.new(-half - L / 2, y, 0)), math.pi / 2 },
+		{ CFrame.new(center + Vector3.new(half + L / 2, y, 0)), -math.pi / 2 },
+	}
+	for _, s in ipairs(sides) do
+		wedge(folder, "Ramp", Vector3.new(PLATEAU_TOP, PLATEAU_H, L), s[1] * CFrame.Angles(0, s[2], 0), color, Enum.Material.Concrete)
+	end
+	-- uyarı şeritleri (dikliği renkle anlatır)
+	decor(folder, "TopStripe", Vector3.new(PLATEAU_TOP + 0.1, 0.4, PLATEAU_TOP + 0.1), CFrame.new(center + Vector3.new(0, PLATEAU_H - 0.15, 0)), C.yellow, Enum.Material.SmoothPlastic)
+	local anchor = decor(folder, "SlopeLabel", Vector3.new(1, 1, 1), CFrame.new(center + Vector3.new(0, PLATEAU_H + 6, 0)), C.yellow, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	billboard(anchor, "CLIMB " .. slope .. "°", C.yellow, 0, nil, "need_climb", slope)
+	return center + Vector3.new(0, PLATEAU_H, 0), L
 end
 
+-- Çökmüş oda: dört duvar, güvenli bölgeye bakan kapıyı enkaz kapatıyor
+local function buildRoom(folder, center, power, wallColor)
+	local half, h, t, door = 12, 10, 2, 9
+	solid(folder, "RoomWall", Vector3.new(24 + t, h, t), CFrame.new(center + Vector3.new(0, h / 2, -half)), wallColor, Enum.Material.Brick)
+	solid(folder, "RoomWall", Vector3.new(t, h, 24), CFrame.new(center + Vector3.new(-half, h / 2, 0)), wallColor, Enum.Material.Brick)
+	solid(folder, "RoomWall", Vector3.new(t, h, 24), CFrame.new(center + Vector3.new(half, h / 2, 0)), wallColor, Enum.Material.Brick)
+	local seg = (24 + t - door) / 2
+	solid(folder, "RoomWall", Vector3.new(seg, h, t), CFrame.new(center + Vector3.new(-half - t / 2 + seg / 2, h / 2, half)), wallColor, Enum.Material.Brick)
+	solid(folder, "RoomWall", Vector3.new(seg, h, t), CFrame.new(center + Vector3.new(half + t / 2 - seg / 2, h / 2, half)), wallColor, Enum.Material.Brick)
+	decor(folder, "Lintel", Vector3.new(door, 2, t), CFrame.new(center + Vector3.new(0, h - 1, half)), wallColor, Enum.Material.Brick)
+
+	local debris = Instance.new("Model")
+	debris.Name = "Debris"
+	local main = solid(debris, "DebrisBlock", Vector3.new(door + 0.4, 7, 3), CFrame.new(center + Vector3.new(0, 3.5, half + 0.5)) * CFrame.Angles(0, 0, math.rad(4)), C.concrete, Enum.Material.Concrete)
+	solid(debris, "DebrisSlab", Vector3.new(5, 2.4, 3.4), CFrame.new(center + Vector3.new(-1.5, 7.4, half + 0.6)) * CFrame.Angles(0, 0.2, math.rad(-12)), C.steel, Enum.Material.Concrete)
+	solid(debris, "DebrisBeam", Vector3.new(11, 1.2, 1.2), CFrame.new(center + Vector3.new(0.5, 2, half + 2.2)) * CFrame.Angles(0, 0, math.rad(18)), C.orange, Enum.Material.Metal)
+	debris.PrimaryPart = main
+	debris.Parent = folder
+	billboard(main, "POWER " .. power, C.red, 6.5, nil, "need_power_req", power)
+	return center, debris
+end
+
+-- Ada: derin su havuzu, ortada kara parçası. Sınır yalnız yüzdürücüsüz robotu durdurur.
+local function buildIsland(folder, center, zones, origin)
+	local size, isl = 56, 16
+	decor(folder, "DeepWater", Vector3.new(size, 1.6, size), CFrame.new(center + Vector3.new(0, 0.7, 0)), C.deep, Enum.Material.Glass, { Transparency = 0.25 })
+	block(folder, "Island", Vector3.new(isl, 1.2, isl), CFrame.new(center + Vector3.new(0, 0.6, 0)), C.grass, Enum.Material.Grass)
+	local walls = {
+		{ Vector3.new(size, 10, 1), Vector3.new(0, 5, -size / 2) },
+		{ Vector3.new(size, 10, 1), Vector3.new(0, 5, size / 2) },
+		{ Vector3.new(1, 10, size), Vector3.new(-size / 2, 5, 0) },
+		{ Vector3.new(1, 10, size), Vector3.new(size / 2, 5, 0) },
+	}
+	for _, w in ipairs(walls) do
+		block(folder, "DeepBarrier", w[1], CFrame.new(center + w[2]), C.deep, Enum.Material.SmoothPlastic, {
+			Transparency = 1, CanQuery = false, CollisionGroup = "DeepBarrier",
+		})
+	end
+	-- kenarda şamandıra halatı: sınırın nerede olduğunu gösterir
+	for i = -3, 3 do
+		for _, side in ipairs({ { i * 8, -size / 2 }, { i * 8, size / 2 }, { -size / 2, i * 8 }, { size / 2, i * 8 } }) do
+			decor(folder, "Buoy", Vector3.new(1.2, 1.2, 1.2), CFrame.new(center + Vector3.new(side[1], 1.6, side[2])), C.orange, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Ball })
+		end
+	end
+	local anchor = decor(folder, "DeepLabel", Vector3.new(1, 1, 1), CFrame.new(center + Vector3.new(0, 9, 0)), C.cyan, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	billboard(anchor, "DEEP WATER - FLOATS", C.cyan, 0, UDim2.fromOffset(260, 44), "deep_water")
+	table.insert(zones, 1, {
+		kind = "Deep",
+		minX = center.X - size / 2, maxX = center.X + size / 2,
+		minZ = center.Z - size / 2, maxZ = center.Z + size / 2,
+	})
+	return center + Vector3.new(0, 1.2, 0)
+end
+
+---------------------------------------------------------------- Görev haritaları
+-- Hücreler yakından uzağa sıralı; zor robotlar uzak hücrelere düşer.
 local LAYOUTS = {
 	rubble_run = {
-		floor = C.concrete, floorMat = Enum.Material.Concrete, wall = C.steel,
-		-- Başlangıç bataryasıyla (95 sn) 3 robot iyi sürüşle yetişir, rahatlık için yükseltme gerekir
-		spots = { Vector3.new(-45, 0, -8), Vector3.new(45, 0, -28), Vector3.new(0, 0, -52) },
+		floor = C.concrete, floorMat = Enum.Material.Concrete, wall = C.steel, roomWall = Color3.fromRGB(150, 110, 90),
+		cells = {
+			Vector3.new(0, 0, 40), Vector3.new(-75, 0, 40), Vector3.new(75, 0, 40),
+			Vector3.new(0, 0, -20), Vector3.new(-75, 0, -20), Vector3.new(75, 0, -20),
+			Vector3.new(0, 0, -80), Vector3.new(-75, 0, -80), Vector3.new(75, 0, -80),
+		},
 		build = function(folder, origin, rng, zones)
-			local budget = 140
-			budget = budget - addRubbleZone(folder, origin, 0, 36, 200, 14, rng, zones, 40)
-			budget = budget - addRubbleZone(folder, origin, -45, -8, 40, 32, rng, zones, 30)
-			budget = budget - addRubbleZone(folder, origin, 45, -28, 40, 32, rng, zones, 30)
-			addRubbleZone(folder, origin, 0, -54, 60, 24, rng, zones, math.max(budget, 10))
-			-- kırık makineler ve kolonlar (çarpışır)
+			addRubbleBed(folder, origin, 0, 78, 250, 10, rng, zones, 40)
+			-- makineler ve kolonlar: katı, robot gövdesi çarpar
 			local machines = {
-				{ -15, 12, 10, 8, 6 }, { 22, 10, 8, 6, 12 }, { -85, 50, 14, 10, 10 }, { 85, 18, 12, 8, 14 },
-				{ 25, -62, 6, 5, 6 }, { -30, -45, 8, 6, 8 }, { 75, -88, 10, 7, 10 },
+				{ -37, 10, 9, 7, 8 }, { 37, 10, 9, 7, 8 }, { -37, -50, 9, 7, 8 }, { 37, -50, 9, 7, 8 },
+				{ 0, 10, 7, 5, 6 }, { 0, -50, 7, 5, 6 },
 			}
 			for _, m in ipairs(machines) do
-				block(folder, "Machine", Vector3.new(m[3], m[4], m[5]), CFrame.new(origin + Vector3.new(m[1], m[4] / 2, m[2])) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), C.steel, Enum.Material.DiamondPlate)
+				solid(folder, "Machine", Vector3.new(m[3], m[4], m[5]), CFrame.new(origin + Vector3.new(m[1], m[4] / 2, m[2])) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), C.steel, Enum.Material.DiamondPlate)
 				decor(folder, "Stripe", Vector3.new(m[3] + 0.1, 0.6, m[5] + 0.1), CFrame.new(origin + Vector3.new(m[1], m[4] * 0.7, m[2])), C.yellow, Enum.Material.SmoothPlastic)
 			end
-			for _, p in ipairs({ { -40, 62 }, { 40, 62 }, { -95, -95 }, { 95, -95 }, { -95, 0 }, { 95, -10 } }) do
-				block(folder, "Column", Vector3.new(4, 20, 4), CFrame.new(origin + Vector3.new(p[1], 10, p[2])), C.dark, Enum.Material.Metal)
+			for _, p in ipairs({ { -118, -118 }, { 118, -118 }, { -118, 10 }, { 118, 10 }, { -118, 70 }, { 118, 70 } }) do
+				solid(folder, "Column", Vector3.new(4, 22, 4), CFrame.new(origin + Vector3.new(p[1], 11, p[2])), C.dark, Enum.Material.Metal)
 			end
-			-- devrilmiş kirişler (görsel, üstünden geçilir)
-			for _, b in ipairs({ { -8, -42, 0.5 }, { 45, -20, -0.7 }, { -55, 10, 0.2 } }) do
-				decor(folder, "FallenBeam", Vector3.new(30, 1.6, 1.6), CFrame.new(origin + Vector3.new(b[1], 0.8, b[2])) * CFrame.Angles(0, b[3], 0.05), C.orange, Enum.Material.Metal)
+			-- devrik kütük/kirişler: alçak (0.9), robot üstünden geçer
+			for _, b in ipairs({ { -40, 62, 0.3 }, { 45, 62, -0.5 }, { 0, -110, 0.1 } }) do
+				block(folder, "FallenBeam", Vector3.new(20, 0.9, 0.9), CFrame.new(origin + Vector3.new(b[1], 0.45, b[2])) * CFrame.Angles(0, b[3], 0), C.orange, Enum.Material.Metal)
 			end
-			block(folder, "Conveyor", Vector3.new(40, 3, 6), CFrame.new(origin + Vector3.new(-62, 1.5, 72)), C.dark, Enum.Material.Metal)
 		end,
 	},
 	flood_zone = {
-		floor = C.asphalt, floorMat = Enum.Material.Asphalt, wall = Color3.fromRGB(150, 140, 130),
-		spots = { Vector3.new(-35, 0, 15), Vector3.new(40, 0, 15), Vector3.new(0, 0, -45), Vector3.new(-80, 0, -15) },
+		floor = C.asphalt, floorMat = Enum.Material.Asphalt, wall = Color3.fromRGB(150, 140, 130), roomWall = Color3.fromRGB(235, 205, 170),
+		cells = {
+			Vector3.new(0, 0, 40), Vector3.new(-80, 0, 40), Vector3.new(80, 0, 40),
+			Vector3.new(0, 0, -25), Vector3.new(-80, 0, -25), Vector3.new(80, 0, -25),
+			Vector3.new(0, 0, -90), Vector3.new(-80, 0, -90), Vector3.new(80, 0, -90),
+		},
 		build = function(folder, origin, rng, zones)
-			addWaterZone(folder, origin, 0, 15, 200, 40, zones)
-			addWaterZone(folder, origin, 0, -45, 90, 60, zones)
-			addWaterZone(folder, origin, -80, -15, 36, 30, zones)
-			-- evler (sokak düzeni)
+			-- sığ su bütün sokakları kaplar (girişteki yol kuru)
+			decor(folder, "Water", Vector3.new(256, 1.2, 178), CFrame.new(origin + Vector3.new(0, 0.5, -38)), C.water, Enum.Material.Glass, { Transparency = 0.4 })
+			addZone(zones, "Water", origin, 0, -38, 256, 178)
 			local houseColors = {
 				Color3.fromRGB(240, 200, 160), Color3.fromRGB(170, 210, 235), Color3.fromRGB(235, 170, 170),
 				Color3.fromRGB(200, 230, 180), Color3.fromRGB(245, 230, 170),
 			}
 			local i = 0
-			for _, x in ipairs({ -72, 72 }) do
-				for _, z in ipairs({ -85, -45, 45 }) do
-					i = i + 1
-					local h = rng:NextInteger(14, 24)
-					block(folder, "House", Vector3.new(26, h, 24), CFrame.new(origin + Vector3.new(x, h / 2, z)), houseColors[(i - 1) % #houseColors + 1], Enum.Material.SmoothPlastic)
-					decor(folder, "Roof", Vector3.new(28, 1.2, 26), CFrame.new(origin + Vector3.new(x, h + 0.6, z)), Color3.fromRGB(150, 80, 70), Enum.Material.SmoothPlastic)
-				end
+			for _, h in ipairs({ { -122, -60 }, { -122, 5 }, { 122, -60 }, { 122, 5 }, { -40, -122 }, { 40, -122 } }) do
+				i = i + 1
+				local height = rng:NextInteger(14, 24)
+				solid(folder, "House", Vector3.new(14, height, 14), CFrame.new(origin + Vector3.new(h[1], height / 2, h[2])), houseColors[(i - 1) % #houseColors + 1], Enum.Material.SmoothPlastic)
+				decor(folder, "Roof", Vector3.new(15, 1.2, 15), CFrame.new(origin + Vector3.new(h[1], height + 0.6, h[2])), Color3.fromRGB(150, 80, 70), Enum.Material.SmoothPlastic)
 			end
-			-- terk edilmiş arabalar
-			for _, c in ipairs({ { 20, -20, 0.3 }, { -50, 40, 1.4 }, { 55, -40, 2.2 }, { -20, 60, 0.1 } }) do
-				block(folder, "Car", Vector3.new(5, 3, 9), CFrame.new(origin + Vector3.new(c[1], 1.5, c[2])) * CFrame.Angles(0, c[3], 0), Color3.fromRGB(rng:NextInteger(60, 230), rng:NextInteger(60, 230), rng:NextInteger(60, 230)), Enum.Material.SmoothPlastic)
+			for _, c in ipairs({ { -40, 8, 0.3 }, { 40, 8, 1.4 }, { -40, -58, 2.2 }, { 40, -58, 0.1 } }) do
+				solid(folder, "Car", Vector3.new(5, 3, 9), CFrame.new(origin + Vector3.new(c[1], 1.5, c[2])) * CFrame.Angles(0, c[3], 0), Color3.fromRGB(rng:NextInteger(60, 230), rng:NextInteger(60, 230), rng:NextInteger(60, 230)), Enum.Material.SmoothPlastic)
 			end
-			-- sokak lambaları
-			for _, z in ipairs({ -95, -20, 60 }) do
-				for _, x in ipairs({ -45, 45 }) do
-					block(folder, "LampPost", Vector3.new(0.8, 12, 0.8), CFrame.new(origin + Vector3.new(x, 6, z)), C.dark, Enum.Material.Metal)
+			for _, z in ipairs({ -60, 5, 70 }) do
+				for _, x in ipairs({ -110, 110 }) do
+					solid(folder, "LampPost", Vector3.new(0.8, 12, 0.8), CFrame.new(origin + Vector3.new(x, 6, z)), C.dark, Enum.Material.Metal)
 					decor(folder, "Lamp", Vector3.new(2, 0.8, 2), CFrame.new(origin + Vector3.new(x, 12.4, z)), C.yellow, Enum.Material.Neon)
 				end
 			end
@@ -303,44 +559,63 @@ local LAYOUTS = {
 	},
 }
 
--- Görev alanı kurar. Dönüş: arena tablosu
-function WorldService.BuildArena(missionId, origin, owner)
+-- Görev alanı kurar. spec: Config.MissionSpec sonucu
+function WorldService.BuildArena(missionId, origin, owner, spec)
 	local layout = LAYOUTS[missionId]
 	local mission = Config.Missions[missionId]
 	local rng = Random.new()
+	local H = Config.ArenaHalf
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena_" .. owner.UserId .. "_" .. missionId
 
-	block(folder, "Floor", Vector3.new(220, 2, 220), CFrame.new(origin + Vector3.new(0, -1, 0)), layout.floor, layout.floorMat)
+	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), layout.floor, layout.floorMat)
 	local walls = {
-		{ Vector3.new(224, 14, 2), Vector3.new(0, 7, -111) },
-		{ Vector3.new(224, 14, 2), Vector3.new(0, 7, 111) },
-		{ Vector3.new(2, 14, 224), Vector3.new(-111, 7, 0) },
-		{ Vector3.new(2, 14, 224), Vector3.new(111, 7, 0) },
+		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, -H - 1) },
+		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, H + 1) },
+		{ Vector3.new(2, 14, H * 2 + 4), Vector3.new(-H - 1, 7, 0) },
+		{ Vector3.new(2, 14, H * 2 + 4), Vector3.new(H + 1, 7, 0) },
 	}
 	for _, w in ipairs(walls) do
-		block(folder, "Wall", w[1], CFrame.new(origin + w[2]), layout.wall, Enum.Material.Concrete)
+		solid(folder, "Wall", w[1], CFrame.new(origin + w[2]), layout.wall, Enum.Material.Concrete)
 		decor(folder, "WallStripe", w[1] + Vector3.new(0.2, -12.6, 0.2), CFrame.new(origin + w[2] + Vector3.new(0, 5.5, 0)), C.orange, Enum.Material.SmoothPlastic)
 	end
 
 	local zones = {}
 	layout.build(folder, origin, rng, zones)
 
-	-- Güvenli bölge (teslim noktası)
-	local padCenter = origin + Vector3.new(0, 0, 92)
+	-- Robot yerleri: her robot bir hücreye, türüne göre engelle
+	local spots = {}
+	local debrisList = {}
+	for i, kind in ipairs(spec.types) do
+		local cell = origin + layout.cells[i]
+		local pos
+		if kind == "plateau" then
+			pos = buildPlateau(folder, cell, spec.slope, missionId == "flood_zone" and C.dirt or Color3.fromRGB(128, 112, 96))
+		elseif kind == "room" then
+			local center, debris = buildRoom(folder, cell, spec.power, layout.roomWall)
+			pos = center
+			table.insert(debrisList, { model = debris, power = spec.power, position = debris.PrimaryPart.Position })
+		elseif kind == "island" then
+			pos = buildIsland(folder, cell, zones, origin)
+		else
+			pos = cell + Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5))
+			if missionId == "rubble_run" then
+				addRubbleBed(folder, origin, layout.cells[i].X, layout.cells[i].Z, 30, 26, rng, zones, 14)
+			end
+		end
+		spots[i] = { position = pos, kind = kind }
+	end
+
+	-- Güvenli bölge
+	local padCenter = origin + Vector3.new(0, 0, H - 16)
 	decor(folder, "SafeZone", Vector3.new(30, 0.3, 18), CFrame.new(padCenter + Vector3.new(0, 0.15, 0)), C.green, Enum.Material.Neon, { Transparency = 0.25 })
 	sign(folder, "SAFE ZONE", Vector3.new(20, 4, 0.5), CFrame.new(padCenter + Vector3.new(0, 9, 9)), Enum.NormalId.Front, C.navy, C.green)
 	for _, x in ipairs({ -9, 9 }) do
-		block(folder, "SignPost", Vector3.new(0.8, 7, 0.8), CFrame.new(padCenter + Vector3.new(x, 3.5, 9)), C.dark, Enum.Material.Metal)
+		solid(folder, "SignPost", Vector3.new(0.8, 7, 0.8), CFrame.new(padCenter + Vector3.new(x, 3.5, 9)), C.dark, Enum.Material.Metal)
 	end
 	local deliverPoint = decor(folder, "DeliverPoint", Vector3.new(1, 1, 1), CFrame.new(padCenter + Vector3.new(0, 2.5, 0)), C.green, Enum.Material.SmoothPlastic, { Transparency = 1 })
 
-	local spots = {}
-	for i, s in ipairs(layout.spots) do
-		spots[i] = origin + s + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
-	end
-
-	sign(folder, mission.Name, Vector3.new(30, 5, 0.5), CFrame.new(origin + Vector3.new(0, 10, -110)), Enum.NormalId.Back, C.navy, C.yellow)
+	sign(folder, mission.Name .. "  LV " .. spec.level, Vector3.new(40, 5, 0.5), CFrame.new(origin + Vector3.new(0, 10, -H)), Enum.NormalId.Back, C.navy, C.yellow)
 
 	folder.Parent = workspace
 	return {
@@ -348,8 +623,9 @@ function WorldService.BuildArena(missionId, origin, owner)
 		origin = origin,
 		padCenter = padCenter,
 		deliverPoint = deliverPoint,
-		spawnCFrame = CFrame.lookAt(origin + Vector3.new(0, 5, 78), origin + Vector3.new(0, 5, 0)),
+		spawnCFrame = CFrame.lookAt(origin + Vector3.new(0, 5, H - 32), origin + Vector3.new(0, 5, 0)),
 		spots = spots,
+		debris = debrisList,
 		zones = zones,
 		rng = rng,
 	}
@@ -362,6 +638,28 @@ function WorldService.ZoneAt(arena, position)
 		end
 	end
 	return nil
+end
+
+-- Enkazı parçalayıp savurur (görsel), sonra siler
+function WorldService.BreakDebris(model)
+	local TweenService = game:GetService("TweenService")
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CanCollide = false
+			p.CanQuery = false
+			local dir = Vector3.new(math.random() - 0.5, 0.6, math.random() + 0.3).Unit
+			TweenService:Create(p, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				CFrame = p.CFrame * CFrame.Angles(math.random() * 2, math.random() * 2, 0) + dir * 9,
+				Transparency = 1,
+				Size = p.Size * 0.5,
+			}):Play()
+		elseif p:IsA("BillboardGui") then
+			p:Destroy()
+		end
+	end
+	task.delay(0.8, function()
+		model:Destroy()
+	end)
 end
 
 return WorldService
