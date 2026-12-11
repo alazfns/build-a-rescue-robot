@@ -52,6 +52,15 @@ local function defaultData()
 		Stats = Config.DefaultStats(),
 		MissionLevels = levels, -- açılmış en yüksek görev seviyesi (0 = kilitli)
 		Daily = { Day = 0, Streak = 0 },
+		-- v3
+		MilestoneLevel = 1,                 -- ödülü verilmiş en yüksek robot seviyesi
+		Stars = {},                          -- [görev] = { L1 = bitmask, ... }
+		Quests = { Day = 0, List = {}, Chest = false },
+		Cosmetics = { Owned = { paint_default = true, claw_default = true, petskin_default = true }, Paint = "paint_default", Claw = "claw_default", PetSkin = "petskin_default" },
+		Pets = { Owned = {}, Equipped = {}, Slots = 1 },
+		Titles = {},
+		BoostUntil = 0,
+		Receipts = {},                       -- işlenmiş Robux fişleri (son 50)
 		Version = Config.DataVersion,
 		Cash = Config.StartingCash,
 		Xp = 0,
@@ -148,6 +157,76 @@ local function reconcile(raw)
 	if type(raw.Daily) == "table" then
 		data.Daily.Day = safeNumber(raw.Daily.Day, 0)
 		data.Daily.Streak = math.clamp(safeNumber(raw.Daily.Streak, 0), 0, #Config.DailyRewards)
+	end
+	-- v3
+	data.MilestoneLevel = math.max(1, safeNumber(raw.MilestoneLevel, 1))
+	if type(raw.Stars) == "table" then
+		for id, levels in pairs(raw.Stars) do
+			if Config.Missions[id] and type(levels) == "table" then
+				data.Stars[id] = {}
+				for k, mask in pairs(levels) do
+					if type(k) == "string" and string.match(k, "^L%d+$") then
+						data.Stars[id][k] = math.clamp(safeNumber(mask, 0), 0, 7)
+					end
+				end
+			end
+		end
+	end
+	if type(raw.Quests) == "table" and type(raw.Quests.List) == "table" then
+		data.Quests.Day = safeNumber(raw.Quests.Day, 0)
+		data.Quests.Chest = raw.Quests.Chest == true
+		for i, q in ipairs(raw.Quests.List) do
+			if i <= 3 and type(q) == "table" and Config.Quests[q.Id] then
+				table.insert(data.Quests.List, { Id = q.Id, Progress = safeNumber(q.Progress, 0) })
+			end
+		end
+	end
+	if type(raw.Cosmetics) == "table" then
+		if type(raw.Cosmetics.Owned) == "table" then
+			for id, v in pairs(raw.Cosmetics.Owned) do
+				if v == true and Config.Cosmetics[id] then
+					data.Cosmetics.Owned[id] = true
+				end
+			end
+		end
+		for _, slot in ipairs({ "Paint", "Claw", "PetSkin" }) do
+			local id = raw.Cosmetics[slot]
+			if Config.Cosmetics[id] and Config.Cosmetics[id].Kind == slot and data.Cosmetics.Owned[id] then
+				data.Cosmetics[slot] = id
+			end
+		end
+	end
+	if type(raw.Pets) == "table" then
+		data.Pets.Slots = math.clamp(safeNumber(raw.Pets.Slots, 1), 1, 3)
+		if type(raw.Pets.Owned) == "table" then
+			for id, v in pairs(raw.Pets.Owned) do
+				if v == true and Config.Pets[id] then
+					data.Pets.Owned[id] = true
+				end
+			end
+		end
+		if type(raw.Pets.Equipped) == "table" then
+			for _, id in ipairs(raw.Pets.Equipped) do
+				if data.Pets.Owned[id] and #data.Pets.Equipped < data.Pets.Slots and not table.find(data.Pets.Equipped, id) then
+					table.insert(data.Pets.Equipped, id)
+				end
+			end
+		end
+	end
+	if type(raw.Titles) == "table" then
+		for id, v in pairs(raw.Titles) do
+			if v == true and Config.Titles[id] then
+				data.Titles[id] = true
+			end
+		end
+	end
+	data.BoostUntil = safeNumber(raw.BoostUntil, 0)
+	if type(raw.Receipts) == "table" then
+		for _, r in ipairs(raw.Receipts) do
+			if type(r) == "string" and #data.Receipts < 50 then
+				table.insert(data.Receipts, r)
+			end
+		end
 	end
 	data.Version = Config.DataVersion
 	return data

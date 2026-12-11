@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.2.0"
+Config.Version = "0.3.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -97,9 +97,11 @@ Config.Parts = {
 ---------------------------------------------------------------- Robot seviyeleri (AFK eğitim)
 -- Her özellik garajdaki kendi istasyonunda, robot üstünde beklerken XP toplar.
 -- Eğitim hızı: o özelliğe bağlı parçanın kademesi + kurtarılan robot (işçi) bonusu.
-Config.StatOrder = { "Engine", "Battery", "Suspension", "Power" }
+Config.StatOrder = { "Engine", "Handling", "Grip", "Battery", "Suspension", "Power" }
 Config.Stats = {
 	Engine = { Max = 25, PartSlot = "Motor", Station = "dyno", Color = Color3.fromRGB(255, 120, 60) },
+	Handling = { Max = 15, PartSlot = "Drive", Station = "slalom", Color = Color3.fromRGB(170, 120, 255) },
+	Grip = { Max = 10, PartSlot = "Tool", Station = "crane", Color = Color3.fromRGB(70, 225, 125) },
 	Battery = { Max = 25, PartSlot = "Battery", Station = "charger", Color = Color3.fromRGB(255, 210, 60) },
 	Suspension = { Max = 15, PartSlot = "Drive", Station = "shaker", Color = Color3.fromRGB(70, 200, 255) },
 	Power = { Max = 10, PartSlot = "Tool", Station = "press", Color = Color3.fromRGB(235, 80, 90) },
@@ -109,6 +111,12 @@ Config.BatterySecondsPerLevel = 5   -- +5 sn
 Config.ClimbPerLevel = 3            -- +3 derece
 Config.BaseClimb = 32               -- başlangıç tırmanma açısı
 Config.MaxClimb = 80
+Config.BaseTurn = 120               -- derece/sn
+Config.TurnPerLevel = 15
+Config.BaseAccel = 1.2              -- tam hıza çıkış süresi (sn)
+Config.AccelPerLevel = 0.065
+Config.MinAccel = 0.3
+Config.GripCapacityAt = { 5, 10 }   -- bu Grip seviyelerinde +1 kapasite
 
 function Config.XpToNext(level)
 	return math.floor(30 * (1.25 ^ (level - 1)))
@@ -119,11 +127,11 @@ function Config.WorkerBonus(totalRescued)
 	return math.min(tonumber(totalRescued) or 0, 100) * 0.01
 end
 
-function Config.TrainRate(statName, equipped, totalRescued)
+function Config.TrainRate(statName, equipped, totalRescued, extraMult)
 	local def = Config.Stats[statName]
 	local part = def and Config.Parts[equipped[def.PartSlot]]
 	local tier = part and part.Order or 1
-	return (1 + 0.5 * (tier - 1)) * (1 + Config.WorkerBonus(totalRescued))
+	return (1 + 0.5 * (tier - 1)) * (1 + Config.WorkerBonus(totalRescued)) * (extraMult or 1)
 end
 
 function Config.DefaultStats()
@@ -154,6 +162,104 @@ Config.Gifts = { -- oyunda kalma hediyeleri (dakika, para)
 	{ Minutes = 60, Cash = 1600 },
 }
 Config.DailyRewards = { 150, 250, 400, 600, 800, 1000, 2000 }
+
+---------------------------------------------------------------- v0.3: ödüller
+-- Robot seviyesi kilometre taşları. Listede olmayan seviyede SV x $100 verilir.
+Config.Milestones = {
+	[3] = { Cash = 500, Cosmetic = "paint_red" },
+	[5] = { Pet = "scout" },
+	[8] = { Cash = 1500, Title = "rescuer" },
+	[10] = { Cash = 3000, Cosmetic = "claw_chrome", Cosmetic2 = "paint_blue" },
+	[12] = { Cosmetic = "petskin_neon" },
+	[15] = { PetSlot = true },
+	[20] = { Cash = 5000, Cosmetic = "paint_neon" },
+	[25] = { Cosmetic = "claw_gold" },
+	[30] = { Cash = 10000, Title = "legend" },
+}
+function Config.MilestoneReward(level)
+	return Config.Milestones[level] or { Cash = level * 100 }
+end
+
+Config.Titles = {
+	rescuer = { en = "Rescuer", tr = "Kurtarıcı" },
+	legend = { en = "Legendary Rescuer", tr = "Efsane Kurtarıcı" },
+	vip = { en = "VIP", tr = "VIP" },
+}
+
+-- Kozmetikler. Kind: Paint (gövde), Claw (alet), PetSkin. Source bilgi amaçlı.
+Config.Cosmetics = {
+	paint_default = { Kind = "Paint", Order = 1, Color = Color3.fromRGB(255, 146, 38), Source = "default", Name = { en = "Rescue Orange", tr = "Kurtarma Turuncusu" } },
+	paint_red = { Kind = "Paint", Order = 2, Color = Color3.fromRGB(220, 50, 50), Source = "milestone", Name = { en = "Fire Red", tr = "Ateş Kırmızısı" } },
+	paint_blue = { Kind = "Paint", Order = 3, Color = Color3.fromRGB(40, 120, 235), Source = "milestone", Name = { en = "Ocean Blue", tr = "Okyanus Mavisi" } },
+	paint_mint = { Kind = "Paint", Order = 4, Color = Color3.fromRGB(80, 220, 170), Source = "chest", Name = { en = "Mint", tr = "Nane" } },
+	paint_camo = { Kind = "Paint", Order = 5, Color = Color3.fromRGB(90, 110, 60), Material = Enum.Material.Fabric, Source = "stars", Name = { en = "Field Camo", tr = "Arazi Kamuflaj" } },
+	paint_black = { Kind = "Paint", Order = 6, Color = Color3.fromRGB(28, 30, 36), Material = Enum.Material.Metal, Source = "stars", Name = { en = "Stealth Black", tr = "Gizli Siyah" } },
+	paint_neon = { Kind = "Paint", Order = 7, Color = Color3.fromRGB(80, 255, 120), Material = Enum.Material.Neon, Source = "milestone", Name = { en = "Neon", tr = "Neon" } },
+	paint_galaxy = { Kind = "Paint", Order = 8, Color = Color3.fromRGB(110, 60, 200), Material = Enum.Material.Glass, Source = "stars", Name = { en = "Galaxy", tr = "Galaksi" } },
+	paint_gold = { Kind = "Paint", Order = 9, Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Foil, Source = "robux", Name = { en = "Gold Plated", tr = "Altın Kaplama" } },
+	claw_default = { Kind = "Claw", Order = 1, Color = Color3.fromRGB(255, 204, 52), Source = "default", Name = { en = "Standard", tr = "Standart" } },
+	claw_chrome = { Kind = "Claw", Order = 2, Color = Color3.fromRGB(200, 210, 225), Material = Enum.Material.Foil, Source = "milestone", Name = { en = "Chrome", tr = "Krom" } },
+	claw_gold = { Kind = "Claw", Order = 3, Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Foil, Source = "milestone", Name = { en = "Gold", tr = "Altın" } },
+	petskin_default = { Kind = "PetSkin", Order = 1, Color = Color3.fromRGB(235, 238, 245), Source = "default", Name = { en = "Classic", tr = "Klasik" } },
+	petskin_bubble = { Kind = "PetSkin", Order = 2, Color = Color3.fromRGB(255, 150, 200), Source = "chest", Name = { en = "Bubblegum", tr = "Sakız" } },
+	petskin_neon = { Kind = "PetSkin", Order = 3, Color = Color3.fromRGB(70, 200, 255), Material = Enum.Material.Neon, Source = "milestone", Name = { en = "Neon", tr = "Neon" } },
+	petskin_gold = { Kind = "PetSkin", Order = 4, Color = Color3.fromRGB(255, 200, 60), Material = Enum.Material.Foil, Source = "robux", Name = { en = "Gold", tr = "Altın" } },
+}
+Config.StarUnlocks = { { Stars = 10, Cosmetic = "paint_camo" }, { Stars = 25, Cosmetic = "paint_black" }, { Stars = 50, Cosmetic = "paint_galaxy" } }
+Config.ChestCosmetics = { "paint_mint", "petskin_bubble" }
+
+-- Pet'ler (dron). Bonuslar küçük tutulur.
+Config.Pets = {
+	scout = { Order = 1, Price = 0, Guide = true, Name = { en = "Scout Drone", tr = "Keşif Dronu" }, Desc = { en = "Draws a path to the nearest SOS robot", tr = "En yakın SOS robotuna yol çizer" } },
+	spark = { Order = 2, Price = 2500, TrainBonus = 0.05, Name = { en = "Spark Drone", tr = "Kıvılcım Dronu" }, Desc = { en = "+5% training speed", tr = "+%5 eğitim hızı" } },
+	magnet = { Order = 3, Price = 4000, RangeBonus = 2, Name = { en = "Magnet Drone", tr = "Mıknatıs Dronu" }, Desc = { en = "+2 rescue range", tr = "+2 kurtarma menzili" } },
+}
+Config.PetOrder = { "scout", "spark", "magnet" }
+
+-- Günlük görevler (her gün 3 tane)
+Config.Quests = {
+	train = { Goal = 600, Reward = 300, Text = { en = "Train for 10 minutes", tr = "10 dakika eğit" } },
+	rescue = { Goal = 5, Reward = 300, Text = { en = "Rescue 5 robots", tr = "5 robot kurtar" } },
+	debris = { Goal = 2, Reward = 250, Text = { en = "Clear 2 debris", tr = "2 enkaz kaldır" } },
+	stars = { Goal = 3, Reward = 400, Text = { en = "Earn 3 stars", tr = "3 yıldız kazan" } },
+	missions = { Goal = 2, Reward = 350, Text = { en = "Complete 2 missions", tr = "2 görev bitir" } },
+}
+Config.QuestOrder = { "train", "rescue", "debris", "stars", "missions" }
+Config.ChestCash = { 400, 900 }
+Config.ChestCosmeticChance = 0.2
+
+-- Yıldızlar: 1 bitir, 2 süre, 3 seviyeye özel iş
+function Config.StarSpec(spec)
+	local par = 45 + 12 * spec.robots
+	local special
+	if spec.level >= 8 and spec.level % 2 == 1 then
+		special = "carry3"
+	elseif spec.level >= 4 and spec.level % 2 == 0 then
+		special = "carry2"
+	elseif spec.level >= 4 then
+		special = "battery30"
+	else
+		special = "battery40"
+	end
+	return { par = par, special = special, cash = 100 * spec.level }
+end
+
+---------------------------------------------------------------- v0.3: Robux
+-- ID 0 = kapalı, mağazada görünmez. Gerçek ID'ler Creator Dashboard'da ürün açılınca yazılır.
+Config.GamePasses = {
+	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "All training stations twice as fast, forever", tr = "Bütün istasyonlar kalıcı 2 kat hızlı" } },
+	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "2x daily reward, VIP title, gold paint", tr = "2x günlük ödül, VIP unvanı, altın boya" } },
+	petslot = { Id = 0, Order = 3, Name = { en = "+1 Pet Slot", tr = "+1 Pet Yuvası" }, Desc = { en = "Equip one more drone", tr = "Bir dron daha tak" } },
+	autogift = { Id = 0, Order = 4, Name = { en = "Auto Gifts", tr = "Otomatik Hediye" }, Desc = { en = "Playtime gifts are claimed for you", tr = "Oyunda kalma hediyeleri kendiliğinden alınır" } },
+}
+Config.Products = {
+	boost30 = { Id = 0, Order = 1, Kind = "boost", Minutes = 30, Name = { en = "3x Training (30 min)", tr = "3x Eğitim (30 dk)" } },
+	cash_small = { Id = 0, Order = 2, Kind = "cash", Cash = 2500, Name = { en = "$2,500", tr = "$2.500" } },
+	cash_big = { Id = 0, Order = 3, Kind = "cash", Cash = 12000, Name = { en = "$12,000", tr = "$12.000" } },
+	battery = { Id = 0, Order = 4, Kind = "battery", Name = { en = "Battery Refill (in mission)", tr = "Batarya Doldur (görevde)" } },
+	paint_gold = { Id = 0, Order = 5, Kind = "cosmetic", Cosmetic = "paint_gold", Name = { en = "Gold Paint", tr = "Altın Boya" } },
+	petskin_gold = { Id = 0, Order = 6, Kind = "cosmetic", Cosmetic = "petskin_gold", Name = { en = "Gold Drone Skin", tr = "Altın Dron Kaplaması" } },
+}
 
 ---------------------------------------------------------------- Görevler
 Config.MissionOrder = { "rubble_run", "flood_zone" }
@@ -192,6 +298,8 @@ function Config.MissionSpec(missionId, level)
 		end
 	end
 	local mult = 1 + 0.3 * (level - 1)
+	local recBattery = 95 + 10 * (level - 1)
+	local recCapacity = (level >= 8 and 3) or (level >= 4 and 2) or 1
 	local needs = { slope = nil, power = nil, floats = false }
 	for _, t in ipairs(types) do
 		if t == "plateau" then
@@ -210,6 +318,9 @@ function Config.MissionSpec(missionId, level)
 		slope = needs.slope,
 		power = needs.power,
 		floats = needs.floats,
+		pairs = level >= 4, -- açık alandaki robotlar ikişer ikişer durur
+		recBattery = recBattery,
+		recCapacity = recCapacity,
 		reward = math.floor(m.RewardPerRobot * mult),
 		bonus = math.floor(m.CompletionBonus * mult),
 		xpPerRobot = math.floor(m.XpPerRobot * mult),
@@ -229,7 +340,7 @@ Config.EndDelayAfterComplete = 4
 -- Kayıt
 Config.ProfileStore = "RescueRobot_Profile_v1"
 Config.LeaderboardStore = "RescueRobot_Rescued_v1"
-Config.DataVersion = 2
+Config.DataVersion = 3
 Config.AutosaveInterval = 120
 Config.SessionLockTimeout = 120
 Config.LeaderboardRefresh = 60
@@ -240,6 +351,16 @@ Config.RequestInterval = 0.25
 function Config.LevelFromXp(xp)
 	xp = math.max(0, tonumber(xp) or 0)
 	return 1 + math.floor(math.sqrt(xp / 40))
+end
+
+local function gripCapacity(level)
+	local n = 0
+	for _, at in ipairs(Config.GripCapacityAt) do
+		if level >= at then
+			n = n + 1
+		end
+	end
+	return n
 end
 
 function Config.GetStats(equipped, statLevels)
@@ -259,12 +380,15 @@ function Config.GetStats(equipped, statLevels)
 		RubbleMult = drive.RubbleMult or 1,
 		WaterMult = drive.WaterMult or 1,
 		RubbleReduction = utility.RubbleReduction or 0,
-		Range = tool.Range + (utility.RangeBonus or 0),
-		Capacity = tool.Capacity,
+		Range = tool.Range + (utility.RangeBonus or 0) + (lv("Grip") - 1),
+		Capacity = tool.Capacity + gripCapacity(lv("Grip")),
 		Duration = battery.Duration + Config.BatterySecondsPerLevel * (lv("Battery") - 1),
 		Climb = math.min(Config.MaxClimb, Config.BaseClimb + Config.ClimbPerLevel * (lv("Suspension") - 1) + (drive.ClimbBonus or 0)),
 		Power = lv("Power") + (tool.PowerBonus or 0),
 		Floats = drive.Floats == true,
+		Turn = Config.BaseTurn + Config.TurnPerLevel * (lv("Handling") - 1),
+		Accel = math.max(Config.MinAccel, Config.BaseAccel - Config.AccelPerLevel * (lv("Handling") - 1)),
+		ClawScale = 1 + 0.05 * (lv("Grip") - 1),
 	}
 end
 

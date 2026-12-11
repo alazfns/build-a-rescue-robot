@@ -62,6 +62,28 @@ Rojo kullanmak istersen `default.project.json` hazır (`rojo serve`).
 - **Çarpışma:** Robotun görünmez bir gövde kutusu var. Duvar, makine, ev, araba ve enkazdan geçemez.
   Küçük moloz ve devrik kütükler alçak, robot bunların içinden değil üstünden geçer.
 
+## v0.3: 6 parametre, ödüller, dronlar, Robux altyapısı
+- **6 robot parametresi** (hepsi yalnız AFK eğitimle artar): Motor (hız), **Kullanım** (dönüş hızı 120°/sn + 15/seviye,
+  tam hıza çıkış 1,2 sn'den 0,3 sn'ye; robot artık anında dönmez, araç gibi döner), **Maşa** (+1 menzil/seviye,
+  SV5 ve SV10'da +1 taşıma kapasitesi, maşa görseli büyür, robotun üstünde taşıma yuvaları görünür), Batarya, Süspansiyon, Güç.
+  Eğitim alanında 6 istasyon var (Slalom Pisti ve Maşa Kafesi yeni).
+- **Görev kartında 5 parametre:** Tırmanma, Güç, Yüzdürücü zorunlu; Batarya ve "aynı anda N robot" önerilen (sarı "!").
+  SV4'ten itibaren açık alandaki robotlar ikişer durur, tek taşıyan yetişemez.
+- **Robot seviyesi ödülleri:** SV3 $500 + kırmızı boya, SV5 Keşif Dronu, SV8 $1500 + "Kurtarıcı", SV10 $3000 + krom maşa + mavi boya,
+  SV12 neon dron kaplaması, SV15 2. dron yuvası, SV20 neon boya + $5000, SV25 altın maşa, SV30 "Efsane Kurtarıcı" + $10000;
+  aradaki seviyelerde SV × $100. Büyük ödülde tam ekran kart çıkar.
+- **Yıldızlar:** Her görev seviyesinde 3 yıldız (bitir, süre altında bitir, seviyeye özel iş: batarya payı ya da tek seferde 2-3 teslim).
+  Her yeni yıldız SV × $100. 10/25/50 toplam yıldızda boya açılır.
+- **Günlük:** Her gün 3 görev (eğitim, kurtarma, enkaz, yıldız, görev bitirme havuzundan). Üçü bitince bedava sandık (para, %20 boya).
+- **Koleksiyon:** Boya, maşa rengi, dronlar, dron kaplaması. Dronlar: Keşif (en yakın SOS robotuna, taşıma doluysa güvenli bölgeye
+  noktalı yol çizer, PathfindingService), Kıvılcım (+%5 eğitim, $2500), Mıknatıs (+2 menzil, $4000).
+- **Robux (kod hazır, ürünler kapalı):** `Config.GamePasses` (2x Eğitim, VIP, +1 Dron Yuvası, Otomatik Hediye) ve `Config.Products`
+  (30 dk 3x eğitim, para paketleri, görevde batarya doldurma, altın boya, altın dron kaplaması). `Id = 0` olan ürün görünmez;
+  hepsi 0 olduğu için MAĞAZA düğmesi de gizli. Creator Dashboard'da ürünü açıp ID'yi `src/shared/Config.lua`'ya yazınca açılır.
+  Satın alma `ShopService`'te fiş ID'siyle bir kez işlenir; kayıt yazılamazsa Roblox'a "işlenmedi" döner, sonra yeniden dener.
+  Robux ile rastgele ödül satılmaz.
+- Kayıt sürümü 3 (`DataVersion`); eski kayıtlar `DataService.reconcile` ile taşınır, yeni parametreler SV1'den başlar.
+
 ## Test durumu (12 Aralık 2026, Studio'da elle denendi)
 v0.1'de görülenler: açılış, garaj, satın alma/takma, sürüş, kurtarma/teslim, Rubble Run tamamlama, Flood kilidi, batarya bitişi.
 
@@ -70,14 +92,20 @@ v0.2'de görülenler: günlük ödül, Robot paneli, motor istasyonunda XP dolma
 Güç 2 ile kalkması, odaya girip robotu alma, oda duvarında durma, yüzdürücüsüz derin su sınırında durma,
 yüzdürücüyle adaya gidip kurtarma, işçi robot geliri (+$10/dk), 5. dakika hediyesi (+$100), Türkçe E yazıları ve istasyon tabelaları.
 
-**Denenmedi:** Bir istasyonda tam seviye atlama (ilk seviye 30 sn), SV2+ görevi baştan sona bitirme ve sonraki seviyenin açılması,
+v0.3'te görülenler: 6 satırlı Robot paneli, Koleksiyon paneli ve boya takma (robot kırmızı oldu), Maşa 5'te 2 taşıma yuvası,
+seviye ödül kartları (SV3/5/8/10/12/15, paralar toplamı doğru), Keşif Dronu'nun robotu takip etmesi ve SOS robotuna noktalı yol çizmesi,
+Kullanım: robotun yavaş dönüp ivmeyle hızlanması, görev kartında 5 parametre, görev sonunda 3 yıldız ve +$300, günlük görev sayaçları,
+ID'ler boşken MAĞAZA'nın gizli kalması.
+
+**Denenmedi:** Robux satın alma (ürün ID'si yok), sandık açma, Kıvılcım/Mıknatıs dronu satın alma, SV4 ikili robotların sahada görünüşü,
+v2 kaydın v3'e taşınması. Bir istasyonda tam seviye atlama (ilk seviye 30 sn), SV2+ görevi baştan sona bitirme ve sonraki seviyenin açılması,
 gerçek DataStore kaydı (v1 kayıtların v2'ye taşınması dahil), global sıralama, mobil, 2+ oyuncu. Ayrıntı: `TEST.md`.
 
 ## Studio test kancası
 Yalnız Studio'da `ServerStorage.RRDebug` oluşur (canlı oyunda yok). Sunucu komut satırından:
-`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`.
+`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`, `finish` (robotu her SOS robotuna ışınlayıp gerçek kurtarma/teslim kodunu çalıştırır).
 
 ## Bilinçli sınırlar
 - Robot hareketi Humanoid tabanlı (kinematik). Tam araç fiziği (süspansiyon yayı, tekerlek sürtünmesi) yok.
 - Ses yok: uydurma asset ID kullanmamak için eklenmedi. Creator Store'dan lisansı uygun ses seçilip eklenmeli.
-- Gamepass / Developer Product yok. Ürün ID'leri Creator Dashboard'da açılmadan yazılamaz.
+- Robux ürünleri kodda hazır ama kapalı: ürün ID'leri Creator Dashboard'da açılmadan yazılamaz.

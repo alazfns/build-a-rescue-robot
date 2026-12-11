@@ -16,6 +16,10 @@ local MissionService = {}
 MissionService.OnChanged = function() end
 MissionService.OnNotify = function() end
 MissionService.OnEnded = function() end
+MissionService.ModifyStats = function() end -- (player, stats) pet bonusları
+MissionService.OnRescueDelivered = function() end -- (player, count)
+MissionService.OnDebrisCleared = function() end -- (player)
+MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
 
 local runs = {}
 local slotsUsed = {}
@@ -102,6 +106,7 @@ function MissionService.ApplyHubStats(player)
 		local s = Config.GetStats(data.Equipped, data.Stats)
 		RobotService.ApplySpeed(hum, s.Speed * s.GroundMult)
 		RobotService.ApplyClimb(hum, s.Climb)
+		RobotService.ApplyHandling(hum, s.Turn, s.Accel)
 	end
 end
 
@@ -164,6 +169,7 @@ function MissionService.Start(player, missionId, level)
 	local origin = Vector3.new(Config.ArenaBaseX + slot * Config.ArenaSpacing, 0, 0)
 	local arena = WorldService.BuildArena(missionId, origin, player, spec)
 	local stats = Config.GetStats(data.Equipped, data.Stats)
+	MissionService.ModifyStats(player, stats)
 
 	local run = {
 		missionId = missionId,
@@ -198,6 +204,7 @@ function MissionService.Start(player, missionId, level)
 		prompt:SetAttribute("ActionKey", "p_rescue")
 		prompt:SetAttribute("ObjectKey", "p_sos")
 		prompt.Parent = body
+		body:SetAttribute("SOSOwner", player.UserId) -- istemcideki rehber dron bunu arar
 		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind }
 		table.insert(run.connections, prompt.Triggered:Connect(function(who)
 			if who == player then
@@ -237,6 +244,7 @@ function MissionService.Start(player, missionId, level)
 	dp:SetAttribute("ActionKey", "p_deliver")
 	dp:SetAttribute("ObjectKey", "p_safe")
 	dp.Parent = arena.deliverPoint
+	arena.deliverPoint:SetAttribute("SafeOwner", player.UserId)
 	run.deliverPrompt = dp
 	table.insert(run.connections, dp.Triggered:Connect(function(who)
 		if who == player then
@@ -249,8 +257,20 @@ function MissionService.Start(player, missionId, level)
 	end))
 
 	RobotService.ApplyClimb(hum, stats.Climb)
+	RobotService.ApplyHandling(hum, stats.Turn, stats.Accel)
 	MissionService.Teleport(player, arena.spawnCFrame)
 	MissionService.OnNotify(player, "mission_started", { mission.Name .. " LV " .. spec.level })
+	MissionService.OnChanged(player)
+	return true
+end
+
+-- Robux ürünü: görevdeki bataryayı doldurur. Görevde değilse false.
+function MissionService.RefillBattery(player)
+	local run = runs[player]
+	if not run or run.ended or run.completed then
+		return false
+	end
+	run.endTime = workspace:GetServerTimeNow() + run.stats.Duration
 	MissionService.OnChanged(player)
 	return true
 end
@@ -278,6 +298,7 @@ function MissionService.ClearDebris(player, d)
 	end
 	WorldService.BreakDebris(d.model)
 	MissionService.OnNotify(player, "debris_cleared")
+	MissionService.OnDebrisCleared(player)
 end
 
 function MissionService.Rescue(player, id)
@@ -308,6 +329,7 @@ function MissionService.Rescue(player, id)
 	end
 
 	r.state = "carried"
+	r.body:SetAttribute("SOSOwner", nil)
 	table.insert(run.carrying, id)
 	r.prompt.Enabled = false
 
@@ -341,6 +363,8 @@ local function complete(player, run)
 	if not data.BestTimes[mission.Id] or elapsed < data.BestTimes[mission.Id] then
 		data.BestTimes[mission.Id] = elapsed
 	end
+	run.elapsed = elapsed
+	run.stars = MissionService.OnCompleted(player, run, elapsed)
 	-- bir sonraki seviye + sonraki görev
 	local unlocked = {}
 	if spec.level >= (data.MissionLevels[mission.Id] or 0) and spec.level < Config.MaxMissionLevel then
@@ -384,6 +408,7 @@ function MissionService.Deliver(player)
 
 	local data = DataService.Get(player)
 	local spec = run.spec
+	local batch = 0
 	for _, id in ipairs(run.carrying) do
 		local r = run.robots[id]
 		if r and r.state == "carried" then
@@ -403,11 +428,16 @@ function MissionService.Deliver(player)
 			data.Xp = data.Xp + spec.xpPerRobot
 			data.TotalRescued = data.TotalRescued + 1
 			run.earned = run.earned + spec.reward
+			batch = batch + 1
 			MissionService.OnNotify(player, "delivered", { spec.reward })
 		end
 	end
 	run.carrying = {}
 	run.deliverPrompt.Enabled = false
+	run.maxBatch = math.max(run.maxBatch or 0, batch)
+	if batch > 0 then
+		MissionService.OnRescueDelivered(player, batch)
+	end
 
 	if run.delivered >= run.total then
 		complete(player, run)
@@ -442,6 +472,8 @@ function MissionService.End(player, reason)
 		earned = run.earned,
 		bonus = run.completed and run.spec.bonus or 0,
 		unlocked = run.unlocked,
+		stars = run.stars,
+		elapsed = run.elapsed,
 	})
 	MissionService.OnChanged(player)
 end

@@ -167,10 +167,12 @@ end
 local stations = {} -- { stat, minX, maxX, minZ, maxZ, y }
 
 local STATION_DEFS = {
-	{ stat = "Engine", x = -45, title = "ENGINE DYNO" },
-	{ stat = "Battery", x = -15, title = "CHARGING DOCK" },
-	{ stat = "Suspension", x = 15, title = "SUSPENSION RIG" },
-	{ stat = "Power", x = 45, title = "HYDRAULIC PRESS" },
+	{ stat = "Engine", x = -75, title = "ENGINE DYNO" },
+	{ stat = "Handling", x = -45, title = "SLALOM TRACK" },
+	{ stat = "Grip", x = -15, title = "CLAW CAGE" },
+	{ stat = "Battery", x = 15, title = "CHARGING DOCK" },
+	{ stat = "Suspension", x = 45, title = "SUSPENSION RIG" },
+	{ stat = "Power", x = 75, title = "HYDRAULIC PRESS" },
 }
 
 local function buildStation(hub, def)
@@ -201,6 +203,23 @@ local function buildStation(hub, def)
 		end
 		solid(folder, "Console", Vector3.new(6, 4, 1.4), CFrame.new(def.x, 2, z - 9), C.steel, Enum.Material.Metal)
 		decor(folder, "Screen", Vector3.new(5, 2.4, 0.1), CFrame.new(def.x, 2.6, z - 8.25), color, Enum.Material.Neon, { Transparency = 0.3 })
+	elseif def.stat == "Handling" then
+		-- dönen platform + slalom dubaları
+		local disc = decor(folder, "Turntable", Vector3.new(0.3, 12, 12), CFrame.new(def.x, 0.65, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(60, 50, 90), Enum.Material.DiamondPlate, { Shape = Enum.PartType.Cylinder })
+		CollectionService:AddTag(disc, "Spin")
+		for i = -1, 1 do
+			for _, sx in ipairs({ -6.8, 6.8 }) do
+				decor(folder, "Cone", Vector3.new(1, 1.6, 1), CFrame.new(def.x + sx, 1.4, z + i * 5), C.orange, Enum.Material.SmoothPlastic)
+			end
+		end
+	elseif def.stat == "Grip" then
+		-- vinç kafesi: dört direk, üstte inip kalkan pençe
+		for _, c in ipairs({ { -7.3, -7.3 }, { 7.3, -7.3 }, { -7.3, 7.3 }, { 7.3, 7.3 } }) do
+			solid(folder, "CagePost", Vector3.new(1, 12, 1), CFrame.new(def.x + c[1], 6, z + c[2]), C.steel, Enum.Material.Metal)
+		end
+		decor(folder, "CageTop", Vector3.new(16, 0.8, 16), CFrame.new(def.x, 12.4, z), color, Enum.Material.Metal, { Transparency = 0.5 })
+		local claw = decor(folder, "CageClaw", Vector3.new(3, 2, 3), CFrame.new(def.x, 10.5, z), C.yellow, Enum.Material.Metal)
+		CollectionService:AddTag(claw, "Claw")
 	elseif def.stat == "Battery" then
 		for _, c in ipairs({ { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 } }) do
 			solid(folder, "Coil", Vector3.new(1.4, 7, 1.4), CFrame.new(def.x + c[1], 3.5, z + c[2]), C.steel, Enum.Material.Metal)
@@ -265,7 +284,7 @@ function WorldService.BuildHub()
 
 	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), Color3.fromRGB(78, 86, 98), Enum.Material.Concrete)
 	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), C.navyLight, Enum.Material.SmoothPlastic)
-	block(hub, "YardFloor", Vector3.new(120, 0.2, 40), CFrame.new(0, 0.1, 42), Color3.fromRGB(52, 58, 72), Enum.Material.Concrete)
+	block(hub, "YardFloor", Vector3.new(180, 0.2, 40), CFrame.new(0, 0.1, 42), Color3.fromRGB(52, 58, 72), Enum.Material.Concrete)
 
 	for _, x in ipairs({ -30, 30 }) do
 		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Neon)
@@ -586,24 +605,37 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	-- Robot yerleri: her robot bir hücreye, türüne göre engelle
 	local spots = {}
 	local debrisList = {}
+	local cellIndex = 0
+	local pendingPair = nil
 	for i, kind in ipairs(spec.types) do
-		local cell = origin + layout.cells[i]
-		local pos
-		if kind == "plateau" then
-			pos = buildPlateau(folder, cell, spec.slope, missionId == "flood_zone" and C.dirt or Color3.fromRGB(128, 112, 96))
-		elseif kind == "room" then
-			local center, debris = buildRoom(folder, cell, spec.power, layout.roomWall)
-			pos = center
-			table.insert(debrisList, { model = debris, power = spec.power, position = debris.PrimaryPart.Position })
-		elseif kind == "island" then
-			pos = buildIsland(folder, cell, zones, origin)
+		if pendingPair and kind == "open" then
+			spots[i] = { position = pendingPair + Vector3.new(6, 0, 2), kind = kind }
+			pendingPair = nil
 		else
-			pos = cell + Vector3.new(rng:NextNumber(-5, 5), 0, rng:NextNumber(-5, 5))
-			if missionId == "rubble_run" then
-				addRubbleBed(folder, origin, layout.cells[i].X, layout.cells[i].Z, 30, 26, rng, zones, 14)
+			pendingPair = nil
+			cellIndex = cellIndex + 1
+			local cellOffset = layout.cells[cellIndex]
+			local cell = origin + cellOffset
+			local pos
+			if kind == "plateau" then
+				pos = buildPlateau(folder, cell, spec.slope, missionId == "flood_zone" and C.dirt or Color3.fromRGB(128, 112, 96))
+			elseif kind == "room" then
+				local center, debris = buildRoom(folder, cell, spec.power, layout.roomWall)
+				pos = center
+				table.insert(debrisList, { model = debris, power = spec.power, position = debris.PrimaryPart.Position })
+			elseif kind == "island" then
+				pos = buildIsland(folder, cell, zones, origin)
+			else
+				pos = cell + Vector3.new(rng:NextNumber(-4, 0), 0, rng:NextNumber(-4, 4))
+				if spec.pairs then
+					pendingPair = pos
+				end
+				if missionId == "rubble_run" then
+					addRubbleBed(folder, origin, cellOffset.X, cellOffset.Z, 30, 26, rng, zones, 14)
+				end
 			end
+			spots[i] = { position = pos, kind = kind }
 		end
-		spots[i] = { position = pos, kind = kind }
 	end
 
 	-- Güvenli bölge

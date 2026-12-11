@@ -165,7 +165,7 @@ local function pill(color, width)
 	return text(f, { Size = UDim2.fromScale(1, 1), TextSize = 22, TextColor3 = color, Text = "" })
 end
 local cashLabel = pill(TH.green, 200)
-local levelLabel = pill(TH.yellow, 120)
+local levelLabel = pill(TH.yellow, 170)
 local rescuedLabel = pill(TH.cyan, 190)
 
 -- Sol menü
@@ -409,33 +409,33 @@ local function renderRobot()
 	text(content, {
 		Size = UDim2.new(1, 0, 0, 26), TextSize = 18, TextColor3 = TH.cyan, Text = L("train_where"),
 	})
-	local list = make("Frame", { Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 320), BackgroundTransparency = 1 }, content)
-	make("UIListLayout", { Padding = UDim.new(0, 8) }, list)
+	local list = make("Frame", { Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 330), BackgroundTransparency = 1 }, content)
+	make("UIListLayout", { Padding = UDim.new(0, 5) }, list)
 	for _, name in ipairs(Config.StatOrder) do
 		local def = Config.Stats[name]
 		local st = state.stats and state.stats[name] or { Level = 1, Xp = 0 }
 		local maxed = st.Level >= def.Max
-		local row = make("Frame", { Size = UDim2.new(1, 0, 0, 72), BackgroundColor3 = TH.card }, list)
+		local row = make("Frame", { Size = UDim2.new(1, 0, 0, 50), BackgroundColor3 = TH.card }, list)
 		corner(row, 12)
 		stroke(row, def.Color, 2)
-		text(row, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(0.5, 0, 0, 28), Font = FONT_TITLE, TextSize = 24, TextColor3 = def.Color, TextXAlignment = Enum.TextXAlignment.Left,
+		text(row, { Position = UDim2.fromOffset(14, 3), Size = UDim2.new(0.5, 0, 0, 24), Font = FONT_TITLE, TextSize = 20, TextColor3 = def.Color, TextXAlignment = Enum.TextXAlignment.Left,
 			Text = L("stat_" .. name) .. "  " .. L("level") .. " " .. st.Level .. "/" .. def.Max })
-		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 8), Size = UDim2.new(0.5, -14, 0, 24), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Right,
+		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 4), Size = UDim2.new(0.55, -14, 0, 22), Font = FONT_REG, TextSize = 14, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Right,
 			Text = L("station_" .. name) .. "  •  " .. L("eff_" .. name) })
-		local back = make("Frame", { Position = UDim2.fromOffset(14, 42), Size = UDim2.new(1, -150, 0, 18), BackgroundColor3 = TH.bg }, row)
-		corner(back, 9)
+		local back = make("Frame", { Position = UDim2.fromOffset(14, 30), Size = UDim2.new(1, -150, 0, 13), BackgroundColor3 = TH.bg }, row)
+		corner(back, 6)
 		local need = Config.XpToNext(st.Level)
 		local fill = make("Frame", { Size = UDim2.fromScale(maxed and 1 or math.clamp(st.Xp / need, 0, 1), 1), BackgroundColor3 = def.Color }, back)
-		corner(fill, 9)
-		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 38), Size = UDim2.fromOffset(124, 26), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Right,
+		corner(fill, 6)
+		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 26), Size = UDim2.fromOffset(124, 22), TextSize = 15, TextXAlignment = Enum.TextXAlignment.Right,
 			Text = maxed and L("maxed") or string.format("%d / %d", math.floor(st.Xp), need) })
 	end
 	text(content, {
-		Position = UDim2.new(0, 0, 1, -56), Size = UDim2.new(1, 0, 0, 24), TextSize = 18, TextColor3 = TH.green,
+		Position = UDim2.new(0, 0, 1, -48), Size = UDim2.new(1, 0, 0, 22), TextSize = 17, TextColor3 = TH.green,
 		Text = L("workers", state.workerPay or 0),
 	})
 	text(content, {
-		Position = UDim2.new(0, 0, 1, -28), Size = UDim2.new(1, 0, 0, 24), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted,
+		Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 22), Font = FONT_REG, TextSize = 15, TextColor3 = TH.muted,
 		Text = L("rate_tip"),
 	})
 end
@@ -515,10 +515,19 @@ local function renderMissions()
 			if spec.floats then
 				req(L("need_floats"), robot.Floats == true)
 			end
+			-- önerilenler: kapı değil ama yetmezse görev çok zorlaşır
+			local function rec(label, ok)
+				table.insert(reqs, { label, ok, true })
+			end
+			rec(L("rec_battery", spec.recBattery) .. "  (" .. robot.Duration .. ")", robot.Duration >= spec.recBattery)
+			rec(L("rec_capacity", spec.recCapacity) .. "  (" .. robot.Capacity .. ")", robot.Capacity >= spec.recCapacity)
 			text(card, { Position = UDim2.fromOffset(16, 206), Size = UDim2.new(1, -32, 0, 24), TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("requirements") .. ":" })
 			for i, r in ipairs(reqs) do
-				text(card, { Position = UDim2.fromOffset(16, 206 + i * 26), Size = UDim2.new(1, -32, 0, 24), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = r[2] and TH.green or TH.red, Text = (r[2] and "✓ " or "✗ ") .. r[1] })
+				local color = r[2] and TH.green or (r[3] and TH.yellow or TH.red)
+				local mark = r[2] and "✓ " or (r[3] and "! " or "X ")
+				local suffix = (r[3] and not r[2]) and ("  (" .. L("recommended") .. ")") or ""
+				text(card, { Position = UDim2.fromOffset(16, 204 + i * 22), Size = UDim2.new(1, -32, 0, 22), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
+					TextColor3 = color, Text = mark .. r[1] .. suffix })
 			end
 
 			local b = button(card, (allOk and L("start") or L("not_ready")) .. "  " .. L("level") .. " " .. lv, allOk and TH.green or TH.orange, UDim2.new(1, -32, 0, 60), function()
@@ -723,7 +732,7 @@ local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
 	cashLabel.Text = "$ " .. tostring(s.cash)
-	levelLabel.Text = L("level") .. " " .. tostring(s.level)
+	levelLabel.Text = L("robot_level", s.robotLevel or 1)
 	refreshRewards(s)
 	rescuedLabel.Text = L("rescued") .. ": " .. tostring(s.totalRescued)
 	if oldCash and s.cash > oldCash then
@@ -825,6 +834,88 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+---------------------------------------------------------------- Kullanım (Handling): araç gibi sürüş
+-- Robot anında dönmez: en çok TurnRate derece/sn döner, hızı Accel saniyede tam değere çıkar.
+-- Geri tuşu robotu çevirmez, yarım hızla geri gider. Değerler sunucunun yazdığı özniteliklerden gelir.
+local driveFactor = 0
+-- Girdi doğrudan PlayerModule'den okunur. Humanoid.MoveDirection okunmaz: bizim Move çağrımızı
+-- geri yansıttığı için robot hiç dönmezdi.
+local controls = nil
+task.spawn(function()
+	local ok, pm = pcall(function()
+		return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule"))
+	end)
+	if ok and pm then
+		controls = pm:GetControls()
+	end
+end)
+local function wantedDirection()
+	local cam = workspace.CurrentCamera
+	if not controls or not cam then
+		return Vector3.zero
+	end
+	local mv = controls:GetMoveVector() -- x: sağ, z: geri (kameraya göre)
+	if mv.Magnitude < 0.05 then
+		return Vector3.zero
+	end
+	local look = cam.CFrame.LookVector
+	local fwd = Vector3.new(look.X, 0, look.Z)
+	if fwd.Magnitude < 0.01 then
+		fwd = Vector3.new(0, 0, -1)
+	end
+	fwd = fwd.Unit
+	local right = Vector3.new(-fwd.Z, 0, fwd.X)
+	local d = right * mv.X - fwd * mv.Z
+	return d.Magnitude > 0 and d.Unit or Vector3.zero
+end
+RunService:BindToRenderStep("RobotDrive", Enum.RenderPriority.Character.Value + 1, function(dt)
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if not hum or not hrp or hum.Health <= 0 or hrp.Anchored then
+		return
+	end
+	local base = char:GetAttribute("BaseSpeed")
+	local turn = char:GetAttribute("TurnRate")
+	local accel = char:GetAttribute("Accel")
+	if not base or not turn or not accel then
+		return
+	end
+	hum.AutoRotate = false
+	local want = wantedDirection()
+	local look = hrp.CFrame.LookVector
+	local flatLook = Vector3.new(look.X, 0, look.Z)
+	if flatLook.Magnitude < 0.01 then
+		return
+	end
+	flatLook = flatLook.Unit
+	local moving = want.Magnitude > 0.1
+	local dir = Vector3.zero
+	if moving then
+		local w = Vector3.new(want.X, 0, want.Z).Unit
+		local dot = flatLook:Dot(w)
+		if dot < -0.35 then
+			-- geri vites
+			dir = -flatLook * 0.5
+		else
+			local cross = flatLook:Cross(w).Y
+			local angle = math.acos(math.clamp(dot, -1, 1))
+			local step = math.min(angle, math.rad(turn) * dt)
+			local sign = (cross >= 0) and -1 or 1
+			hrp.CFrame = hrp.CFrame * CFrame.Angles(0, -sign * step, 0)
+			local newLook = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z).Unit
+			dir = newLook * math.max(0.2, newLook:Dot(w))
+		end
+		driveFactor = math.min(1, driveFactor + dt / accel)
+	else
+		driveFactor = math.max(0, driveFactor - dt / 0.35)
+	end
+	hum.WalkSpeed = base * math.max(0.05, driveFactor)
+	if moving then
+		hum:Move(dir, false)
+	end
+end)
+
 ---------------------------------------------------------------- karakter ve efektler
 local function onCharacter(char)
 	local hum = char:WaitForChild("Humanoid", 10)
@@ -887,6 +978,18 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt)
 		prompt.ObjectText = (arg ~= nil) and L(o, arg) or L(o)
 	end
 end)
+animateTag("Spin", function(part)
+	local base = part.CFrame
+	local t0 = os.clock()
+	RunService.Heartbeat:Connect(function()
+		if part.Parent then
+			part.CFrame = CFrame.new(base.Position) * CFrame.Angles(0, (os.clock() - t0) * 1.5, 0) * (base - base.Position)
+		end
+	end)
+end)
+animateTag("Claw", function(part)
+	TweenService:Create(part, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = part.CFrame - Vector3.new(0, 6, 0) }):Play()
+end)
 animateTag("PressHead", function(part)
 	TweenService:Create(part, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.In, -1, true, 0.3), { CFrame = part.CFrame - Vector3.new(0, 5.5, 0) }):Play()
 end)
@@ -895,6 +998,11 @@ animateTag("Piston", function(part)
 end)
 animateTag("Pulse", function(part)
 	TweenService:Create(part, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6, Size = part.Size * 1.25 }):Play()
+end)
+
+-- Extras betiği kendi panelini açınca bizimki kapanır
+gui:GetAttributeChangedSignal("CloseMain"):Connect(function()
+	openPanel(nil)
 end)
 
 -- İlk durum (sunucu veriyi yüklerken birkaç kez dener)

@@ -52,7 +52,7 @@ function RobotService.HideCharacter(character)
 	character.DescendantAdded:Connect(hideInstance)
 end
 
-function RobotService.Build(character, equipped)
+function RobotService.Build(character, equipped, statLevels, look)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local hrp = character:FindFirstChild("HumanoidRootPart")
 	if not humanoid or not hrp then
@@ -94,10 +94,21 @@ function RobotService.Build(character, equipped)
 	end
 
 	local CYL = Enum.PartType.Cylinder
+	-- kozmetik: gövde boyası ve maşa rengi
+	local PAINT = (look and look.paint) or ORANGE
+	local PAINT_MAT = (look and look.paintMaterial) or Enum.Material.SmoothPlastic
+	local CLAW = (look and look.claw) or YELLOW
+	local CLAW_MAT = (look and look.clawMaterial) or Enum.Material.Metal
+	-- Maşa (Grip) seviyesi aleti büyütür: kol öne uzar, uçlar kalınlaşır
+	local gripLevel = (statLevels and statLevels.Grip and statLevels.Grip.Level) or 1
+	local ts = 1 + 0.05 * (gripLevel - 1)
+	local function toolPiece(name, size, x, y, z, color, material, rot, shape)
+		return piece(name, size * ts, x * ts, 2.6 + (y - 2.6) * ts, -3 + (z + 3) * ts, color, material, rot, shape)
+	end
 	local BALL = Enum.PartType.Ball
 
 	-- Şasi ve kabin
-	piece("Chassis", Vector3.new(5, 1.4, 6), 0, 1.9, 0, ORANGE, Enum.Material.SmoothPlastic)
+	piece("Chassis", Vector3.new(5, 1.4, 6), 0, 1.9, 0, PAINT, PAINT_MAT)
 	piece("ChassisStripe", Vector3.new(5.1, 0.35, 6.1), 0, 1.5, 0, DARK, Enum.Material.SmoothPlastic)
 	piece("Cab", Vector3.new(3, 1.5, 2.6), 0, 3.35, 0.7, Color3.fromRGB(55, 62, 80), Enum.Material.Metal)
 	piece("Visor", Vector3.new(2.4, 0.5, 0.15), 0, 3.5, -0.62, CYAN, Enum.Material.Neon)
@@ -149,17 +160,23 @@ function RobotService.Build(character, equipped)
 
 	-- Alet (ön)
 	if equipped.Tool == "magnetic_arm" then
-		piece("Arm", Vector3.new(0.6, 0.6, 4.2), 0, 2.9, -4.6, STEEL, Enum.Material.Metal, CFrame.Angles(math.rad(-10), 0, 0))
-		piece("Magnet", Vector3.new(0.8, 1.8, 1.8), 0, 3.3, -6.8, Color3.fromRGB(220, 40, 40), Enum.Material.SmoothPlastic, CFrame.Angles(0, math.rad(90), 0), CYL)
+		toolPiece("Arm", Vector3.new(0.6, 0.6, 4.2), 0, 2.9, -4.6, STEEL, Enum.Material.Metal, CFrame.Angles(math.rad(-10), 0, 0))
+		toolPiece("Magnet", Vector3.new(0.8, 1.8, 1.8), 0, 3.3, -6.8, (look and look.claw) and CLAW or Color3.fromRGB(220, 40, 40), (look and look.clawMaterial) or Enum.Material.SmoothPlastic, CFrame.Angles(0, math.rad(90), 0), CYL)
 	elseif equipped.Tool == "heavy_crane" then
 		piece("CranePost", Vector3.new(0.8, 3, 0.8), 0, 4.0, -2.2, YELLOW, Enum.Material.Metal)
-		piece("CraneBoom", Vector3.new(0.6, 0.6, 5), 0, 5.6, -4.3, YELLOW, Enum.Material.Metal, CFrame.Angles(math.rad(12), 0, 0))
-		piece("Cable", Vector3.new(0.12, 2.6, 0.12), 0, 4.0, -6.6, DARK, Enum.Material.SmoothPlastic)
-		piece("Hook", Vector3.new(0.8, 0.5, 0.8), 0, 2.6, -6.6, STEEL, Enum.Material.Metal)
+		toolPiece("CraneBoom", Vector3.new(0.6, 0.6, 5), 0, 5.6, -4.3, CLAW, CLAW_MAT, CFrame.Angles(math.rad(12), 0, 0))
+		toolPiece("Cable", Vector3.new(0.12, 2.6, 0.12), 0, 4.0, -6.6, DARK, Enum.Material.SmoothPlastic)
+		toolPiece("Hook", Vector3.new(0.8, 0.5, 0.8), 0, 2.6, -6.6, STEEL, Enum.Material.Metal)
 	else
-		piece("Arm", Vector3.new(0.6, 0.6, 2.4), 0, 2.6, -3.8, STEEL, Enum.Material.Metal)
-		piece("ClawL", Vector3.new(0.3, 0.3, 1.2), -0.45, 2.6, -5.2, YELLOW, Enum.Material.Metal, CFrame.Angles(0, math.rad(20), 0))
-		piece("ClawR", Vector3.new(0.3, 0.3, 1.2), 0.45, 2.6, -5.2, YELLOW, Enum.Material.Metal, CFrame.Angles(0, math.rad(-20), 0))
+		toolPiece("Arm", Vector3.new(0.6, 0.6, 2.4), 0, 2.6, -3.8, STEEL, Enum.Material.Metal)
+		toolPiece("ClawL", Vector3.new(0.3, 0.3, 1.2), -0.45, 2.6, -5.2, CLAW, CLAW_MAT, CFrame.Angles(0, math.rad(20), 0))
+		toolPiece("ClawR", Vector3.new(0.3, 0.3, 1.2), 0.45, 2.6, -5.2, CLAW, CLAW_MAT, CFrame.Angles(0, math.rad(-20), 0))
+	end
+	-- kapasite kadar taşıma yuvası (kabin üstünde sarı çerçeve)
+	local cap = Config.GetStats(equipped, statLevels).Capacity
+	for i = 1, cap do
+		local x = RobotService.SlotX(i, cap)
+		piece("CargoPad", Vector3.new(2.1, 0.15, 2.1), x, 4.18, 0.7, YELLOW, Enum.Material.Neon)
 	end
 
 	-- Yardımcı
@@ -200,15 +217,21 @@ function RobotService.Build(character, equipped)
 	return model
 end
 
+function RobotService.SlotX(slotIndex, capacity)
+	if capacity >= 3 then
+		return ({ -2.2, 0, 2.2 })[math.clamp(slotIndex, 1, 3)]
+	elseif capacity == 2 then
+		return (slotIndex == 1) and -1.15 or 1.15
+	end
+	return 0
+end
+
 -- Taşınan robotların robot üstündeki yeri
 function RobotService.CargoOffset(character, slotIndex, capacity)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local hrp = character:FindFirstChild("HumanoidRootPart")
 	local g = groundOffset(humanoid, hrp)
-	local x = 0
-	if capacity > 1 then
-		x = (slotIndex == 1) and -1.15 or 1.15
-	end
+	local x = RobotService.SlotX(slotIndex, capacity)
 	-- kabin üstü 4.1, robot gövdesinin yarı yüksekliği 0.9
 	return CFrame.new(x, 4.1 + 0.95 - g, 0.7)
 end
@@ -219,9 +242,25 @@ function RobotService.SetupHumanoid(humanoid)
 	humanoid.AutoRotate = true
 end
 
+-- İstemci bu öznitelikleri okuyup ivme ve dönüş sınırını uygular (Handling)
 function RobotService.ApplySpeed(humanoid, speed)
-	if humanoid and math.abs(humanoid.WalkSpeed - speed) > 0.05 then
+	if not humanoid then
+		return
+	end
+	local char = humanoid.Parent
+	if char and char:GetAttribute("BaseSpeed") ~= speed then
+		char:SetAttribute("BaseSpeed", speed)
+	end
+	if math.abs(humanoid.WalkSpeed - speed) > 0.05 then
 		humanoid.WalkSpeed = speed
+	end
+end
+
+function RobotService.ApplyHandling(humanoid, turn, accel)
+	local char = humanoid and humanoid.Parent
+	if char then
+		char:SetAttribute("TurnRate", turn)
+		char:SetAttribute("Accel", accel)
 	end
 end
 

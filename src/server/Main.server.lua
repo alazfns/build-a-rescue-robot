@@ -12,6 +12,8 @@ local MissionService = require(Services.MissionService)
 local LeaderboardService = require(Services.LeaderboardService)
 local Security = require(Services.Security)
 local TrainingService = require(Services.TrainingService)
+local RewardService = require(Services.RewardService)
+local ShopService = require(Services.ShopService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
 WorldService.SetupCollision()
@@ -33,6 +35,9 @@ endedEvent.Parent = remotes
 local trainingEvent = Instance.new("RemoteEvent")
 trainingEvent.Name = "Training"
 trainingEvent.Parent = remotes
+local milestoneEvent = Instance.new("RemoteEvent")
+milestoneEvent.Name = "Milestone"
+milestoneEvent.Parent = remotes
 local request = Instance.new("RemoteFunction")
 request.Name = "Request"
 request.Parent = remotes
@@ -67,6 +72,9 @@ local function buildState(player)
 		gift = TrainingService.GiftInfo(player),
 		daily = TrainingService.DailyInfo(player),
 		workerPay = math.min(data.TotalRescued, Config.WorkerCap) * Config.WorkerCashPerRobot,
+		rewards = RewardService.State(player),
+		passes = ShopService.PassList(player),
+		catalog = ShopService.Catalog(),
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
 	}
@@ -108,9 +116,56 @@ local function rebuildRobot(player)
 	local data = DataService.Get(player)
 	local char = player.Character
 	if data and char and char:FindFirstChild("HumanoidRootPart") then
-		RobotService.Build(char, data.Equipped)
+		RobotService.Build(char, data.Equipped, data.Stats, RewardService.Look(player))
 		MissionService.ApplyHubStats(player)
 	end
+end
+
+TrainingService.OnLevelUp = function(player, stat)
+	if stat == "Grip" then
+		rebuildRobot(player)
+	end
+	RewardService.CheckMilestones(player)
+end
+
+-- v0.3 bağlantıları
+RewardService.OnChanged = pushState
+RewardService.OnNotify = notify
+RewardService.OnLook = rebuildRobot
+RewardService.OnMilestone = function(player, list)
+	if player.Parent then
+		milestoneEvent:FireClient(player, list)
+	end
+end
+RewardService.HasPass = ShopService.HasPass
+ShopService.OnChanged = pushState
+ShopService.OnNotify = notify
+ShopService.OnLook = rebuildRobot
+ShopService.OnBattery = function(player)
+	return MissionService.RefillBattery(player)
+end
+MissionService.ModifyStats = function(player, stats)
+	stats.Range = stats.Range + RewardService.RangeBonus(player)
+end
+MissionService.OnRescueDelivered = function(player, count)
+	RewardService.Progress(player, "rescue", count)
+end
+MissionService.OnDebrisCleared = function(player)
+	RewardService.Progress(player, "debris", 1)
+end
+MissionService.OnCompleted = function(player, run, elapsed)
+	RewardService.Progress(player, "missions", 1)
+	return RewardService.AwardStars(player, run, elapsed)
+end
+TrainingService.GetMult = RewardService.TrainMult
+TrainingService.OnTrainTick = function(player)
+	RewardService.Progress(player, "train", 1)
+end
+TrainingService.HasAutoGift = function(player)
+	return ShopService.HasPass(player, "autogift")
+end
+TrainingService.DailyMult = function(player)
+	return ShopService.HasPass(player, "vip") and 2 or 1
 end
 
 local function onCharacter(player, char)
@@ -198,6 +253,35 @@ function handlers.ClaimDaily(player)
 	return TrainingService.ClaimDaily(player)
 end
 
+function handlers.EquipCosmetic(player, id)
+	if not Security.IsShortString(id, 40) then
+		return { ok = false }
+	end
+	return RewardService.EquipCosmetic(player, id)
+end
+
+function handlers.BuyPet(player, id)
+	if not Security.IsShortString(id, 40) then
+		return { ok = false }
+	end
+	local res = RewardService.BuyPet(player, id)
+	if res.ok then
+		RewardService.CheckMilestones(player)
+	end
+	return res
+end
+
+function handlers.TogglePet(player, id)
+	if not Security.IsShortString(id, 40) then
+		return { ok = false }
+	end
+	return RewardService.TogglePet(player, id)
+end
+
+function handlers.ClaimChest(player)
+	return RewardService.ClaimChest(player)
+end
+
 function handlers.ReturnToGarage(player)
 	MissionService.End(player, "returned")
 	return { ok = true }
@@ -245,6 +329,8 @@ local function onPlayerAdded(player)
 	if not profile or not player.Parent then
 		return
 	end
+	ShopService.PlayerAdded(player)
+	RewardService.CheckMilestones(player)
 
 	player.CharacterAdded:Connect(function(char)
 		onCharacter(player, char)
@@ -267,6 +353,7 @@ end
 Players.PlayerRemoving:Connect(function(player)
 	Security.Cleanup(player)
 	TrainingService.PlayerRemoving(player)
+	ShopService.PlayerRemoving(player)
 	DataService.Release(player)
 end)
 
@@ -274,6 +361,7 @@ DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
 TrainingService.Start()
+ShopService.Start()
 
 -- Yalnız Studio: komut satırından test kancası (canlı oyunda yok)
 -- Kullanım (sunucu komut satırı): game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 3)
@@ -290,7 +378,8 @@ if game:GetService("RunService"):IsStudio() then
 			d.MissionLevels[a] = b
 		elseif cmd == "stat" then
 			d.Stats[a].Level = b
-			MissionService.ApplyHubStats(pl)
+			rebuildRobot(pl)
+			RewardService.CheckMilestones(pl)
 		elseif cmd == "cash" then
 			d.Cash = d.Cash + a
 		elseif cmd == "start" then
@@ -303,6 +392,31 @@ if game:GetService("RunService"):IsStudio() then
 			end
 		elseif cmd == "rescued" then
 			d.TotalRescued = a
+		elseif cmd == "finish" then
+			-- robotu her SOS robotunun yanına ışınlar, gerçek Rescue/Deliver kodunu çalıştırır.
+			-- a = true ise robotlar ikişer teslim edilir (kapasite izin verirse)
+			local run = MissionService.GetRun(pl)
+			local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+			if not run or not hrp then
+				return "no run"
+			end
+			for id, r in pairs(run.robots) do
+				if r.state == "waiting" then
+					hrp.CFrame = CFrame.new(r.body.Position + Vector3.new(0, 3, 4))
+					task.wait(0.3)
+					MissionService.Rescue(pl, id)
+					if #run.carrying >= run.stats.Capacity or not a then
+						hrp.CFrame = CFrame.new(run.arena.padCenter + Vector3.new(0, 3, 0))
+						task.wait(0.3)
+						MissionService.Deliver(pl)
+					end
+				end
+			end
+			if #run.carrying > 0 then
+				hrp.CFrame = CFrame.new(run.arena.padCenter + Vector3.new(0, 3, 0))
+				task.wait(0.3)
+				MissionService.Deliver(pl)
+			end
 		end
 		pushState(pl)
 		return "ok"

@@ -17,6 +17,17 @@ local TrainingService = {}
 TrainingService.OnChanged = function() end
 TrainingService.OnNotify = function() end
 TrainingService.OnTraining = function() end
+TrainingService.OnLevelUp = function() end
+TrainingService.GetMult = function()
+	return 1
+end
+TrainingService.OnTrainTick = function() end -- (player) günlük görev sayacı
+TrainingService.HasAutoGift = function()
+	return false
+end
+TrainingService.DailyMult = function()
+	return 1
+end
 
 local sessionStart = {}
 local giftsClaimed = {}
@@ -88,7 +99,7 @@ function TrainingService.DailyInfo(player)
 	return {
 		available = streak ~= nil,
 		day = streak or data.Daily.Streak,
-		cash = streak and Config.DailyRewards[streak] or 0,
+		cash = streak and Config.DailyRewards[streak] * TrainingService.DailyMult(player) or 0,
 	}
 end
 
@@ -101,7 +112,7 @@ function TrainingService.ClaimDaily(player)
 	if not streak then
 		return { ok = false, msg = "daily_claimed" }
 	end
-	local cash = Config.DailyRewards[streak]
+	local cash = Config.DailyRewards[streak] * TrainingService.DailyMult(player)
 	data.Daily.Day = today()
 	data.Daily.Streak = streak
 	data.Cash = data.Cash + cash
@@ -130,6 +141,17 @@ local function tickPlayer(player)
 		end
 	end
 
+	-- Otomatik hediye (gamepass)
+	if TrainingService.HasAutoGift(player) then
+		local g = TrainingService.GiftInfo(player)
+		if g and g.remaining <= 0 then
+			local res = TrainingService.ClaimGift(player)
+			if res.ok then
+				TrainingService.OnNotify(player, res.msg, res.args)
+			end
+		end
+	end
+
 	-- Eğitim istasyonu
 	local stat = (not MissionService.GetRun(player)) and WorldService.StationAt(hrp.Position) or nil
 	if not stat then
@@ -142,7 +164,8 @@ local function tickPlayer(player)
 	training[player] = stat
 	local st = data.Stats[stat]
 	local def = Config.Stats[stat]
-	local rate = Config.TrainRate(stat, data.Equipped, data.TotalRescued)
+	local rate = Config.TrainRate(stat, data.Equipped, data.TotalRescued, TrainingService.GetMult(player))
+	TrainingService.OnTrainTick(player)
 	local leveled = false
 	if st.Level < def.Max then
 		st.Xp = st.Xp + rate
@@ -167,6 +190,7 @@ local function tickPlayer(player)
 	if leveled then
 		TrainingService.OnNotify(player, "level_up", { stat, st.Level })
 		MissionService.ApplyHubStats(player)
+		TrainingService.OnLevelUp(player, stat)
 		TrainingService.OnChanged(player)
 	end
 end

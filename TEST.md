@@ -46,6 +46,24 @@ robotlar arası geçiş için komut satırından ışınlama kullanıldı; kurta
 - [ ] SV2+ görevi baştan sona bitirme, sonraki seviyenin açılması, ödülün %30/seviye artması
 - [ ] Eski (v1) kaydın v2'ye taşınması (yayınlanmış oyunda)
 
+## v0.3: Parametreler, ödüller, dronlar
+- [x] Robot panelinde 6 satır (Kullanım, Maşa yeni)
+- [x] Kullanım: robot anında dönmüyor, D ile yavaşça sağa dönüyor, W ile kamera yönüne dönüp hızlanıyor
+- [x] Maşa 5: robotun üstünde 2 taşıma yuvası, görev HUD'unda "Taşınan 0/2"
+- [x] Robot seviye kartları sırayla çıkıyor, para/boya/dron/unvan/dron yuvası veriliyor
+- [x] Koleksiyon: kilitli/açık boyalar, TAK ile robot rengi değişiyor
+- [x] Keşif Dronu robotu takip ediyor, görevde en yakın SOS robotuna noktalı yol çiziyor
+- [x] Görev kartında Batarya ve "aynı anda N robot" sarı "önerilen" satırı
+- [x] Görev sonu: 3 yıldız şeridi, yıldız parası
+- [x] Günlük görev sayaçları (görev bitir, robot kurtar) ilerliyor
+- [x] Ürün ID'leri boşken MAĞAZA düğmesi gizli
+- [ ] Günlük sandık açma (3 görev bitince)
+- [ ] Kıvılcım / Mıknatıs dronu satın alma ve 2. yuvaya takma
+- [ ] SV4+ görevde ikili robotlar ve tek seferde 2 teslim yıldızı
+- [ ] Taşıma doluyken yolun güvenli bölgeye dönmesi
+- [ ] Robux: test ID'siyle Studio test satın alması, `ProcessReceipt`, aynı fişin iki kez işlenmemesi
+- [ ] v2 kaydın v3'e taşınması (yayınlanmış oyunda)
+
 ## Kayıt ve sıralama (oyun yayınlandıktan sonra)
 - [ ] Studio API erişimini aç, para kazan, çık, gir: para duruyor mu
 - [ ] Sıralama sekmesi "GLOBAL" başlığıyla doluyor mu
