@@ -1,0 +1,210 @@
+-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
+-- low poly robot gövdesini HumanoidRootPart'a kaynaklar.
+-- Hareket Humanoid ile yapılır (kinematik, kontrollü çarpışma). Bu tam fizik
+-- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local RobotService = {}
+
+local ORANGE = Color3.fromRGB(255, 146, 38)
+local YELLOW = Color3.fromRGB(255, 204, 52)
+local DARK = Color3.fromRGB(42, 45, 52)
+local STEEL = Color3.fromRGB(120, 126, 138)
+local CYAN = Color3.fromRGB(70, 200, 255)
+
+-- Karakterin zemine olan uzaklığı (HRP merkezinden ayak tabanına)
+local function groundOffset(humanoid, hrp)
+	if humanoid.RigType == Enum.HumanoidRigType.R15 then
+		return humanoid.HipHeight + hrp.Size.Y / 2
+	end
+	return hrp.Size.Y / 2 + 2
+end
+
+local function isRobotPart(inst)
+	local robot = inst:FindFirstAncestor("RescueRobot")
+	return robot ~= nil or inst:FindFirstAncestor("Cargo") ~= nil
+end
+
+local function hideInstance(inst)
+	if isRobotPart(inst) then
+		return
+	end
+	if inst:IsA("BasePart") then
+		inst.Transparency = 1
+		inst.CastShadow = false
+	elseif inst:IsA("Decal") then
+		inst.Transparency = 1
+	elseif inst:IsA("Accessory") then
+		task.defer(function()
+			if inst.Parent then
+				inst:Destroy()
+			end
+		end)
+	end
+end
+
+function RobotService.HideCharacter(character)
+	for _, d in ipairs(character:GetDescendants()) do
+		hideInstance(d)
+	end
+	character.DescendantAdded:Connect(hideInstance)
+end
+
+function RobotService.Build(character, equipped)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not hrp then
+		return nil
+	end
+
+	local old = character:FindFirstChild("RescueRobot")
+	if old then
+		old:Destroy()
+	end
+
+	local model = Instance.new("Model")
+	model.Name = "RescueRobot"
+	local g = groundOffset(humanoid, hrp)
+
+	local function piece(name, size, x, y, z, color, material, rot, shape)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if shape then
+			p.Shape = shape
+		end
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = true
+		p.CFrame = hrp.CFrame * CFrame.new(x, y - g, z) * (rot or CFrame.new())
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = hrp
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = model
+		return p
+	end
+
+	local CYL = Enum.PartType.Cylinder
+	local BALL = Enum.PartType.Ball
+
+	-- Şasi ve kabin
+	piece("Chassis", Vector3.new(5, 1.4, 6), 0, 1.9, 0, ORANGE, Enum.Material.SmoothPlastic)
+	piece("ChassisStripe", Vector3.new(5.1, 0.35, 6.1), 0, 1.5, 0, DARK, Enum.Material.SmoothPlastic)
+	piece("Cab", Vector3.new(3, 1.5, 2.6), 0, 3.35, 0.7, Color3.fromRGB(55, 62, 80), Enum.Material.Metal)
+	piece("Visor", Vector3.new(2.4, 0.5, 0.15), 0, 3.5, -0.62, CYAN, Enum.Material.Neon)
+
+	-- Sürüş
+	if equipped.Drive == "crawler_tracks" then
+		for _, x in ipairs({ -3.05, 3.05 }) do
+			piece("Track", Vector3.new(1.2, 1.8, 6.8), x, 0.9, 0, DARK, Enum.Material.Slate)
+			for _, z in ipairs({ -2.4, 0, 2.4 }) do
+				piece("TrackWheel", Vector3.new(1.3, 1.1, 1.1), x, 0.9, z, YELLOW, Enum.Material.SmoothPlastic, nil, CYL)
+			end
+		end
+	elseif equipped.Drive == "amphibious_floats" then
+		for _, x in ipairs({ -3.2, 3.2 }) do
+			piece("Float", Vector3.new(7, 1.9, 1.9), x, 1.0, 0, Color3.fromRGB(240, 240, 235), Enum.Material.SmoothPlastic, CFrame.Angles(0, math.rad(90), 0), CYL)
+			piece("FloatBand", Vector3.new(1.95, 0.6, 1.95), x, 1.0, 0, ORANGE, Enum.Material.SmoothPlastic)
+		end
+	else
+		for _, x in ipairs({ -2.9, 2.9 }) do
+			for _, z in ipairs({ -2, 2 }) do
+				piece("Wheel", Vector3.new(0.8, 2.2, 2.2), x, 1.1, z, DARK, Enum.Material.SmoothPlastic, nil, CYL)
+				piece("Hub", Vector3.new(0.85, 0.9, 0.9), x, 1.1, z, YELLOW, Enum.Material.SmoothPlastic, nil, CYL)
+			end
+		end
+	end
+
+	-- Motor (arka)
+	if equipped.Motor == "turbo_motor" then
+		piece("Motor", Vector3.new(2.8, 1.6, 1.4), 0, 2.4, 3.4, Color3.fromRGB(210, 50, 50), Enum.Material.Metal)
+		for _, x in ipairs({ -0.8, 0.8 }) do
+			piece("Exhaust", Vector3.new(1.2, 0.5, 0.5), x, 3.4, 3.7, STEEL, Enum.Material.Metal, CFrame.Angles(0, 0, math.rad(90)), CYL)
+		end
+	elseif equipped.Motor == "ion_motor" then
+		piece("Motor", Vector3.new(2.8, 1.6, 1.4), 0, 2.4, 3.4, Color3.fromRGB(35, 40, 60), Enum.Material.Metal)
+		piece("IonCore", Vector3.new(1.3, 1.3, 1.3), 0, 2.4, 4.0, CYAN, Enum.Material.Neon, nil, BALL)
+	else
+		piece("Motor", Vector3.new(2.4, 1.4, 1.2), 0, 2.3, 3.3, STEEL, Enum.Material.Metal)
+	end
+
+	-- Batarya (kabin arkası)
+	if equipped.Battery == "lithium_pack" then
+		piece("Battery", Vector3.new(2, 1.2, 1.2), 0, 3.2, 2.5, Color3.fromRGB(40, 110, 230), Enum.Material.SmoothPlastic)
+	elseif equipped.Battery == "fusion_core" then
+		piece("BatteryCase", Vector3.new(1.8, 1.6, 1.4), 0, 3.3, 2.5, DARK, Enum.Material.Metal)
+		piece("Fusion", Vector3.new(1.2, 1.2, 1.2), 0, 4.3, 2.5, Color3.fromRGB(190, 90, 255), Enum.Material.Neon, nil, BALL)
+	else
+		piece("Battery", Vector3.new(1.2, 1, 1.2), 0, 3.1, 2.4, Color3.fromRGB(80, 220, 110), Enum.Material.Neon)
+	end
+
+	-- Alet (ön)
+	if equipped.Tool == "magnetic_arm" then
+		piece("Arm", Vector3.new(0.6, 0.6, 4.2), 0, 2.9, -4.6, STEEL, Enum.Material.Metal, CFrame.Angles(math.rad(-10), 0, 0))
+		piece("Magnet", Vector3.new(0.8, 1.8, 1.8), 0, 3.3, -6.8, Color3.fromRGB(220, 40, 40), Enum.Material.SmoothPlastic, CFrame.Angles(0, math.rad(90), 0), CYL)
+	elseif equipped.Tool == "heavy_crane" then
+		piece("CranePost", Vector3.new(0.8, 3, 0.8), 0, 4.0, -2.2, YELLOW, Enum.Material.Metal)
+		piece("CraneBoom", Vector3.new(0.6, 0.6, 5), 0, 5.6, -4.3, YELLOW, Enum.Material.Metal, CFrame.Angles(math.rad(12), 0, 0))
+		piece("Cable", Vector3.new(0.12, 2.6, 0.12), 0, 4.0, -6.6, DARK, Enum.Material.SmoothPlastic)
+		piece("Hook", Vector3.new(0.8, 0.5, 0.8), 0, 2.6, -6.6, STEEL, Enum.Material.Metal)
+	else
+		piece("Arm", Vector3.new(0.6, 0.6, 2.4), 0, 2.6, -3.8, STEEL, Enum.Material.Metal)
+		piece("ClawL", Vector3.new(0.3, 0.3, 1.2), -0.45, 2.6, -5.2, YELLOW, Enum.Material.Metal, CFrame.Angles(0, math.rad(20), 0))
+		piece("ClawR", Vector3.new(0.3, 0.3, 1.2), 0.45, 2.6, -5.2, YELLOW, Enum.Material.Metal, CFrame.Angles(0, math.rad(-20), 0))
+	end
+
+	-- Yardımcı
+	if equipped.Utility == "impact_shield" then
+		piece("Shield", Vector3.new(5.6, 1.8, 0.4), 0, 1.6, -3.25, STEEL, Enum.Material.DiamondPlate)
+	elseif equipped.Utility == "rescue_scanner" then
+		piece("ScannerMast", Vector3.new(0.25, 1.2, 0.25), 1.0, 4.6, 0.9, DARK, Enum.Material.Metal)
+		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 1.0, 5.3, 0.9, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
+	end
+
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Front
+	light.Range = 30
+	light.Angle = 70
+	light.Brightness = 2
+	light.Color = Color3.fromRGB(255, 240, 210)
+	light.Parent = model:FindFirstChild("Visor")
+
+	model.Parent = character
+	return model
+end
+
+-- Taşınan robotların robot üstündeki yeri
+function RobotService.CargoOffset(character, slotIndex, capacity)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	local g = groundOffset(humanoid, hrp)
+	local x = 0
+	if capacity > 1 then
+		x = (slotIndex == 1) and -1.15 or 1.15
+	end
+	-- kabin üstü 4.1, robot gövdesinin yarı yüksekliği 0.9
+	return CFrame.new(x, 4.1 + 0.95 - g, 0.7)
+end
+
+function RobotService.SetupHumanoid(humanoid)
+	humanoid.UseJumpPower = true
+	humanoid.JumpPower = 0
+	humanoid.AutoRotate = true
+end
+
+function RobotService.ApplySpeed(humanoid, speed)
+	if humanoid and math.abs(humanoid.WalkSpeed - speed) > 0.05 then
+		humanoid.WalkSpeed = speed
+	end
+end
+
+return RobotService

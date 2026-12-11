@@ -1,0 +1,76 @@
+"""src/ klasöründen Roblox Studio'nun açabileceği tek bir .rbxlx dosyası üretir.
+Rojo kurulu olmadan çalışır. Kullanım: python tools/build_rbxlx.py
+"""
+import os
+import sys
+from xml.sax.saxutils import escape
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "Build_a_Rescue_Robot.rbxlx")
+
+ref_counter = [0]
+
+
+def ref():
+    ref_counter[0] += 1
+    return "RBX%08X" % ref_counter[0]
+
+
+def cdata(src):
+    # "]]>" CDATA'yı kapatır; bölerek güvenli hale getir
+    return "<![CDATA[" + src.replace("]]>", "]]]]><![CDATA[>") + "]]>"
+
+
+def item(cls, name, children="", source=None):
+    props = '<string name="Name">%s</string>' % escape(name)
+    if source is not None:
+        props += '<ProtectedString name="Source">%s</ProtectedString>' % cdata(source)
+    return '<Item class="%s" referent="%s"><Properties>%s</Properties>%s</Item>' % (cls, ref(), props, children)
+
+
+def script_item(path):
+    fname = os.path.basename(path)
+    with open(path, "r", encoding="utf-8") as f:
+        src = f.read()
+    if fname.endswith(".server.lua"):
+        return item("Script", fname[: -len(".server.lua")], source=src)
+    if fname.endswith(".client.lua"):
+        return item("LocalScript", fname[: -len(".client.lua")], source=src)
+    return item("ModuleScript", fname[: -len(".lua")], source=src)
+
+
+def folder_item(path, name):
+    children = []
+    for entry in sorted(os.listdir(path)):
+        full = os.path.join(path, entry)
+        if os.path.isdir(full):
+            children.append(folder_item(full, entry))
+        elif entry.endswith(".lua"):
+            children.append(script_item(full))
+    return item("Folder", name, "".join(children))
+
+
+def main():
+    src = os.path.join(ROOT, "src")
+    shared = folder_item(os.path.join(src, "shared"), "Shared")
+    server = folder_item(os.path.join(src, "server"), "Server")
+    client = folder_item(os.path.join(src, "client"), "Client")
+
+    body = "".join([
+        item("ReplicatedStorage", "ReplicatedStorage", shared),
+        item("ServerScriptService", "ServerScriptService", server),
+        item("StarterPlayer", "StarterPlayer", item("StarterPlayerScripts", "StarterPlayerScripts", client)),
+    ])
+    xml = (
+        '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
+        'xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">'
+        + body + "</roblox>"
+    )
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write(xml)
+    print("yazildi:", OUT, len(xml), "bayt")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
