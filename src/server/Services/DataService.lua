@@ -61,6 +61,8 @@ local function defaultData()
 		Titles = {},
 		BoostUntil = 0,
 		Receipts = {},                       -- işlenmiş Robux fişleri (son 50)
+		-- v4
+		Starter = { Step = 1, Progress = 0 }, -- Çaylak görev zinciri (Step > #Config.Starter = bitti)
 		Version = Config.DataVersion,
 		Cash = Config.StartingCash,
 		Xp = 0,
@@ -227,6 +229,13 @@ local function reconcile(raw)
 				table.insert(data.Receipts, r)
 			end
 		end
+	end
+	-- v4: eski oyuncular (en az bir görev bitirmiş) zinciri atlar
+	if type(raw.Starter) == "table" then
+		data.Starter.Step = math.clamp(safeNumber(raw.Starter.Step, 1), 1, #Config.Starter + 1)
+		data.Starter.Progress = safeNumber(raw.Starter.Progress, 0)
+	elseif data.MissionsCompleted > 0 then
+		data.Starter.Step = #Config.Starter + 1
 	end
 	data.Version = Config.DataVersion
 	return data

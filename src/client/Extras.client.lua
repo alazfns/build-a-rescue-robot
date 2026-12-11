@@ -183,6 +183,12 @@ local SOUND_FOR = {
 	purchase_ok = function()
 		chime(CHIME_BIG)
 	end,
+	event_start = function()
+		chime({ 2, 1.5, 2, 1.5 }, 0.7)
+	end,
+	starter_step = function()
+		chime(CHIME_SMALL, 0.5)
+	end,
 	worker_pay = function()
 		play("click", 0.3, 1.8)
 	end,
@@ -545,7 +551,10 @@ local function showNext()
 	end
 	showing = true
 	local item = table.remove(queue, 1)
-	if item.chest then
+	if item.starterDone then
+		cardTitle.Text = L("starter_done_title")
+		cardSub.Text = L("starter_done_sub")
+	elseif item.chest then
 		cardTitle.Text = "🎁 " .. L("chest_title")
 		cardSub.Text = ""
 	elseif item.stars then
@@ -558,6 +567,10 @@ local function showNext()
 	local lines = {}
 	for _, g in ipairs(item.gained) do
 		table.insert(lines, gainedLine(g))
+	end
+	if item.starterDone then
+		table.insert(lines, "")
+		table.insert(lines, L("come_back"))
 	end
 	cardBody.Text = table.concat(lines, "\n")
 	card.Visible = true
@@ -574,7 +587,7 @@ Remotes:WaitForChild("Milestone").OnClientEvent:Connect(function(list)
 	chime(CHIME_BIG, 0.7)
 	for _, item in ipairs(list) do
 		-- ara seviyelerde yalnız para varsa kart yerine sessiz geç (seri seviye atlamada kart yağmasın)
-		local big = item.chest or item.stars or Config.Milestones[item.level] ~= nil
+		local big = item.chest or item.stars or item.starterDone or Config.Milestones[item.level] ~= nil
 		if big then
 			table.insert(queue, item)
 		end
@@ -714,8 +727,33 @@ local function drawTrail(points)
 	end
 end
 
+-- Çaylak zincirinde "eğitim" adımı: yol izi en yakın eğitim istasyonuna (dron gerekmez)
+local STATION_X = { -75, -45, -15, 15, 45, 75 }
+local stationMarker = make("Part", { Name = "TrainGuideMarker", Size = Vector3.new(1, 1, 1), Transparency = 1, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false }, workspace)
+local function trainGuideWanted()
+	local r = state and state.retention
+	return r ~= nil and r.starter ~= nil and r.starter.id == "train" and state.run == nil
+end
 local function computePath(hrp)
-	guideTarget = findTarget(hrp)
+	if trainGuideWanted() then
+		local best, bestD = nil, math.huge
+		for _, x in ipairs(STATION_X) do
+			local p = Vector3.new(x, 1, 42)
+			local d = (p - hrp.Position).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+		stationMarker.Position = best
+		if bestD < 8 then
+			guideTarget = nil
+			trailFolder:ClearAllChildren()
+			return
+		end
+		guideTarget = stationMarker
+	else
+		guideTarget = findTarget(hrp)
+	end
 	if not guideTarget then
 		guidePoints = {}
 		trailFolder:ClearAllChildren()
@@ -776,7 +814,12 @@ task.spawn(function()
 		task.wait(1)
 		local char = player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and state and state.run and hasGuide() then
+		if hrp and trainGuideWanted() then
+			if os.clock() - lastPath > 2.5 then
+				lastPath = os.clock()
+				computePath(hrp)
+			end
+		elseif hrp and state and state.run and hasGuide() then
 			if os.clock() - lastPath > 2.5 or not guideTarget or not guideTarget.Parent or (guideTarget:GetAttribute("SOSOwner") == nil and guideTarget:GetAttribute("SafeOwner") == nil) then
 				lastPath = os.clock()
 				computePath(hrp)
@@ -787,6 +830,140 @@ task.spawn(function()
 		end
 	end
 end)
+
+---------------------------------------------------------------- sıradaki hedef + ısınma / seri / acil çağrı
+local tracker = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(340, 104), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08, Visible = false }, gui)
+corner(tracker, 14)
+local trackerStroke = stroke(tracker, TH.yellow, 2)
+local trHead = text(tracker, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 20), TextSize = 14, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+local trText = text(tracker, { Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -90, 0, 40), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = "" })
+local trReward = text(tracker, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 28), Size = UDim2.fromOffset(80, 22), TextSize = 16, TextColor3 = TH.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
+local trBack = make("Frame", { Position = UDim2.new(0, 14, 1, -24), Size = UDim2.new(1, -28, 0, 12), BackgroundColor3 = TH.bg }, tracker)
+corner(trBack, 6)
+local trFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TH.yellow }, trBack)
+corner(trFill, 6)
+
+-- ısınma satırı (tracker'ın üstünde)
+local boostLine = text(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -124), Size = UDim2.fromOffset(340, 22), TextSize = 16, TextColor3 = TH.orange, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.5, Text = "" })
+
+-- acil çağrı / seri şeridi (üst orta, görev HUD'unun altında kalmasın diye garajda)
+local alert = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(560, 46), BackgroundColor3 = TH.red, Visible = false }, gui)
+corner(alert, 12)
+local alertText = text(alert, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextColor3 = TH.text, Text = "" })
+
+local retRecv = 0 -- state.retention'ın geldiği an (geri sayımlar için)
+local lastStarterIndex = nil
+local function fmt(sec)
+	sec = math.max(0, math.floor(sec))
+	return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+end
+
+local function goalLine()
+	local r = state and state.retention
+	if r and r.starter then
+		local st = r.starter
+		local def = Config.Starter[st.index]
+		return L("starter_head", st.index, st.total), N(def.Text), "+$" .. st.cash .. (st.pet and " 🛸" or ""), st.progress / st.goal, st.progress .. "/" .. st.goal
+	end
+	-- zincir bittiyse: en yakın günlük görev, yoksa sıradaki robot seviyesi ödülü
+	local q = state and state.rewards and state.rewards.quests
+	if q then
+		for _, item in ipairs(q.list) do
+			if item.progress < item.goal then
+				local def = Config.Quests[item.id]
+				return L("m_daily"), N(def.Text), "+$" .. item.reward, item.progress / item.goal, nil
+			end
+		end
+	end
+	local lvl = state and state.robotLevel or 1
+	for target = lvl + 1, lvl + 40 do
+		if Config.Milestones[target] then
+			return L("next_milestone"), L("reach_robot_level", target), "🎁", 0, nil
+		end
+	end
+	return nil
+end
+
+local function refreshHud()
+	if not state then
+		return
+	end
+	local head, body, reward, frac = goalLine()
+	local mainUi = pg:FindFirstChild("RescueRobotUI")
+	local mainPanel = mainUi and mainUi:FindFirstChild("MainPanel")
+	local summaryUi = mainUi and mainUi:FindFirstChild("Summary")
+	tracker.Visible = head ~= nil and not card.Visible and not panel.Visible and not (mainPanel and mainPanel.Visible) and not (summaryUi and summaryUi.Visible)
+	if head then
+		trHead.Text = head
+		trText.Text = body
+		trReward.Text = reward
+		trFill.Size = UDim2.fromScale(math.clamp(frac or 0, 0, 1), 1)
+	end
+	local r = state.retention
+	if not r then
+		boostLine.Text = ""
+		alert.Visible = false
+		return
+	end
+	local el = os.clock() - retRecv
+	local parts = {}
+	if state.run and state.run.cashMult and state.run.cashMult > 1.001 then
+		table.insert(parts, L("cash_mult", state.run.cashMult))
+	end
+	if r.warmup > 0 then
+		table.insert(parts, L("warmup", math.floor(r.warmup * 100 + 0.5)))
+	end
+	if r.nextWarmup and not state.run then
+		if r.warmup > 0 then
+			table.insert(parts, L("warmup_next", fmt(r.nextWarmup - el)))
+		else
+			table.insert(parts, L("warmup_soon", fmt(r.nextWarmup - el)))
+		end
+	end
+	boostLine.Text = table.concat(parts, "   ")
+
+	local eventLeft = r.eventLeft - el
+	local comboLeft = r.comboLeft - el
+	if not state.run and eventLeft > 0 then
+		alert.Visible = true
+		alert.BackgroundColor3 = TH.red
+		alertText.Text = L("event_banner", fmt(eventLeft))
+	elseif not state.run and comboLeft > 0 then
+		alert.Visible = true
+		alert.BackgroundColor3 = TH.purple
+		alertText.Text = L("combo_banner", r.combo + 1, math.floor((r.combo + 1) * Config.ComboPer * 100 + 0.5), fmt(comboLeft))
+	else
+		alert.Visible = false
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		refreshHud()
+		if alert.Visible then
+			alert.BackgroundTransparency = 0.1 + 0.15 * math.sin(os.clock() * 6)
+		end
+	end
+end)
+
+-- zincir adımı geçince tracker parlar
+local function onRetention(s)
+	retRecv = os.clock()
+	local st = s.retention and s.retention.starter
+	local idx = st and st.index or 999
+	if lastStarterIndex and idx > lastStarterIndex then
+		trackerStroke.Color = TH.green
+		trackerStroke.Thickness = 5
+		TweenService:Create(trackerStroke, TweenInfo.new(1.2), { Thickness = 2 }):Play()
+		task.delay(1.2, function()
+			trackerStroke.Color = TH.yellow
+		end)
+		chime(CHIME_SMALL, 0.6)
+	end
+	lastStarterIndex = idx
+	refreshHud()
+end
 
 ---------------------------------------------------------------- yeni oyuncu rehberi + unvan çevirisi
 local tutBanner = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -132), Size = UDim2.fromOffset(640, 58), BackgroundColor3 = TH.panel, Visible = false }, gui)
@@ -826,26 +1003,13 @@ task.spawn(function()
 		end
 	end
 end)
+local STEP_BUTTON = { start = "missions", complete = "missions", level2 = "missions", rescue = nil, buy = "garage" }
 local function updateTutorial(s)
-	local step = nil
-	if not s.run then
-		if (s.missionsCompleted or 0) == 0 then
-			step = "tut_1"
-		elseif (s.robotLevel or 1) <= 1 then
-			step = "tut_2"
-		end
-	end
-	local main = pg:FindFirstChild("RescueRobotUI")
-	local mainPanel = main and main:FindFirstChild("MainPanel")
-	local summary = main and main:FindFirstChild("Summary")
-	local busy = panel.Visible or (mainPanel ~= nil and mainPanel.Visible) or card.Visible or (summary ~= nil and summary.Visible)
-	tutBanner.Visible = step ~= nil and not busy
-	if step then
-		tutText.Text = L(step)
-		setHighlight(step == "tut_1" and L("missions") or nil)
-	else
-		setHighlight(nil)
-	end
+	-- yönlendirme artık sol alttaki hedef kartında; burada yalnız ilgili düğme yanıp söner
+	tutBanner.Visible = false
+	local st = s.retention and s.retention.starter
+	local key = st and not s.run and STEP_BUTTON[st.id] or nil
+	setHighlight(key and L(key) or nil)
 end
 
 local function translateTitle(d)
@@ -873,6 +1037,7 @@ local function applyState(s)
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
 	shopBtn.Visible = s.catalog ~= nil and (#s.catalog.passes + #s.catalog.products) > 0
 	updateTutorial(s)
+	onRetention(s)
 	if not inRun then
 		task.delay(1.5, showNext) -- görevde bekleyen ödül kartları
 	end

@@ -84,6 +84,24 @@ Rojo kullanmak istersen `default.project.json` hazır (`rojo serve`).
   Robux ile rastgele ödül satılmaz.
 - Kayıt sürümü 3 (`DataVersion`); eski kayıtlar `DataService.reconcile` ile taşınır, yeni parametreler SV1'den başlar.
 
+## v1.1: İlk 10 dakika (oyunda tutma)
+Hedef: yeni oyuncu ilk oturumda en az ~10 dakika bir döngüde kalsın; ödüller küçük ama sık, büyüğü sonda.
+Dayanak: Roblox Creator Hub onboarding/retention rehberleri (eğlenceye ilk 5 dakikada ulaşma, her an görünen kısa/orta/uzun hedef,
+döngüyü kutlama) ve Engagement Rewards paketindeki oturum süresi ödülleri.
+- **Çaylak Kurtarıcı zinciri (10 adım, sol altta hep görünür):** görev başlat ($50) → 3 robot kurtar ($75) → görevi bitir ($100) →
+  eğitim istasyonunda seviye atla ($100, yol izi en yakın istasyona gider) → garajdan parça al ($50) → SV2 görevi bitir ($200) →
+  5 yıldız ($150) → enkaz kaldır ($150) → Robot SV3 ($150) → 10. dakika hediyesini al ($300 + **Keşif Dronu**).
+  Bitince kutlama kartı ve "yarın gel" mesajı. Zincir bitince kart, en yakın günlük görevi ya da sıradaki robot seviye ödülünü gösterir.
+  Eski oyuncular (en az bir görevi bitirmiş) zinciri atlar. İlgili düğme (GÖREVLER / GARAJ) yanıp söner.
+- **Oyun süresi hediyeleri:** 2, 5, **10**, 15, 20, 30, 45, 60. dakika ($50 … $1500). İlk dakikalarda sık, sonra seyrek.
+- **Isınma:** Oyunda kaldıkça her 3 dakikada eğitim XP'si ve görev parasına +%10 (en çok +%50, 15. dakika). Çıkınca sıfırlanır.
+- **Seri:** Görev bitince 45 sn içinde yenisini başlatırsan seri artar, her seri +%5 para (en çok +%25). Mor şerit geri sayar.
+- **Acil çağrı:** Oturumun 2,5. dakikasında, sonra her 4 dakikada: 90 sn içinde görev başlatana o görevde 2x para. Kırmızı şerit geri sayar.
+- Görevde para çarpanı sol altta (💰 x2.20), görev sonunda nedeniyle birlikte ("acil çağrı, ısınma") yazılır.
+- SV5 robot ödülü artık Kıvılcım Dronu + $300 (Keşif Dronu zincirin sonunda veriliyor).
+- Bütün süre/ödül sayıları `src/shared/Config.lua` içinde (`Config.Starter`, `Config.Gifts`, `Warmup*`, `Combo*`, `Event*`); ayar oradan yapılır.
+- Kayıt sürümü 4 (`Starter` alanı).
+
 ## v1.0 rötuşları
 - **Yeni oyuncu rehberi:** İlk görevi bitirene kadar altta "Buradan başla" yazısı çıkar, GÖREVLER düğmesi yanıp söner.
   İlk görevden sonra robot SV1'deyken eğitim alanına yönlendirir.
@@ -128,7 +146,7 @@ gerçek DataStore kaydı (v1 kayıtların v2'ye taşınması dahil), global sır
 
 ## Studio test kancası
 Yalnız Studio'da `ServerStorage.RRDebug` oluşur (canlı oyunda yok). Sunucu komut satırından:
-`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`, `finish` (enkazı kaldırıp robotu her SOS robotuna ışınlar, gerçek kurtarma/teslim kodunu çalıştırır), `quests` (bugünkü günlük görevleri bitirir).
+`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`, `finish` (enkazı kaldırıp robotu her SOS robotuna ışınlar, gerçek kurtarma/teslim kodunu çalıştırır), `quests` (bugünkü günlük görevleri bitirir), `age` (oturumu saniye kadar ileri sarar; ısınma ve acil çağrı testi için).
 
 ## Bilinçli sınırlar
 - Robot hareketi Humanoid tabanlı (kinematik). Tam araç fiziği (süspansiyon yayı, tekerlek sürtünmesi) yok.

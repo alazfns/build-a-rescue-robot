@@ -69,6 +69,17 @@ robotlar arası geçiş için komut satırından ışınlama kullanıldı; kurta
 - [ ] Robux: test ID'siyle Studio test satın alması, `ProcessReceipt`, aynı fişin iki kez işlenmemesi
 - [ ] v2 kaydın v3'e taşınması (yayınlanmış oyunda)
 
+## v1.1: İlk 10 dakika
+- [x] Yeni oyuncuda sol altta "ÇAYLAK KURTARICI 1/10" kartı, GÖREVLER düğmesi yanıp sönüyor
+- [x] Görev başlat / 3 robot / görevi bitir adımları sırayla geçiyor, paralar doğru ($350 → $1525)
+- [x] Eğitim adımında yol izi en yakın istasyona gidiyor
+- [x] Görev bitince mor "Seri" şeridi 45 sn geri sayıyor
+- [x] Oturum 3 dk ileri sarılınca ısınma +%10 ve kırmızı ACİL ÇAĞRI şeridi
+- [x] Acil çağrıda başlatılan görev x2.20 (robot başı $330, bonus $440), sonuç penceresinde nedeni yazıyor
+- [ ] Zincirin 5-10. adımları ve sondaki Keşif Dronu kartı (baştan sona oynanmadı)
+- [ ] İlk 3 dakikadaki "Isınma ... sonra başlıyor" satırı (görülmedi)
+- [ ] Gerçek bir yeni oyuncunun 10 dakikayı geçip geçmediği (yayından sonra Creator Dashboard > Analytics: oturum süresi)
+
 ## Kayıt ve sıralama (oyun yayınlandıktan sonra)
 - [ ] Studio API erişimini aç, para kazan, çık, gir: para duruyor mu
 - [ ] Sıralama sekmesi "GLOBAL" başlığıyla doluyor mu

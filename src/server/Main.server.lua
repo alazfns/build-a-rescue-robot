@@ -14,6 +14,7 @@ local Security = require(Services.Security)
 local TrainingService = require(Services.TrainingService)
 local RewardService = require(Services.RewardService)
 local ShopService = require(Services.ShopService)
+local RetentionService = require(Services.RetentionService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
 WorldService.SetupCollision()
@@ -73,6 +74,7 @@ local function buildState(player)
 		daily = TrainingService.DailyInfo(player),
 		workerPay = math.min(data.TotalRescued, Config.WorkerCap) * Config.WorkerCashPerRobot,
 		rewards = RewardService.State(player),
+		retention = RetentionService.State(player),
 		passes = ShopService.PassList(player),
 		catalog = ShopService.Catalog(),
 		saveEnabled = DataService.CanSave(player),
@@ -99,6 +101,7 @@ end
 MissionService.OnChanged = pushState
 MissionService.OnNotify = notify
 MissionService.OnEnded = function(player, summary)
+	RetentionService.MissionEnded(player, summary and summary.reason)
 	if player.Parent then
 		endedEvent:FireClient(player, summary)
 	end
@@ -126,6 +129,7 @@ TrainingService.OnLevelUp = function(player, stat)
 		rebuildRobot(player)
 	end
 	RewardService.CheckMilestones(player)
+	RetentionService.Event(player, "train")
 end
 
 -- v0.3 bağlantıları
@@ -149,15 +153,49 @@ MissionService.ModifyStats = function(player, stats)
 end
 MissionService.OnRescueDelivered = function(player, count)
 	RewardService.Progress(player, "rescue", count)
+	RetentionService.Event(player, "rescue", count)
 end
 MissionService.OnDebrisCleared = function(player)
 	RewardService.Progress(player, "debris", 1)
+	RetentionService.Event(player, "debris")
 end
 MissionService.OnCompleted = function(player, run, elapsed)
 	RewardService.Progress(player, "missions", 1)
-	return RewardService.AwardStars(player, run, elapsed)
+	local stars = RewardService.AwardStars(player, run, elapsed)
+	RetentionService.Event(player, "complete")
+	if run.spec.level >= 2 then
+		RetentionService.Event(player, "level2")
+	end
+	return stars
 end
-TrainingService.GetMult = RewardService.TrainMult
+TrainingService.GetMult = function(player)
+	return RewardService.TrainMult(player) * RetentionService.TrainMult(player)
+end
+-- oyunda tutma (RetentionService)
+RetentionService.OnChanged = pushState
+RetentionService.OnNotify = notify
+RetentionService.OnReward = function(player, item)
+	if player.Parent then
+		milestoneEvent:FireClient(player, { item })
+	end
+end
+RetentionService.GivePet = function(player, id)
+	RewardService.GrantPet(player, id)
+	rebuildRobot(player)
+end
+RetentionService.GetTotalStars = function(player)
+	local d = DataService.Get(player)
+	return d and RewardService.TotalStars(d) or 0
+end
+RetentionService.GetRobotLevel = function(player)
+	local d = DataService.Get(player)
+	return d and Config.RobotLevel(d.Stats) or 1
+end
+RetentionService.GetGiftMinutes = TrainingService.GiftMinutes
+MissionService.CashMult = RetentionService.CashMult
+MissionService.OnStarted = function(player)
+	RetentionService.Event(player, "start")
+end
 TrainingService.OnTrainTick = function(player)
 	RewardService.Progress(player, "train", 1)
 end
@@ -212,6 +250,7 @@ function handlers.Buy(player, partId)
 	end
 	data.Cash = data.Cash - part.Price
 	data.Owned[partId] = true
+	RetentionService.Event(player, "buy")
 	pushState(player)
 	return { ok = true, msg = "bought", args = { part.Name } }
 end
@@ -330,6 +369,7 @@ local function onPlayerAdded(player)
 		return
 	end
 	ShopService.PlayerAdded(player)
+	RetentionService.PlayerAdded(player)
 	RewardService.CheckMilestones(player)
 
 	player.CharacterAdded:Connect(function(char)
@@ -354,6 +394,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Security.Cleanup(player)
 	TrainingService.PlayerRemoving(player)
 	ShopService.PlayerRemoving(player)
+	RetentionService.PlayerRemoving(player)
 	DataService.Release(player)
 end)
 
@@ -362,6 +403,9 @@ LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
 TrainingService.Start()
 ShopService.Start()
+RetentionService.Start(function()
+	return Players:GetPlayers()
+end)
 
 -- Yalnız Studio: komut satırından test kancası (canlı oyunda yok)
 -- Kullanım (sunucu komut satırı): game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 3)
@@ -392,6 +436,8 @@ if game:GetService("RunService"):IsStudio() then
 			end
 		elseif cmd == "rescued" then
 			d.TotalRescued = a
+		elseif cmd == "age" then
+			RetentionService.DebugAge(pl, a)
 		elseif cmd == "quests" then
 			-- bugünkü günlük görevlerin hepsini bitirir (sandık testi)
 			local q = RewardService.Quests(pl)

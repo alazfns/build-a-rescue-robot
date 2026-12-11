@@ -1,9 +1,9 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000013"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000003"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config: oyunun bütün denge değerleri tek yerde.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000014"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000003"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config: oyunun bütün denge değerleri tek yerde.
 -- Sunucu ve istemci ikisi de okur; para/ödül kararını yalnız sunucu verir.
 
 local Config = {}
 
-Config.Version = "1.0.0"
+Config.Version = "1.1.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -153,21 +153,52 @@ end
 ---------------------------------------------------------------- AFK ödülleri
 Config.WorkerCashPerRobot = 1      -- oyundayken dakikada robot başı para
 Config.WorkerCap = 60              -- en fazla 60 işçi sayılır
-Config.Gifts = { -- oyunda kalma hediyeleri (dakika, para)
+Config.Gifts = { -- oyunda kalma hediyeleri (dakika, para). İlk dakikalarda sık, sonra seyrek.
+	{ Minutes = 2, Cash = 50 },
 	{ Minutes = 5, Cash = 100 },
-	{ Minutes = 10, Cash = 200 },
-	{ Minutes = 20, Cash = 400 },
-	{ Minutes = 30, Cash = 650 },
-	{ Minutes = 45, Cash = 1000 },
-	{ Minutes = 60, Cash = 1600 },
+	{ Minutes = 10, Cash = 250 },
+	{ Minutes = 15, Cash = 250 },
+	{ Minutes = 20, Cash = 300 },
+	{ Minutes = 30, Cash = 500 },
+	{ Minutes = 45, Cash = 800 },
+	{ Minutes = 60, Cash = 1500 },
 }
+
+---------------------------------------------------------------- v1.1: oyunda tutma (ilk 10 dakika)
+-- Çaylak görev zinciri: sırayla açılır, her adım küçük ödül, sonuncusu büyük.
+-- Tahmini süre: 1-3 ilk görev (~3 dk), 4 eğitim (~1 dk), 5 parça, 6 SV2 görevi (~3 dk), 7-9 (~2 dk), 10: 10. dakika hediyesi.
+Config.Starter = {
+	{ Id = "start", Goal = 1, Cash = 50, Text = { en = "Start a mission (MISSIONS)", tr = "Bir görev başlat (GÖREVLER)" } },
+	{ Id = "rescue", Goal = 3, Cash = 75, Text = { en = "Rescue 3 robots", tr = "3 robot kurtar" } },
+	{ Id = "complete", Goal = 1, Cash = 100, Text = { en = "Complete a mission", tr = "Bir görevi bitir" } },
+	{ Id = "train", Goal = 1, Cash = 100, Text = { en = "Level up at a TRAINING YARD station", tr = "EĞİTİM ALANI'nda bir istasyonda seviye atla" } },
+	{ Id = "buy", Goal = 1, Cash = 50, Text = { en = "Buy a new part in GARAGE", tr = "GARAJ'dan yeni bir parça al" } },
+	{ Id = "level2", Goal = 1, Cash = 200, Text = { en = "Complete a mission at LV 2", tr = "Bir görevi SV 2'de bitir" } },
+	{ Id = "stars", Goal = 5, Cash = 150, Text = { en = "Collect 5 stars", tr = "5 yıldız topla" } },
+	{ Id = "debris", Goal = 1, Cash = 150, Text = { en = "Clear a debris pile", tr = "Bir enkazı kaldır" } },
+	{ Id = "robot3", Goal = 3, Cash = 150, Text = { en = "Reach Robot LV 3", tr = "Robotu SV 3'e çıkar" } },
+	{ Id = "gift10", Goal = 1, Cash = 300, Pet = "scout", Text = { en = "Claim the 10-minute gift", tr = "10. dakika hediyesini al" } },
+}
+-- Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar, çıkınca sıfırlanır.
+Config.WarmupStepMinutes = 3
+Config.WarmupPerStep = 0.1
+Config.WarmupMax = 0.5
+-- Seri: görev bitince 45 sn içinde yenisini başlatırsan +%5 (en çok 5 seri = +%25)
+Config.ComboWindow = 45
+Config.ComboPer = 0.05
+Config.ComboMax = 5
+-- Acil çağrı: oturumda 2,5. dakikada, sonra her 4 dakikada bir; 90 sn içinde görev başlatana 2x para
+Config.EventFirst = 150
+Config.EventEvery = 240
+Config.EventWindow = 90
+Config.EventMult = 2
 Config.DailyRewards = { 150, 250, 400, 600, 800, 1000, 2000 }
 
 ---------------------------------------------------------------- v0.3: ödüller
 -- Robot seviyesi kilometre taşları. Listede olmayan seviyede SV x $100 verilir.
 Config.Milestones = {
 	[3] = { Cash = 500, Cosmetic = "paint_red" },
-	[5] = { Pet = "scout" },
+	[5] = { Pet = "spark", Cash = 300 },
 	[8] = { Cash = 1500, Title = "rescuer" },
 	[10] = { Cash = 3000, Cosmetic = "claw_chrome", Cosmetic2 = "paint_blue" },
 	[12] = { Cosmetic = "petskin_neon" },
@@ -342,7 +373,7 @@ Config.EndDelayAfterComplete = 4
 -- Kayıt
 Config.ProfileStore = "RescueRobot_Profile_v1"
 Config.LeaderboardStore = "RescueRobot_Rescued_v1"
-Config.DataVersion = 3
+Config.DataVersion = 4
 Config.AutosaveInterval = 120
 Config.SessionLockTimeout = 120
 Config.LeaderboardRefresh = 60
@@ -418,6 +449,14 @@ local T = {
 		tut_1 = "👉 Start here: press MISSIONS on the left and launch RUBBLE RUN!",
 		tut_2 = "💪 Make your robot stronger: drive into a TRAINING YARD station and wait (works AFK)",
 		battery_refill = "⚡ REFILL BATTERY",
+		starter_head = "ROOKIE RESCUER %d/%d", next_milestone = "NEXT REWARD", reach_robot_level = "Reach Robot LV %d",
+		starter_step = "Goal complete! +$%d", starter_done_title = "ROOKIE COMPLETE!", starter_done_sub = "You are a real rescuer now",
+		come_back = "Come back tomorrow: daily reward streak + 3 new quests!",
+		cash_mult = "💰 x%.2f cash", warmup = "🔥 Warm-up +%d%%", warmup_next = "(next %s)", warmup_soon = "🔥 Warm-up starts in %s (+10%% training & cash)",
+		end_mult = "Cash x%.2f (%s)", why_event = "emergency call", why_warm = "warm-up", why_combo = "combo %d", warmup_up = "Warm-up rose to +%d%%! Training and cash boosted",
+		event_start = "🚨 EMERGENCY CALL! Start a mission within %d s for 2x cash!",
+		event_banner = "🚨 EMERGENCY CALL: start a mission in %s → 2x cash!",
+		combo_banner = "⚡ Combo x%d (+%d%%): start the next mission in %s!",
 		m_daily = "DAILY", m_collection = "COLLECTION", m_shop = "SHOP",
 		daily_tip = "3 new quests every day. Finish all 3 to open the free chest.",
 		chest_title = "Daily Chest", chest_tip = "%d/3 quests done. Cash inside, sometimes a rare skin!",
@@ -512,6 +551,14 @@ local T = {
 		tut_1 = "👉 Buradan başla: soldaki GÖREVLER'e bas, RUBBLE RUN'ı başlat!",
 		tut_2 = "💪 Robotunu güçlendir: EĞİTİM ALANI'ndaki bir istasyona gir ve bekle (AFK olur)",
 		battery_refill = "⚡ BATARYA DOLDUR",
+		starter_head = "ÇAYLAK KURTARICI %d/%d", next_milestone = "SIRADAKİ ÖDÜL", reach_robot_level = "Robotu SV %d'e çıkar",
+		starter_step = "Hedef tamam! +$%d", starter_done_title = "ÇAYLAKLIK BİTTİ!", starter_done_sub = "Artık gerçek bir kurtarıcısın",
+		come_back = "Yarın yine gel: günlük ödül serisi + 3 yeni görev!",
+		cash_mult = "💰 x%.2f para", warmup = "🔥 Isınma +%%%d", warmup_next = "(sonraki %s)", warmup_soon = "🔥 Isınma %s sonra başlıyor (eğitim ve paraya +%%10)",
+		end_mult = "Para x%.2f (%s)", why_event = "acil çağrı", why_warm = "ısınma", why_combo = "seri %d", warmup_up = "Isınma +%%%d oldu! Eğitim ve para arttı",
+		event_start = "🚨 ACİL ÇAĞRI! %d sn içinde görev başlat, 2x para!",
+		event_banner = "🚨 ACİL ÇAĞRI: %s içinde görev başlat → 2x para!",
+		combo_banner = "⚡ Seri x%d (+%%%d): sonraki görevi %s içinde başlat!",
 		m_daily = "GÜNLÜK", m_collection = "KOLEKSİYON", m_shop = "MAĞAZA",
 		daily_tip = "Her gün 3 yeni görev. Üçünü de bitir, bedava sandık açılsın.",
 		chest_title = "Günlük Sandık", chest_tip = "%d/3 görev bitti. İçinde para, bazen nadir bir boya!",
@@ -614,7 +661,7 @@ function Strings.Get(lang, key, ...)
 end
 
 return Strings
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000014"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX00000004"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX00000004"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -630,6 +677,7 @@ local Security = require(Services.Security)
 local TrainingService = require(Services.TrainingService)
 local RewardService = require(Services.RewardService)
 local ShopService = require(Services.ShopService)
+local RetentionService = require(Services.RetentionService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
 WorldService.SetupCollision()
@@ -689,6 +737,7 @@ local function buildState(player)
 		daily = TrainingService.DailyInfo(player),
 		workerPay = math.min(data.TotalRescued, Config.WorkerCap) * Config.WorkerCashPerRobot,
 		rewards = RewardService.State(player),
+		retention = RetentionService.State(player),
 		passes = ShopService.PassList(player),
 		catalog = ShopService.Catalog(),
 		saveEnabled = DataService.CanSave(player),
@@ -715,6 +764,7 @@ end
 MissionService.OnChanged = pushState
 MissionService.OnNotify = notify
 MissionService.OnEnded = function(player, summary)
+	RetentionService.MissionEnded(player, summary and summary.reason)
 	if player.Parent then
 		endedEvent:FireClient(player, summary)
 	end
@@ -742,6 +792,7 @@ TrainingService.OnLevelUp = function(player, stat)
 		rebuildRobot(player)
 	end
 	RewardService.CheckMilestones(player)
+	RetentionService.Event(player, "train")
 end
 
 -- v0.3 bağlantıları
@@ -765,15 +816,49 @@ MissionService.ModifyStats = function(player, stats)
 end
 MissionService.OnRescueDelivered = function(player, count)
 	RewardService.Progress(player, "rescue", count)
+	RetentionService.Event(player, "rescue", count)
 end
 MissionService.OnDebrisCleared = function(player)
 	RewardService.Progress(player, "debris", 1)
+	RetentionService.Event(player, "debris")
 end
 MissionService.OnCompleted = function(player, run, elapsed)
 	RewardService.Progress(player, "missions", 1)
-	return RewardService.AwardStars(player, run, elapsed)
+	local stars = RewardService.AwardStars(player, run, elapsed)
+	RetentionService.Event(player, "complete")
+	if run.spec.level >= 2 then
+		RetentionService.Event(player, "level2")
+	end
+	return stars
 end
-TrainingService.GetMult = RewardService.TrainMult
+TrainingService.GetMult = function(player)
+	return RewardService.TrainMult(player) * RetentionService.TrainMult(player)
+end
+-- oyunda tutma (RetentionService)
+RetentionService.OnChanged = pushState
+RetentionService.OnNotify = notify
+RetentionService.OnReward = function(player, item)
+	if player.Parent then
+		milestoneEvent:FireClient(player, { item })
+	end
+end
+RetentionService.GivePet = function(player, id)
+	RewardService.GrantPet(player, id)
+	rebuildRobot(player)
+end
+RetentionService.GetTotalStars = function(player)
+	local d = DataService.Get(player)
+	return d and RewardService.TotalStars(d) or 0
+end
+RetentionService.GetRobotLevel = function(player)
+	local d = DataService.Get(player)
+	return d and Config.RobotLevel(d.Stats) or 1
+end
+RetentionService.GetGiftMinutes = TrainingService.GiftMinutes
+MissionService.CashMult = RetentionService.CashMult
+MissionService.OnStarted = function(player)
+	RetentionService.Event(player, "start")
+end
 TrainingService.OnTrainTick = function(player)
 	RewardService.Progress(player, "train", 1)
 end
@@ -828,6 +913,7 @@ function handlers.Buy(player, partId)
 	end
 	data.Cash = data.Cash - part.Price
 	data.Owned[partId] = true
+	RetentionService.Event(player, "buy")
 	pushState(player)
 	return { ok = true, msg = "bought", args = { part.Name } }
 end
@@ -946,6 +1032,7 @@ local function onPlayerAdded(player)
 		return
 	end
 	ShopService.PlayerAdded(player)
+	RetentionService.PlayerAdded(player)
 	RewardService.CheckMilestones(player)
 
 	player.CharacterAdded:Connect(function(char)
@@ -970,6 +1057,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Security.Cleanup(player)
 	TrainingService.PlayerRemoving(player)
 	ShopService.PlayerRemoving(player)
+	RetentionService.PlayerRemoving(player)
 	DataService.Release(player)
 end)
 
@@ -978,6 +1066,9 @@ LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
 TrainingService.Start()
 ShopService.Start()
+RetentionService.Start(function()
+	return Players:GetPlayers()
+end)
 
 -- Yalnız Studio: komut satırından test kancası (canlı oyunda yok)
 -- Kullanım (sunucu komut satırı): game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 3)
@@ -1008,6 +1099,8 @@ if game:GetService("RunService"):IsStudio() then
 			end
 		elseif cmd == "rescued" then
 			d.TotalRescued = a
+		elseif cmd == "age" then
+			RetentionService.DebugAge(pl, a)
 		elseif cmd == "quests" then
 			-- bugünkü günlük görevlerin hepsini bitirir (sandık testi)
 			local q = RewardService.Quests(pl)
@@ -1054,7 +1147,7 @@ if game:GetService("RunService"):IsStudio() then
 end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- DataService: oyuncu verisini yükler, doğrular, kaydeder.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- DataService: oyuncu verisini yükler, doğrular, kaydeder.
 -- UpdateAsync + oturum kilidi + tekrar deneme. Yükleme başarısızsa kayıt KAPALI kalır,
 -- böylece boş veri gerçek verinin üstüne asla yazılmaz.
 
@@ -1117,6 +1210,8 @@ local function defaultData()
 		Titles = {},
 		BoostUntil = 0,
 		Receipts = {},                       -- işlenmiş Robux fişleri (son 50)
+		-- v4
+		Starter = { Step = 1, Progress = 0 }, -- Çaylak görev zinciri (Step > #Config.Starter = bitti)
 		Version = Config.DataVersion,
 		Cash = Config.StartingCash,
 		Xp = 0,
@@ -1283,6 +1378,13 @@ local function reconcile(raw)
 				table.insert(data.Receipts, r)
 			end
 		end
+	end
+	-- v4: eski oyuncular (en az bir görev bitirmiş) zinciri atlar
+	if type(raw.Starter) == "table" then
+		data.Starter.Step = math.clamp(safeNumber(raw.Starter.Step, 1), 1, #Config.Starter + 1)
+		data.Starter.Progress = safeNumber(raw.Starter.Progress, 0)
+	elseif data.MissionsCompleted > 0 then
+		data.Starter.Step = #Config.Starter + 1
 	end
 	data.Version = Config.DataVersion
 	return data
@@ -1556,6 +1658,10 @@ MissionService.OnChanged = function() end
 MissionService.OnNotify = function() end
 MissionService.OnEnded = function() end
 MissionService.ModifyStats = function() end -- (player, stats) pet bonusları
+MissionService.CashMult = function()
+	return 1, {}
+end -- (player) -> çarpan, ayrıntı (ısınma/seri/acil çağrı)
+MissionService.OnStarted = function() end -- (player, run)
 MissionService.OnRescueDelivered = function() end -- (player, count)
 MissionService.OnDebrisCleared = function() end -- (player)
 MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
@@ -1631,6 +1737,7 @@ function MissionService.Summary(player)
 		power = run.stats.Power,
 		earned = run.earned,
 		completed = run.completed,
+		cashMult = run.cashMult,
 	}
 end
 
@@ -1798,7 +1905,9 @@ function MissionService.Start(player, missionId, level)
 	RobotService.ApplyClimb(hum, stats.Climb)
 	RobotService.ApplyHandling(hum, stats.Turn, stats.Accel)
 	MissionService.Teleport(player, arena.spawnCFrame)
+	run.cashMult, run.multInfo = MissionService.CashMult(player)
 	MissionService.OnNotify(player, "mission_started", { mission.Name .. " LV " .. spec.level })
+	MissionService.OnStarted(player, run)
 	MissionService.OnChanged(player)
 	return true
 end
@@ -1894,7 +2003,8 @@ local function complete(player, run)
 	local mission = run.mission
 	local spec = run.spec
 	run.completed = true
-	data.Cash = data.Cash + spec.bonus
+	run.bonusPaid = math.floor(spec.bonus * (run.cashMult or 1))
+	data.Cash = data.Cash + run.bonusPaid
 	data.Xp = data.Xp + spec.xpBonus
 	data.MissionsCompleted = data.MissionsCompleted + 1
 	data.Completed[mission.Id] = true
@@ -1963,12 +2073,13 @@ function MissionService.Deliver(player)
 			r.model:PivotTo(CFrame.new(run.arena.padCenter + Vector3.new(-12.5 + col * 5, 1.3, 3 - row * 4)))
 			setLabel(r, "SAVED!", Color3.fromRGB(70, 225, 125))
 
-			data.Cash = data.Cash + spec.reward
+			local pay = math.floor(spec.reward * (run.cashMult or 1))
+			data.Cash = data.Cash + pay
 			data.Xp = data.Xp + spec.xpPerRobot
 			data.TotalRescued = data.TotalRescued + 1
-			run.earned = run.earned + spec.reward
+			run.earned = run.earned + pay
 			batch = batch + 1
-			MissionService.OnNotify(player, "delivered", { spec.reward })
+			MissionService.OnNotify(player, "delivered", { pay })
 		end
 	end
 	run.carrying = {}
@@ -2009,7 +2120,9 @@ function MissionService.End(player, reason)
 		reason = reason,
 		missionName = run.mission.Name .. " LV " .. run.spec.level,
 		earned = run.earned,
-		bonus = run.completed and run.spec.bonus or 0,
+		bonus = run.completed and (run.bonusPaid or run.spec.bonus) or 0,
+		cashMult = run.cashMult,
+		multInfo = run.multInfo,
 		unlocked = run.unlocked,
 		stars = run.stars,
 		elapsed = run.elapsed,
@@ -2077,7 +2190,226 @@ function MissionService.Start_Loop()
 end
 
 return MissionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
+--  1) Çaylak görev zinciri: her an görünür tek bir "sıradaki hedef", küçük ödüller, sonda Keşif Dronu.
+--  2) Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar (çıkınca sıfırlanır).
+--  3) Seri: görev bitince kısa sürede yenisini başlatana ek para.
+--  4) Acil çağrı: belirli aralıklarla 90 sn'lik 2x para penceresi.
+-- Bütün kararlar sunucuda; oturum verileri bellekte, zincir ilerlemesi kayıtta.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local DataService = require(script.Parent.DataService)
+
+local RetentionService = {}
+RetentionService.OnChanged = function() end
+RetentionService.OnNotify = function() end
+RetentionService.OnReward = function() end -- (player, gained) kutlama kartı
+RetentionService.GivePet = function() end -- (player, petId)
+RetentionService.GetTotalStars = function()
+	return 0
+end
+RetentionService.GetRobotLevel = function()
+	return 1
+end
+RetentionService.GetGiftMinutes = function()
+	return 0
+end -- alınmış en büyük oyun-süresi hediyesinin dakikası
+
+local session = {} -- [player] = { start, combo, lastEnd, lastEndComplete, eventStart, eventAnnounced }
+
+local function now()
+	return os.clock()
+end
+
+function RetentionService.PlayerAdded(player)
+	session[player] = { start = now(), combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
+end
+
+-- Yalnız Studio testi: oturumu saniye kadar ileri sarar
+function RetentionService.DebugAge(player, seconds)
+	local s = session[player]
+	if s then
+		s.start = s.start - seconds
+		s.nextEvent = s.nextEvent - seconds
+	end
+end
+
+function RetentionService.PlayerRemoving(player)
+	session[player] = nil
+end
+
+---------------------------------------------------------------- ısınma + seri + acil çağrı
+function RetentionService.Warmup(player)
+	local s = session[player]
+	if not s then
+		return 0
+	end
+	local minutes = (now() - s.start) / 60
+	return math.min(Config.WarmupMax, math.floor(minutes / Config.WarmupStepMinutes) * Config.WarmupPerStep)
+end
+
+function RetentionService.EventActive(player)
+	local s = session[player]
+	return s ~= nil and now() < s.eventUntil
+end
+
+-- Görev başlarken çağrılır: seriyi günceller, çarpanı hesaplar
+function RetentionService.CashMult(player)
+	local s = session[player]
+	if not s then
+		return 1, {}
+	end
+	if s.lastEndComplete and now() - s.lastEnd <= Config.ComboWindow then
+		s.combo = math.min(Config.ComboMax, s.combo + 1)
+	else
+		s.combo = 0
+	end
+	s.lastEndComplete = false
+	local warm = RetentionService.Warmup(player)
+	local combo = s.combo * Config.ComboPer
+	local event = RetentionService.EventActive(player)
+	if event then
+		s.eventUntil = 0 -- pencere bu görevde kullanıldı
+	end
+	local mult = (1 + warm + combo) * (event and Config.EventMult or 1)
+	return mult, { warm = warm, combo = s.combo, event = event }
+end
+
+function RetentionService.MissionEnded(player, reason)
+	local s = session[player]
+	if s then
+		s.lastEnd = now()
+		s.lastEndComplete = (reason == "complete")
+		if not s.lastEndComplete then
+			s.combo = 0
+		end
+	end
+end
+
+-- Eğitim XP çarpanına eklenir
+function RetentionService.TrainMult(player)
+	return 1 + RetentionService.Warmup(player)
+end
+
+---------------------------------------------------------------- çaylak görev zinciri
+local function starterStep(data)
+	return Config.Starter[data.Starter.Step]
+end
+
+local function advance(player, data)
+	local step = starterStep(data)
+	if not step then
+		return
+	end
+	local gained = {}
+	data.Cash = data.Cash + step.Cash
+	table.insert(gained, { kind = "cash", amount = step.Cash })
+	if step.Pet then
+		RetentionService.GivePet(player, step.Pet)
+		table.insert(gained, { kind = "pet", id = step.Pet })
+	end
+	data.Starter.Step = data.Starter.Step + 1
+	data.Starter.Progress = 0
+	if data.Starter.Step > #Config.Starter then
+		RetentionService.OnReward(player, { starterDone = true, gained = gained })
+	else
+		RetentionService.OnNotify(player, "starter_step", { step.Cash })
+	end
+	RetentionService.Check(player) -- sıradaki adım zaten tamamsa (ör. yıldız) hemen geç
+	RetentionService.OnChanged(player)
+end
+
+-- Sayaçlı olaylar: start, rescue, complete, train, buy, level2, debris, gift10
+function RetentionService.Event(player, id, amount)
+	local data = DataService.Get(player)
+	if not data then
+		return
+	end
+	local step = starterStep(data)
+	if not step or step.Id ~= id then
+		return
+	end
+	data.Starter.Progress = data.Starter.Progress + (amount or 1)
+	if data.Starter.Progress >= step.Goal then
+		advance(player, data)
+	else
+		RetentionService.OnChanged(player)
+	end
+end
+
+-- Duruma bağlı adımlar (yıldız sayısı, robot seviyesi)
+function RetentionService.Check(player)
+	local data = DataService.Get(player)
+	local step = data and starterStep(data)
+	if not step then
+		return
+	end
+	local value = nil
+	if step.Id == "stars" then
+		value = RetentionService.GetTotalStars(player)
+	elseif step.Id == "robot3" then
+		value = RetentionService.GetRobotLevel(player)
+	elseif step.Id == "gift10" then
+		value = (RetentionService.GetGiftMinutes(player) >= 10) and 1 or 0
+	end
+	if value then
+		data.Starter.Progress = math.min(value, step.Goal)
+		if value >= step.Goal then
+			advance(player, data)
+		end
+	end
+end
+
+---------------------------------------------------------------- durum + saat
+function RetentionService.State(player)
+	local data = DataService.Get(player)
+	local s = session[player]
+	if not data or not s then
+		return nil
+	end
+	local step = starterStep(data)
+	return {
+		starter = step and { index = data.Starter.Step, total = #Config.Starter, id = step.Id, progress = math.min(data.Starter.Progress, step.Goal), goal = step.Goal, cash = step.Cash, pet = step.Pet } or nil,
+		warmup = RetentionService.Warmup(player),
+		nextWarmup = (RetentionService.Warmup(player) < Config.WarmupMax) and (Config.WarmupStepMinutes * 60 - ((now() - s.start) % (Config.WarmupStepMinutes * 60))) or nil,
+		combo = s.combo,
+		comboLeft = s.lastEndComplete and math.max(0, Config.ComboWindow - (now() - s.lastEnd)) or 0,
+		eventLeft = math.max(0, s.eventUntil - now()),
+		nextEvent = math.max(0, s.nextEvent - now()),
+	}
+end
+
+function RetentionService.Start(getPlayers)
+	task.spawn(function()
+		local lastWarm = {}
+		while true do
+			task.wait(1)
+			for _, player in ipairs(getPlayers()) do
+				local s = session[player]
+				if s then
+					if now() >= s.nextEvent then
+						s.nextEvent = now() + Config.EventEvery
+						s.eventUntil = now() + Config.EventWindow
+						RetentionService.OnNotify(player, "event_start", { Config.EventWindow })
+						RetentionService.OnChanged(player)
+					end
+					local w = RetentionService.Warmup(player)
+					if lastWarm[player] and w > lastWarm[player] then
+						RetentionService.OnNotify(player, "warmup_up", { math.floor(w * 100 + 0.5) })
+						RetentionService.OnChanged(player)
+					end
+					lastWarm[player] = w
+					RetentionService.Check(player)
+				end
+			end
+		end
+	end)
+end
+
+return RetentionService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
 -- Bütün kararlar sunucuda. İstemci yalnız istek gönderir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2131,6 +2463,13 @@ local function grant(data, reward, gained)
 	if reward.PetSlot and data.Pets.Slots < 2 then
 		data.Pets.Slots = 2
 		table.insert(gained, { kind = "petslot" })
+	end
+end
+
+function RewardService.GrantPet(player, id)
+	local data = DataService.Get(player)
+	if data then
+		givePet(data, id, {})
 	end
 end
 
@@ -2458,7 +2797,7 @@ function RewardService.State(player)
 end
 
 return RewardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
 -- low poly robot gövdesini HumanoidRootPart'a kaynaklar.
 -- Hareket Humanoid ile yapılır (kinematik, kontrollü çarpışma). Bu tam fizik
 -- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
@@ -2768,7 +3107,7 @@ function RobotService.ApplyClimb(humanoid, degrees)
 end
 
 return RobotService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
 -- İstemciden gelen her şey güvenilmez kabul edilir.
 
 local Security = {}
@@ -2808,7 +3147,7 @@ function Security.Cleanup(player)
 end
 
 return Security
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
 -- Config.GamePasses / Config.Products içindeki Id 0 ise ürün kapalıdır (mağazada görünmez).
 -- Gerçek ID'ler Creator Dashboard'da ürün açıldıktan sonra Config'e yazılır; burada uydurma ID yok.
 -- ProcessReceipt: aynı fiş iki kez işlenmez (oyuncu kaydındaki Receipts listesi).
@@ -2965,7 +3304,7 @@ function ShopService.Start()
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: oyuncuyu oyunda tutan AFK sistemleri.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: oyuncuyu oyunda tutan AFK sistemleri.
 --  * Eğitim istasyonları: robot istasyonun üstünde durdukça o özellik XP toplar, seviye atlar.
 --  * İşçi robotlar: kurtarılan her robot oyundayken dakikada para getirir (üst sınırlı).
 --  * Oyunda kalma hediyeleri: oturumun 5/10/20/30/45/60. dakikasında.
@@ -3029,6 +3368,12 @@ function TrainingService.GiftInfo(player)
 		return nil
 	end
 	return { index = idx, cash = g.Cash, remaining = math.max(0, g.Minutes * 60 - (os.clock() - start)) }
+end
+
+function TrainingService.GiftMinutes(player)
+	local idx = giftsClaimed[player] or 0
+	local g = Config.Gifts[idx]
+	return g and g.Minutes or 0
 end
 
 function TrainingService.ClaimGift(player)
@@ -3177,7 +3522,7 @@ function TrainingService.Start()
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -3874,7 +4219,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000016"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000015"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000012"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000010"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000017"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000016"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000013"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -4058,6 +4403,12 @@ local SOUND_FOR = {
 	end,
 	purchase_ok = function()
 		chime(CHIME_BIG)
+	end,
+	event_start = function()
+		chime({ 2, 1.5, 2, 1.5 }, 0.7)
+	end,
+	starter_step = function()
+		chime(CHIME_SMALL, 0.5)
 	end,
 	worker_pay = function()
 		play("click", 0.3, 1.8)
@@ -4421,7 +4772,10 @@ local function showNext()
 	end
 	showing = true
 	local item = table.remove(queue, 1)
-	if item.chest then
+	if item.starterDone then
+		cardTitle.Text = L("starter_done_title")
+		cardSub.Text = L("starter_done_sub")
+	elseif item.chest then
 		cardTitle.Text = "🎁 " .. L("chest_title")
 		cardSub.Text = ""
 	elseif item.stars then
@@ -4434,6 +4788,10 @@ local function showNext()
 	local lines = {}
 	for _, g in ipairs(item.gained) do
 		table.insert(lines, gainedLine(g))
+	end
+	if item.starterDone then
+		table.insert(lines, "")
+		table.insert(lines, L("come_back"))
 	end
 	cardBody.Text = table.concat(lines, "\n")
 	card.Visible = true
@@ -4450,7 +4808,7 @@ Remotes:WaitForChild("Milestone").OnClientEvent:Connect(function(list)
 	chime(CHIME_BIG, 0.7)
 	for _, item in ipairs(list) do
 		-- ara seviyelerde yalnız para varsa kart yerine sessiz geç (seri seviye atlamada kart yağmasın)
-		local big = item.chest or item.stars or Config.Milestones[item.level] ~= nil
+		local big = item.chest or item.stars or item.starterDone or Config.Milestones[item.level] ~= nil
 		if big then
 			table.insert(queue, item)
 		end
@@ -4590,8 +4948,33 @@ local function drawTrail(points)
 	end
 end
 
+-- Çaylak zincirinde "eğitim" adımı: yol izi en yakın eğitim istasyonuna (dron gerekmez)
+local STATION_X = { -75, -45, -15, 15, 45, 75 }
+local stationMarker = make("Part", { Name = "TrainGuideMarker", Size = Vector3.new(1, 1, 1), Transparency = 1, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false }, workspace)
+local function trainGuideWanted()
+	local r = state and state.retention
+	return r ~= nil and r.starter ~= nil and r.starter.id == "train" and state.run == nil
+end
 local function computePath(hrp)
-	guideTarget = findTarget(hrp)
+	if trainGuideWanted() then
+		local best, bestD = nil, math.huge
+		for _, x in ipairs(STATION_X) do
+			local p = Vector3.new(x, 1, 42)
+			local d = (p - hrp.Position).Magnitude
+			if d < bestD then
+				best, bestD = p, d
+			end
+		end
+		stationMarker.Position = best
+		if bestD < 8 then
+			guideTarget = nil
+			trailFolder:ClearAllChildren()
+			return
+		end
+		guideTarget = stationMarker
+	else
+		guideTarget = findTarget(hrp)
+	end
 	if not guideTarget then
 		guidePoints = {}
 		trailFolder:ClearAllChildren()
@@ -4652,7 +5035,12 @@ task.spawn(function()
 		task.wait(1)
 		local char = player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and state and state.run and hasGuide() then
+		if hrp and trainGuideWanted() then
+			if os.clock() - lastPath > 2.5 then
+				lastPath = os.clock()
+				computePath(hrp)
+			end
+		elseif hrp and state and state.run and hasGuide() then
 			if os.clock() - lastPath > 2.5 or not guideTarget or not guideTarget.Parent or (guideTarget:GetAttribute("SOSOwner") == nil and guideTarget:GetAttribute("SafeOwner") == nil) then
 				lastPath = os.clock()
 				computePath(hrp)
@@ -4663,6 +5051,140 @@ task.spawn(function()
 		end
 	end
 end)
+
+---------------------------------------------------------------- sıradaki hedef + ısınma / seri / acil çağrı
+local tracker = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(340, 104), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08, Visible = false }, gui)
+corner(tracker, 14)
+local trackerStroke = stroke(tracker, TH.yellow, 2)
+local trHead = text(tracker, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 20), TextSize = 14, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+local trText = text(tracker, { Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -90, 0, 40), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = "" })
+local trReward = text(tracker, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 28), Size = UDim2.fromOffset(80, 22), TextSize = 16, TextColor3 = TH.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
+local trBack = make("Frame", { Position = UDim2.new(0, 14, 1, -24), Size = UDim2.new(1, -28, 0, 12), BackgroundColor3 = TH.bg }, tracker)
+corner(trBack, 6)
+local trFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TH.yellow }, trBack)
+corner(trFill, 6)
+
+-- ısınma satırı (tracker'ın üstünde)
+local boostLine = text(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -124), Size = UDim2.fromOffset(340, 22), TextSize = 16, TextColor3 = TH.orange, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.5, Text = "" })
+
+-- acil çağrı / seri şeridi (üst orta, görev HUD'unun altında kalmasın diye garajda)
+local alert = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(560, 46), BackgroundColor3 = TH.red, Visible = false }, gui)
+corner(alert, 12)
+local alertText = text(alert, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextColor3 = TH.text, Text = "" })
+
+local retRecv = 0 -- state.retention'ın geldiği an (geri sayımlar için)
+local lastStarterIndex = nil
+local function fmt(sec)
+	sec = math.max(0, math.floor(sec))
+	return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+end
+
+local function goalLine()
+	local r = state and state.retention
+	if r and r.starter then
+		local st = r.starter
+		local def = Config.Starter[st.index]
+		return L("starter_head", st.index, st.total), N(def.Text), "+$" .. st.cash .. (st.pet and " 🛸" or ""), st.progress / st.goal, st.progress .. "/" .. st.goal
+	end
+	-- zincir bittiyse: en yakın günlük görev, yoksa sıradaki robot seviyesi ödülü
+	local q = state and state.rewards and state.rewards.quests
+	if q then
+		for _, item in ipairs(q.list) do
+			if item.progress < item.goal then
+				local def = Config.Quests[item.id]
+				return L("m_daily"), N(def.Text), "+$" .. item.reward, item.progress / item.goal, nil
+			end
+		end
+	end
+	local lvl = state and state.robotLevel or 1
+	for target = lvl + 1, lvl + 40 do
+		if Config.Milestones[target] then
+			return L("next_milestone"), L("reach_robot_level", target), "🎁", 0, nil
+		end
+	end
+	return nil
+end
+
+local function refreshHud()
+	if not state then
+		return
+	end
+	local head, body, reward, frac = goalLine()
+	local mainUi = pg:FindFirstChild("RescueRobotUI")
+	local mainPanel = mainUi and mainUi:FindFirstChild("MainPanel")
+	local summaryUi = mainUi and mainUi:FindFirstChild("Summary")
+	tracker.Visible = head ~= nil and not card.Visible and not panel.Visible and not (mainPanel and mainPanel.Visible) and not (summaryUi and summaryUi.Visible)
+	if head then
+		trHead.Text = head
+		trText.Text = body
+		trReward.Text = reward
+		trFill.Size = UDim2.fromScale(math.clamp(frac or 0, 0, 1), 1)
+	end
+	local r = state.retention
+	if not r then
+		boostLine.Text = ""
+		alert.Visible = false
+		return
+	end
+	local el = os.clock() - retRecv
+	local parts = {}
+	if state.run and state.run.cashMult and state.run.cashMult > 1.001 then
+		table.insert(parts, L("cash_mult", state.run.cashMult))
+	end
+	if r.warmup > 0 then
+		table.insert(parts, L("warmup", math.floor(r.warmup * 100 + 0.5)))
+	end
+	if r.nextWarmup and not state.run then
+		if r.warmup > 0 then
+			table.insert(parts, L("warmup_next", fmt(r.nextWarmup - el)))
+		else
+			table.insert(parts, L("warmup_soon", fmt(r.nextWarmup - el)))
+		end
+	end
+	boostLine.Text = table.concat(parts, "   ")
+
+	local eventLeft = r.eventLeft - el
+	local comboLeft = r.comboLeft - el
+	if not state.run and eventLeft > 0 then
+		alert.Visible = true
+		alert.BackgroundColor3 = TH.red
+		alertText.Text = L("event_banner", fmt(eventLeft))
+	elseif not state.run and comboLeft > 0 then
+		alert.Visible = true
+		alert.BackgroundColor3 = TH.purple
+		alertText.Text = L("combo_banner", r.combo + 1, math.floor((r.combo + 1) * Config.ComboPer * 100 + 0.5), fmt(comboLeft))
+	else
+		alert.Visible = false
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.25)
+		refreshHud()
+		if alert.Visible then
+			alert.BackgroundTransparency = 0.1 + 0.15 * math.sin(os.clock() * 6)
+		end
+	end
+end)
+
+-- zincir adımı geçince tracker parlar
+local function onRetention(s)
+	retRecv = os.clock()
+	local st = s.retention and s.retention.starter
+	local idx = st and st.index or 999
+	if lastStarterIndex and idx > lastStarterIndex then
+		trackerStroke.Color = TH.green
+		trackerStroke.Thickness = 5
+		TweenService:Create(trackerStroke, TweenInfo.new(1.2), { Thickness = 2 }):Play()
+		task.delay(1.2, function()
+			trackerStroke.Color = TH.yellow
+		end)
+		chime(CHIME_SMALL, 0.6)
+	end
+	lastStarterIndex = idx
+	refreshHud()
+end
 
 ---------------------------------------------------------------- yeni oyuncu rehberi + unvan çevirisi
 local tutBanner = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -132), Size = UDim2.fromOffset(640, 58), BackgroundColor3 = TH.panel, Visible = false }, gui)
@@ -4702,26 +5224,13 @@ task.spawn(function()
 		end
 	end
 end)
+local STEP_BUTTON = { start = "missions", complete = "missions", level2 = "missions", rescue = nil, buy = "garage" }
 local function updateTutorial(s)
-	local step = nil
-	if not s.run then
-		if (s.missionsCompleted or 0) == 0 then
-			step = "tut_1"
-		elseif (s.robotLevel or 1) <= 1 then
-			step = "tut_2"
-		end
-	end
-	local main = pg:FindFirstChild("RescueRobotUI")
-	local mainPanel = main and main:FindFirstChild("MainPanel")
-	local summary = main and main:FindFirstChild("Summary")
-	local busy = panel.Visible or (mainPanel ~= nil and mainPanel.Visible) or card.Visible or (summary ~= nil and summary.Visible)
-	tutBanner.Visible = step ~= nil and not busy
-	if step then
-		tutText.Text = L(step)
-		setHighlight(step == "tut_1" and L("missions") or nil)
-	else
-		setHighlight(nil)
-	end
+	-- yönlendirme artık sol alttaki hedef kartında; burada yalnız ilgili düğme yanıp söner
+	tutBanner.Visible = false
+	local st = s.retention and s.retention.starter
+	local key = st and not s.run and STEP_BUTTON[st.id] or nil
+	setHighlight(key and L(key) or nil)
 end
 
 local function translateTitle(d)
@@ -4749,6 +5258,7 @@ local function applyState(s)
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
 	shopBtn.Visible = s.catalog ~= nil and (#s.catalog.passes + #s.catalog.products) > 0
 	updateTutorial(s)
+	onRetention(s)
 	if not inRun then
 		task.delay(1.5, showNext) -- görevde bekleyen ödül kartları
 	end
@@ -4787,7 +5297,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -5415,6 +5925,20 @@ Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
 	local lines = { L("end_earned", s.earned or 0) }
 	if (s.bonus or 0) > 0 then
 		table.insert(lines, L("end_bonus", s.bonus))
+	end
+	if s.cashMult and s.cashMult > 1.001 then
+		local why = {}
+		local mi = s.multInfo or {}
+		if mi.event then
+			table.insert(why, L("why_event"))
+		end
+		if (mi.warm or 0) > 0 then
+			table.insert(why, L("why_warm"))
+		end
+		if (mi.combo or 0) > 0 then
+			table.insert(why, L("why_combo", mi.combo))
+		end
+		table.insert(lines, L("end_mult", s.cashMult, table.concat(why, ", ")))
 	end
 	if s.unlocked then
 		table.insert(lines, L("end_unlocked", s.unlocked))

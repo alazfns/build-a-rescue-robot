@@ -64,6 +64,12 @@ function TrainingService.GiftInfo(player)
 	return { index = idx, cash = g.Cash, remaining = math.max(0, g.Minutes * 60 - (os.clock() - start)) }
 end
 
+function TrainingService.GiftMinutes(player)
+	local idx = giftsClaimed[player] or 0
+	local g = Config.Gifts[idx]
+	return g and g.Minutes or 0
+end
+
 function TrainingService.ClaimGift(player)
 	local info = TrainingService.GiftInfo(player)
 	local data = DataService.Get(player)

@@ -627,6 +627,20 @@ Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
 	if (s.bonus or 0) > 0 then
 		table.insert(lines, L("end_bonus", s.bonus))
 	end
+	if s.cashMult and s.cashMult > 1.001 then
+		local why = {}
+		local mi = s.multInfo or {}
+		if mi.event then
+			table.insert(why, L("why_event"))
+		end
+		if (mi.warm or 0) > 0 then
+			table.insert(why, L("why_warm"))
+		end
+		if (mi.combo or 0) > 0 then
+			table.insert(why, L("why_combo", mi.combo))
+		end
+		table.insert(lines, L("end_mult", s.cashMult, table.concat(why, ", ")))
+	end
 	if s.unlocked then
 		table.insert(lines, L("end_unlocked", s.unlocked))
 	end

@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "1.0.0"
+Config.Version = "1.1.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -153,21 +153,52 @@ end
 ---------------------------------------------------------------- AFK ödülleri
 Config.WorkerCashPerRobot = 1      -- oyundayken dakikada robot başı para
 Config.WorkerCap = 60              -- en fazla 60 işçi sayılır
-Config.Gifts = { -- oyunda kalma hediyeleri (dakika, para)
+Config.Gifts = { -- oyunda kalma hediyeleri (dakika, para). İlk dakikalarda sık, sonra seyrek.
+	{ Minutes = 2, Cash = 50 },
 	{ Minutes = 5, Cash = 100 },
-	{ Minutes = 10, Cash = 200 },
-	{ Minutes = 20, Cash = 400 },
-	{ Minutes = 30, Cash = 650 },
-	{ Minutes = 45, Cash = 1000 },
-	{ Minutes = 60, Cash = 1600 },
+	{ Minutes = 10, Cash = 250 },
+	{ Minutes = 15, Cash = 250 },
+	{ Minutes = 20, Cash = 300 },
+	{ Minutes = 30, Cash = 500 },
+	{ Minutes = 45, Cash = 800 },
+	{ Minutes = 60, Cash = 1500 },
 }
+
+---------------------------------------------------------------- v1.1: oyunda tutma (ilk 10 dakika)
+-- Çaylak görev zinciri: sırayla açılır, her adım küçük ödül, sonuncusu büyük.
+-- Tahmini süre: 1-3 ilk görev (~3 dk), 4 eğitim (~1 dk), 5 parça, 6 SV2 görevi (~3 dk), 7-9 (~2 dk), 10: 10. dakika hediyesi.
+Config.Starter = {
+	{ Id = "start", Goal = 1, Cash = 50, Text = { en = "Start a mission (MISSIONS)", tr = "Bir görev başlat (GÖREVLER)" } },
+	{ Id = "rescue", Goal = 3, Cash = 75, Text = { en = "Rescue 3 robots", tr = "3 robot kurtar" } },
+	{ Id = "complete", Goal = 1, Cash = 100, Text = { en = "Complete a mission", tr = "Bir görevi bitir" } },
+	{ Id = "train", Goal = 1, Cash = 100, Text = { en = "Level up at a TRAINING YARD station", tr = "EĞİTİM ALANI'nda bir istasyonda seviye atla" } },
+	{ Id = "buy", Goal = 1, Cash = 50, Text = { en = "Buy a new part in GARAGE", tr = "GARAJ'dan yeni bir parça al" } },
+	{ Id = "level2", Goal = 1, Cash = 200, Text = { en = "Complete a mission at LV 2", tr = "Bir görevi SV 2'de bitir" } },
+	{ Id = "stars", Goal = 5, Cash = 150, Text = { en = "Collect 5 stars", tr = "5 yıldız topla" } },
+	{ Id = "debris", Goal = 1, Cash = 150, Text = { en = "Clear a debris pile", tr = "Bir enkazı kaldır" } },
+	{ Id = "robot3", Goal = 3, Cash = 150, Text = { en = "Reach Robot LV 3", tr = "Robotu SV 3'e çıkar" } },
+	{ Id = "gift10", Goal = 1, Cash = 300, Pet = "scout", Text = { en = "Claim the 10-minute gift", tr = "10. dakika hediyesini al" } },
+}
+-- Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar, çıkınca sıfırlanır.
+Config.WarmupStepMinutes = 3
+Config.WarmupPerStep = 0.1
+Config.WarmupMax = 0.5
+-- Seri: görev bitince 45 sn içinde yenisini başlatırsan +%5 (en çok 5 seri = +%25)
+Config.ComboWindow = 45
+Config.ComboPer = 0.05
+Config.ComboMax = 5
+-- Acil çağrı: oturumda 2,5. dakikada, sonra her 4 dakikada bir; 90 sn içinde görev başlatana 2x para
+Config.EventFirst = 150
+Config.EventEvery = 240
+Config.EventWindow = 90
+Config.EventMult = 2
 Config.DailyRewards = { 150, 250, 400, 600, 800, 1000, 2000 }
 
 ---------------------------------------------------------------- v0.3: ödüller
 -- Robot seviyesi kilometre taşları. Listede olmayan seviyede SV x $100 verilir.
 Config.Milestones = {
 	[3] = { Cash = 500, Cosmetic = "paint_red" },
-	[5] = { Pet = "scout" },
+	[5] = { Pet = "spark", Cash = 300 },
 	[8] = { Cash = 1500, Title = "rescuer" },
 	[10] = { Cash = 3000, Cosmetic = "claw_chrome", Cosmetic2 = "paint_blue" },
 	[12] = { Cosmetic = "petskin_neon" },
@@ -342,7 +373,7 @@ Config.EndDelayAfterComplete = 4
 -- Kayıt
 Config.ProfileStore = "RescueRobot_Profile_v1"
 Config.LeaderboardStore = "RescueRobot_Rescued_v1"
-Config.DataVersion = 3
+Config.DataVersion = 4
 Config.AutosaveInterval = 120
 Config.SessionLockTimeout = 120
 Config.LeaderboardRefresh = 60

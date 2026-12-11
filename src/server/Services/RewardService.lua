@@ -55,6 +55,13 @@ local function grant(data, reward, gained)
 	end
 end
 
+function RewardService.GrantPet(player, id)
+	local data = DataService.Get(player)
+	if data then
+		givePet(data, id, {})
+	end
+end
+
 function RewardService.PetSlots(data)
 	return data.Pets.Slots
 end

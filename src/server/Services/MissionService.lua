@@ -17,6 +17,10 @@ MissionService.OnChanged = function() end
 MissionService.OnNotify = function() end
 MissionService.OnEnded = function() end
 MissionService.ModifyStats = function() end -- (player, stats) pet bonusları
+MissionService.CashMult = function()
+	return 1, {}
+end -- (player) -> çarpan, ayrıntı (ısınma/seri/acil çağrı)
+MissionService.OnStarted = function() end -- (player, run)
 MissionService.OnRescueDelivered = function() end -- (player, count)
 MissionService.OnDebrisCleared = function() end -- (player)
 MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
@@ -92,6 +96,7 @@ function MissionService.Summary(player)
 		power = run.stats.Power,
 		earned = run.earned,
 		completed = run.completed,
+		cashMult = run.cashMult,
 	}
 end
 
@@ -259,7 +264,9 @@ function MissionService.Start(player, missionId, level)
 	RobotService.ApplyClimb(hum, stats.Climb)
 	RobotService.ApplyHandling(hum, stats.Turn, stats.Accel)
 	MissionService.Teleport(player, arena.spawnCFrame)
+	run.cashMult, run.multInfo = MissionService.CashMult(player)
 	MissionService.OnNotify(player, "mission_started", { mission.Name .. " LV " .. spec.level })
+	MissionService.OnStarted(player, run)
 	MissionService.OnChanged(player)
 	return true
 end
@@ -355,7 +362,8 @@ local function complete(player, run)
 	local mission = run.mission
 	local spec = run.spec
 	run.completed = true
-	data.Cash = data.Cash + spec.bonus
+	run.bonusPaid = math.floor(spec.bonus * (run.cashMult or 1))
+	data.Cash = data.Cash + run.bonusPaid
 	data.Xp = data.Xp + spec.xpBonus
 	data.MissionsCompleted = data.MissionsCompleted + 1
 	data.Completed[mission.Id] = true
@@ -424,12 +432,13 @@ function MissionService.Deliver(player)
 			r.model:PivotTo(CFrame.new(run.arena.padCenter + Vector3.new(-12.5 + col * 5, 1.3, 3 - row * 4)))
 			setLabel(r, "SAVED!", Color3.fromRGB(70, 225, 125))
 
-			data.Cash = data.Cash + spec.reward
+			local pay = math.floor(spec.reward * (run.cashMult or 1))
+			data.Cash = data.Cash + pay
 			data.Xp = data.Xp + spec.xpPerRobot
 			data.TotalRescued = data.TotalRescued + 1
-			run.earned = run.earned + spec.reward
+			run.earned = run.earned + pay
 			batch = batch + 1
-			MissionService.OnNotify(player, "delivered", { spec.reward })
+			MissionService.OnNotify(player, "delivered", { pay })
 		end
 	end
 	run.carrying = {}
@@ -470,7 +479,9 @@ function MissionService.End(player, reason)
 		reason = reason,
 		missionName = run.mission.Name .. " LV " .. run.spec.level,
 		earned = run.earned,
-		bonus = run.completed and run.spec.bonus or 0,
+		bonus = run.completed and (run.bonusPaid or run.spec.bonus) or 0,
+		cashMult = run.cashMult,
+		multInfo = run.multInfo,
 		unlocked = run.unlocked,
 		stars = run.stars,
 		elapsed = run.elapsed,
