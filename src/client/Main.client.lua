@@ -321,7 +321,7 @@ end
 local function partStatText(id)
 	local p = Config.Parts[id]
 	if p.Slot == "Drive" then
-		return string.format("Ground x%.2f\nRubble x%.2f\nWater x%.2f", p.GroundMult, p.RubbleMult, p.WaterMult)
+		return string.format("%s x%.2f\n%s x%.2f\n%s x%.2f", L("ground"), p.GroundMult, L("rubble"), p.RubbleMult, L("water"), p.WaterMult)
 	elseif p.Slot == "Motor" then
 		return L("speed") .. ": " .. p.Speed .. " studs/s"
 	elseif p.Slot == "Tool" then
@@ -329,7 +329,7 @@ local function partStatText(id)
 	elseif p.Slot == "Battery" then
 		return L("duration") .. ": " .. p.Duration .. "s"
 	elseif p.RubbleReduction then
-		return "-" .. math.floor(p.RubbleReduction * 100) .. "% rubble slowdown"
+		return "-" .. math.floor(p.RubbleReduction * 100) .. "% " .. L("rubble_slow")
 	elseif p.RangeBonus then
 		return "+" .. p.RangeBonus .. " " .. L("range")
 	end
@@ -373,7 +373,7 @@ local function renderGarage()
 		text(card, { Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 30), Font = FONT_TITLE, TextSize = 24, TextColor3 = TH.yellow, Text = p.Name })
 		text(card, { Position = UDim2.fromOffset(12, 48), Size = UDim2.new(1, -24, 0, 50), Font = FONT_REG, TextSize = 17, TextColor3 = TH.muted, Text = p.Desc[lang] or p.Desc.en })
 		text(card, { Position = UDim2.fromOffset(12, 104), Size = UDim2.new(1, -24, 0, 80), TextSize = 18, TextColor3 = TH.cyan, Text = partStatText(id) })
-		text(card, { Position = UDim2.fromOffset(12, 192), Size = UDim2.new(1, -24, 0, 30), TextSize = 22, TextColor3 = TH.green, Text = (p.Price == 0) and "FREE" or ("$" .. p.Price) })
+		text(card, { Position = UDim2.fromOffset(12, 192), Size = UDim2.new(1, -24, 0, 30), TextSize = 22, TextColor3 = TH.green, Text = (p.Price == 0) and L("free") or ("$" .. p.Price) })
 		local label, color, action
 		if equipped then
 			label, color = L("equipped"), TH.gray
@@ -413,7 +413,7 @@ local function renderMissions()
 		local best = state.bestTimes and state.bestTimes[id]
 		local info = string.format("%s: %d\n%s: $%d\n%s: $%d", L("robots"), m.RobotCount, L("reward"), m.RewardPerRobot, L("bonus"), m.CompletionBonus)
 		if best then
-			info = info .. string.format("\nBest: %.1fs", best)
+			info = info .. string.format("\n%s: %.1fs", L("best"), best)
 		end
 		text(card, { Position = UDim2.fromOffset(16, 128), Size = UDim2.new(1, -32, 0, 120), TextSize = 21, TextColor3 = TH.text, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = info })
 		local b
@@ -496,7 +496,8 @@ local summary = make("Frame", {
 }, gui)
 corner(summary, 18)
 local summaryStroke = make("UIStroke", { Color = TH.green, Thickness = 3 }, summary)
-local summaryTitle = text(summary, { Position = UDim2.fromOffset(20, 20), Size = UDim2.new(1, -40, 0, 50), Font = FONT_TITLE, TextSize = 40, ZIndex = 5, Text = "" })
+-- Gotham: FredokaOne'da Türkçe büyük "İ" düzgün çizilmiyor
+local summaryTitle = text(summary, { Position = UDim2.fromOffset(20, 20), Size = UDim2.new(1, -40, 0, 50), Font = Enum.Font.GothamBlack, TextSize = 36, ZIndex = 5, Text = "" })
 local summaryBody = text(summary, { Position = UDim2.fromOffset(24, 84), Size = UDim2.new(1, -48, 0, 150), TextSize = 22, ZIndex = 5, Text = "" })
 local okBtn = button(summary, L("ok"), TH.green, UDim2.fromOffset(200, 56), function()
 	summary.Visible = false

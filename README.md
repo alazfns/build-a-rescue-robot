@@ -47,9 +47,9 @@ Rojo kullanmak istersen `default.project.json` hazır (`rojo serve`).
 
 ## Test durumu (12 Aralık 2026, Studio'da elle denendi)
 Çalıştığı görüldü: açılış, garaj, parça satın alma ve takma, görev başlatma, sürüş, enkaz yavaşlaması,
-kurtarma, teslim ve para, garaja dönüş ve görev sonu penceresi.
+kurtarma, teslim ve para, kapasite sınırı, Rubble Run tamamlama ve bonus, Flood Zone kilidinin açılması, suda yavaşlama ve yüzdürücü, batarya bitişi, garaja dönüş.
 
-**Denenmedi:** FLOOD ZONE'u baştan sona oynama, batarya bitişi, gerçek DataStore kaydı (Studio'da kapalı),
+**Denenmedi:** FLOOD ZONE'u 4 robotla bitirme, gerçek DataStore kaydı (Studio'da kapalı),
 global sıralama, mobil cihaz, 2+ oyuncu. Ayrıntı: `TEST.md`.
 
 ## Bilinçli sınırlar (v0.1)
