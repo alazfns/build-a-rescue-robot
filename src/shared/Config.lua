@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.3.0"
+Config.Version = "1.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -287,7 +287,9 @@ function Config.MissionSpec(missionId, level)
 	local m = Config.Missions[missionId]
 	level = math.clamp(math.floor(tonumber(level) or 1), 1, Config.MaxMissionLevel)
 	local robots = math.min(m.MaxRobots, m.BaseRobots + math.floor((level - 1) / 2))
-	local hardCount = math.min(robots - 1, 1 + math.floor(level / 2))
+	-- SV4+ açık alanda en az 2 robot kalır (ikili durur, maşa kapasitesi işe yarar)
+	local minOpen = (level >= 4) and 2 or 1
+	local hardCount = math.min(robots - minOpen, 1 + math.floor(level / 2))
 	local types = {}
 	for i = 1, robots do
 		local hardIndex = i - (robots - hardCount)

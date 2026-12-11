@@ -43,7 +43,8 @@ local TH = {
 }
 local FONT = Enum.Font.GothamBold
 local FONT_REG = Enum.Font.Gotham
-local FONT_TITLE = Enum.Font.FredokaOne
+-- FredokaOne Türkçe "ş", "ğ", "İ" çizemiyor; Türkçede Gotham Black kullanılır
+local FONT_TITLE = (lang == "tr") and Enum.Font.GothamBlack or Enum.Font.FredokaOne
 
 local state = nil
 local openPanelName = nil
@@ -193,6 +194,7 @@ end)
 
 -- Panel
 local panel = make("Frame", {
+	Name = "MainPanel",
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.53),
 	Size = UDim2.fromOffset(800, 500),
@@ -599,6 +601,7 @@ end
 
 ---------------------------------------------------------------- görev sonu penceresi
 local summary = make("Frame", {
+	Name = "Summary",
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(520, 330),
 	BackgroundColor3 = TH.panel, Visible = false, ZIndex = 5,
 }, gui)

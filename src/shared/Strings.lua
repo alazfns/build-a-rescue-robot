@@ -5,10 +5,13 @@ local Strings = {}
 
 local T = {
 	en = {
+		tut_1 = "👉 Start here: press MISSIONS on the left and launch RUBBLE RUN!",
+		tut_2 = "💪 Make your robot stronger: drive into a TRAINING YARD station and wait (works AFK)",
+		battery_refill = "⚡ REFILL BATTERY",
 		m_daily = "DAILY", m_collection = "COLLECTION", m_shop = "SHOP",
 		daily_tip = "3 new quests every day. Finish all 3 to open the free chest.",
 		chest_title = "Daily Chest", chest_tip = "%d/3 quests done. Cash inside, sometimes a rare skin!",
-		chest_open = "OPEN!", chest_claimed = "Opened", chest_locked = "Finish all 3 daily quests first",
+		chest_open = "OPEN!", chest_claimed = "Opened", chest_locked = "Finish all 3 daily quests first", chest_already = "You already opened today's chest. Come back tomorrow!",
 		quest_done = "Quest complete! +$%d",
 		tab_Paint = "Paint", tab_Claw = "Claw", tab_Pets = "Drones", tab_PetSkin = "Drone Skin",
 		unequip = "Remove", pet_milestone_lock = "Robot LV5", pet_slots = "Slots %d/%d",
@@ -96,10 +99,13 @@ local T = {
 		afk_here = "AFK HERE TO LEVEL UP", deep_water = "DEEP WATER - FLOATS ONLY",
 	},
 	tr = {
+		tut_1 = "👉 Buradan başla: soldaki GÖREVLER'e bas, RUBBLE RUN'ı başlat!",
+		tut_2 = "💪 Robotunu güçlendir: EĞİTİM ALANI'ndaki bir istasyona gir ve bekle (AFK olur)",
+		battery_refill = "⚡ BATARYA DOLDUR",
 		m_daily = "GÜNLÜK", m_collection = "KOLEKSİYON", m_shop = "MAĞAZA",
 		daily_tip = "Her gün 3 yeni görev. Üçünü de bitir, bedava sandık açılsın.",
 		chest_title = "Günlük Sandık", chest_tip = "%d/3 görev bitti. İçinde para, bazen nadir bir boya!",
-		chest_open = "AÇ!", chest_claimed = "Açıldı", chest_locked = "Önce 3 günlük görevi bitir",
+		chest_open = "AÇ!", chest_claimed = "Açıldı", chest_locked = "Önce 3 günlük görevi bitir", chest_already = "Bugünün sandığını açtın. Yarın yine gel!",
 		quest_done = "Görev tamam! +$%d",
 		tab_Paint = "Boya", tab_Claw = "Maşa", tab_Pets = "Dronlar", tab_PetSkin = "Dron Kaplaması",
 		unequip = "Çıkar", pet_milestone_lock = "Robot SV5", pet_slots = "Yuva %d/%d",

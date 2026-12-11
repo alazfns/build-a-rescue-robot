@@ -144,7 +144,7 @@ function RewardService.ClaimChest(player)
 		return { ok = false }
 	end
 	if data.Quests.Chest then
-		return { ok = false, msg = "chest_claimed" }
+		return { ok = false, msg = "chest_already" }
 	end
 	if q.done < 3 then
 		return { ok = false, msg = "chest_locked" }
@@ -343,7 +343,17 @@ function RewardService.Look(player)
 	local claw = Config.Cosmetics[data.Cosmetics.Claw] or Config.Cosmetics.claw_default
 	player:SetAttribute("Pets", table.concat(data.Pets.Equipped, ","))
 	player:SetAttribute("PetSkin", data.Cosmetics.PetSkin)
+	local title = nil
+	for _, id in ipairs({ "legend", "rescuer", "vip" }) do
+		if data.Titles[id] then
+			title = Config.Titles[id]
+			break
+		end
+	end
 	return {
+		name = player.DisplayName,
+		title = title,
+		player = player,
 		paint = paint.Color,
 		paintMaterial = paint.Material,
 		claw = claw.Color,

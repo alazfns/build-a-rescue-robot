@@ -109,7 +109,7 @@ local function sign(parent, text, size, cf, face, bg, fg)
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.TextColor3 = fg or C.yellow
 	label.Text = text
@@ -389,7 +389,7 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	label.Name = "Label"
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
+	label.Font = Enum.Font.GothamBlack
 	label.TextScaled = true
 	label.Text = "SOS!"
 	label.TextColor3 = Color3.fromRGB(255, 70, 70)

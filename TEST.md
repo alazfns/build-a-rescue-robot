@@ -57,10 +57,15 @@ robotlar arası geçiş için komut satırından ışınlama kullanıldı; kurta
 - [x] Görev sonu: 3 yıldız şeridi, yıldız parası
 - [x] Günlük görev sayaçları (görev bitir, robot kurtar) ilerliyor
 - [x] Ürün ID'leri boşken MAĞAZA düğmesi gizli
-- [ ] Günlük sandık açma (3 görev bitince)
-- [ ] Kıvılcım / Mıknatıs dronu satın alma ve 2. yuvaya takma
-- [ ] SV4+ görevde ikili robotlar ve tek seferde 2 teslim yıldızı
-- [ ] Taşıma doluyken yolun güvenli bölgeye dönmesi
+- [x] Günlük sandık açma (3 görev bitince), ikinci basışta "zaten açtın"
+- [x] Kıvılcım dronu satın alma, yuva doluyken değiştirme (2. yuva SV15 denenmedi)
+- [x] SV4 görevde ikili robotlar, ikisini birden taşıma
+- [ ] Tek seferde 2 teslim yıldızı (teslim edilmedi)
+- [x] Taşıma doluyken yolun güvenli bölgeye dönmesi
+- [x] Yeni oyuncu rehberi ve GÖREVLER düğmesinin yanıp sönmesi
+- [x] Slalom istasyonunda gerçek seviye atlama ve robot seviye ödülü
+- [ ] Sesler (kulakla dinlenmedi)
+- [ ] İsim/unvan etiketi (2. oyuncuyla bakılmalı)
 - [ ] Robux: test ID'siyle Studio test satın alması, `ProcessReceipt`, aynı fişin iki kez işlenmemesi
 - [ ] v2 kaydın v3'e taşınması (yayınlanmış oyunda)
 

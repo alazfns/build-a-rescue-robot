@@ -84,6 +84,26 @@ Rojo kullanmak istersen `default.project.json` hazır (`rojo serve`).
   Robux ile rastgele ödül satılmaz.
 - Kayıt sürümü 3 (`DataVersion`); eski kayıtlar `DataService.reconcile` ile taşınır, yeni parametreler SV1'den başlar.
 
+## v1.0 rötuşları
+- **Yeni oyuncu rehberi:** İlk görevi bitirene kadar altta "Buradan başla" yazısı çıkar, GÖREVLER düğmesi yanıp söner.
+  İlk görevden sonra robot SV1'deyken eğitim alanına yönlendirir.
+- **Sesler:** Yalnız Roblox istemcisinin kendi içinde gelen sesler (`rbxasset://sounds/...`) kullanılıyor, dışarıdan asset ID yok:
+  düğme tıkı, robot alma, teslim/seviye/görev "ding"leri (tık sesinin artan perdeyle çalınması), enkaz kırılması, suya giriş.
+- **İsim + unvan etiketi:** Robotun üstünde oyuncu adı ve en iyi unvanı (Efsane Kurtarıcı > Kurtarıcı > VIP) görünür; oyuncunun kendisi görmez.
+- **SV4+ ikili robotlar:** Zorlu engel sayısı açık alanda en az 2 robot bırakacak şekilde ayarlandı.
+- Ödül kartları görevin ortasında açılmaz, görev bitince sırayla gelir.
+- Türkçede başlıklar Gotham Black: FredokaOne "ş, ğ, İ" çizemiyordu ("Ma;a" gibi görünüyordu).
+- Görevde batarya azalınca (25 sn) "Batarya Doldur" Robux düğmesi çıkar (yalnız ürün ID'si girildiyse).
+- Yeni paneller (Günlük, Koleksiyon, Mağaza) istek sonucunu kısa bildirimle gösterir ("yuva dolu", "sandığı açtın" vb.).
+
+## Yayına çıkarmadan önce (Alaz'ın elle yapacakları)
+1. Studio'da `Build_a_Rescue_Robot.rbxlx`'i aç, **Dosya > Roblox'a yayınla**.
+2. Oyun Ayarları > Güvenlik: **Studio'nun API hizmetlerine erişimi** açık olsun (kayıt için DataStore).
+3. Oyun simgesi ve kapak görseli yükle (Creator Dashboard).
+4. İstersen Robux: Creator Dashboard > Monetization'da gamepass ve ürünleri aç, ID'leri `src/shared/Config.lua` içindeki
+   `Config.GamePasses` / `Config.Products`'a yaz, `python tools/build_rbxlx.py` ile yeniden üret, yeniden yayınla.
+5. Yayınlanmış oyunda bir tur: para kazan, çık, gir, para duruyor mu (TEST.md "Kayıt" bölümü).
+
 ## Test durumu (12 Aralık 2026, Studio'da elle denendi)
 v0.1'de görülenler: açılış, garaj, satın alma/takma, sürüş, kurtarma/teslim, Rubble Run tamamlama, Flood kilidi, batarya bitişi.
 
@@ -97,13 +117,18 @@ seviye ödül kartları (SV3/5/8/10/12/15, paralar toplamı doğru), Keşif Dron
 Kullanım: robotun yavaş dönüp ivmeyle hızlanması, görev kartında 5 parametre, görev sonunda 3 yıldız ve +$300, günlük görev sayaçları,
 ID'ler boşken MAĞAZA'nın gizli kalması.
 
-**Denenmedi:** Robux satın alma (ürün ID'si yok), sandık açma, Kıvılcım/Mıknatıs dronu satın alma, SV4 ikili robotların sahada görünüşü,
-v2 kaydın v3'e taşınması. Bir istasyonda tam seviye atlama (ilk seviye 30 sn), SV2+ görevi baştan sona bitirme ve sonraki seviyenin açılması,
+v1.0'da görülenler: yeni oyuncu rehberi, SV4'te ikili robotlar ve ikisini birden taşıma, taşıma dolunca yolun güvenli bölgeye dönmesi,
+günlük sandık (para + şanslı boya) ve "zaten açtın" uyarısı, Kıvılcım dronu satın alma ve dron değiştirme, Slalom istasyonunda gerçek
+seviye atlama (Kullanım SV2, robot SV2 ödülü +$200), Türkçe başlıklarda "ş", istemci ve sunucu hata kaydının temiz olması
+(tek uyarı Studio'da beklenen "kayıt kapalı").
+
+**Denenmedi:** Robux satın alma (ürün ID'si yok), sesler (test ortamında duyulamadı, yalnız hata vermediği görüldü),
+isim etiketi (tek oyunculu testte kendi etiketin gizli), v2 kaydın v3'e taşınması, mobil, 2+ oyuncu. Bir istasyonda tam seviye atlama (ilk seviye 30 sn), SV2+ görevi baştan sona bitirme ve sonraki seviyenin açılması,
 gerçek DataStore kaydı (v1 kayıtların v2'ye taşınması dahil), global sıralama, mobil, 2+ oyuncu. Ayrıntı: `TEST.md`.
 
 ## Studio test kancası
 Yalnız Studio'da `ServerStorage.RRDebug` oluşur (canlı oyunda yok). Sunucu komut satırından:
-`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`, `finish` (robotu her SOS robotuna ışınlayıp gerçek kurtarma/teslim kodunu çalıştırır).
+`game.ServerStorage.RRDebug:Invoke("level", "rubble_run", 5)`; diğer komutlar: `stat`, `cash`, `start`, `runstat`, `rescued`, `finish` (enkazı kaldırıp robotu her SOS robotuna ışınlar, gerçek kurtarma/teslim kodunu çalıştırır), `quests` (bugünkü günlük görevleri bitirir).
 
 ## Bilinçli sınırlar
 - Robot hareketi Humanoid tabanlı (kinematik). Tam araç fiziği (süspansiyon yayı, tekerlek sürtünmesi) yok.

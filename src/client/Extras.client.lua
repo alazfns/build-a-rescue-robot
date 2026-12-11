@@ -45,7 +45,8 @@ local TH = {
 }
 local FONT = Enum.Font.GothamBold
 local FONT_REG = Enum.Font.Gotham
-local FONT_TITLE = Enum.Font.FredokaOne
+-- FredokaOne Türkçe "ş", "ğ", "İ" çizemiyor; Türkçede Gotham Black kullanılır
+local FONT_TITLE = (lang == "tr") and Enum.Font.GothamBlack or Enum.Font.FredokaOne
 
 local state = nil
 local openName = nil
@@ -98,13 +99,127 @@ local function clear(frame)
 	end
 end
 
+local toastFn -- arayüz kurulunca atanır
 local function invoke(action, arg)
 	task.spawn(function()
-		pcall(function()
-			Request:InvokeServer(action, arg)
+		local ok, res = pcall(function()
+			return Request:InvokeServer(action, arg)
 		end)
+		if ok and type(res) == "table" and res.msg and toastFn then
+			local args = type(res.args) == "table" and res.args or {}
+			toastFn(L(res.msg, unpack(args)), res.ok)
+		end
 	end)
 end
+
+---------------------------------------------------------------- sesler
+-- Yalnız Roblox istemcisinin kendi içinde gelen sesler (rbxasset://sounds/...), dışarıdan asset ID yok.
+local SoundService = game:GetService("SoundService")
+local SND = {
+	click = "rbxasset://sounds/volume_slider.ogg",
+	thud = "rbxasset://sounds/action_jump_land.mp3",
+	boom = "rbxasset://sounds/impact_explosion_03.mp3",
+	splash = "rbxasset://sounds/impact_water.mp3",
+}
+local function play(id, volume, speed)
+	local snd = Instance.new("Sound")
+	snd.SoundId = SND[id]
+	snd.Volume = volume or 0.5
+	snd.PlaybackSpeed = speed or 1
+	snd.Parent = SoundService
+	snd:Play()
+	snd.Ended:Connect(function()
+		snd:Destroy()
+	end)
+	task.delay(5, function()
+		if snd.Parent then
+			snd:Destroy()
+		end
+	end)
+end
+-- küçük "ding ding ding": aynı tık sesi artan perdeyle
+local function chime(notes, volume)
+	task.spawn(function()
+		for _, sp in ipairs(notes) do
+			play("click", volume or 0.6, sp)
+			task.wait(0.09)
+		end
+	end)
+end
+local CHIME_SMALL = { 1.5, 2 }
+local CHIME_BIG = { 1, 1.26, 1.5, 2 }
+
+-- bütün arayüz düğmelerine tık sesi
+local function hookButton(b)
+	if b:IsA("GuiButton") and not b:GetAttribute("Sfx") then
+		b:SetAttribute("Sfx", true)
+		b.Activated:Connect(function()
+			play("click", 0.35, 1.2)
+		end)
+	end
+end
+local pg = player:WaitForChild("PlayerGui")
+for _, d in ipairs(pg:GetDescendants()) do
+	hookButton(d)
+end
+pg.DescendantAdded:Connect(hookButton)
+
+local SOUND_FOR = {
+	pickup = function()
+		play("thud", 0.7, 1.3)
+	end,
+	delivered = function()
+		chime(CHIME_SMALL)
+	end,
+	debris_cleared = function()
+		play("boom", 0.25, 1.1)
+	end,
+	level_up = function()
+		chime(CHIME_BIG)
+	end,
+	quest_done = function()
+		chime(CHIME_BIG, 0.5)
+	end,
+	purchase_ok = function()
+		chime(CHIME_BIG)
+	end,
+	worker_pay = function()
+		play("click", 0.3, 1.8)
+	end,
+	blocked = function()
+		play("thud", 0.5, 0.6)
+	end,
+	need_power = function()
+		play("thud", 0.5, 0.6)
+	end,
+	full = function()
+		play("thud", 0.5, 0.6)
+	end,
+	too_far = function()
+		play("thud", 0.4, 0.7)
+	end,
+}
+Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key)
+	local fn = SOUND_FOR[key]
+	if fn then
+		fn()
+	end
+end)
+
+-- suya girince şapırtı
+task.spawn(function()
+	local wasWater = false
+	while true do
+		task.wait(0.25)
+		local char = player.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local inWater = hum ~= nil and hum.FloorMaterial == Enum.Material.Water
+		if inWater and not wasWater then
+			play("splash", 0.5, 1)
+		end
+		wasWater = inWater
+	end
+end)
 
 ---------------------------------------------------------------- arayüz iskeleti
 local gui = make("ScreenGui", { Name = "RescueExtras", ResetOnSpawn = false, IgnoreGuiInset = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 2 }, player:WaitForChild("PlayerGui"))
@@ -131,9 +246,34 @@ local panelStroke = stroke(panel, TH.purple, 3)
 local panelTitle = text(panel, { Position = UDim2.fromOffset(24, 12), Size = UDim2.new(1, -110, 0, 44), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 32, TextColor3 = TH.yellow, Text = "" })
 local content = make("Frame", { Position = UDim2.fromOffset(20, 68), Size = UDim2.new(1, -40, 1, -84), BackgroundTransparency = 1 }, panel)
 
+-- kısa bildirim (bu panellerin istek sonuçları)
+local toastLabel = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 180), Size = UDim2.fromOffset(480, 46), BackgroundColor3 = TH.panel, Font = FONT, TextSize = 20, TextColor3 = TH.text, Visible = false, ZIndex = 30 }, gui)
+corner(toastLabel, 12)
+local toastStroke = stroke(toastLabel, TH.yellow, 2)
+local toastId = 0
+toastFn = function(msg, good)
+	toastId = toastId + 1
+	local my = toastId
+	toastLabel.Text = msg
+	toastLabel.TextColor3 = good and TH.green or TH.red
+	toastStroke.Color = good and TH.green or TH.red
+	toastLabel.Visible = true
+	task.delay(2.4, function()
+		if toastId == my then
+			toastLabel.Visible = false
+		end
+	end)
+end
+
 local renderers = {}
+local updateTutorialRef -- aşağıda atanır
 local function openPanel(name)
 	openName = name
+	task.defer(function()
+		if updateTutorialRef and state then
+			updateTutorialRef(state)
+		end
+	end)
 	if not name or not state then
 		panel.Visible = false
 		return
@@ -348,6 +488,28 @@ renderers.shop = function()
 	end
 end
 
+---------------------------------------------------------------- görevde batarya doldurma (yalnız ürün ID'si girildiyse)
+local batteryBtn = button(gui, L("battery_refill"), TH.yellow, UDim2.fromOffset(240, 52), function()
+	local p = Config.Products.battery
+	if p and p.Id ~= 0 then
+		MarketplaceService:PromptProductPurchase(player, p.Id)
+	end
+end)
+batteryBtn.AnchorPoint = Vector2.new(1, 0)
+batteryBtn.Position = UDim2.new(1, -16, 0.34, 60)
+batteryBtn.Visible = false
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		local show = false
+		if state and state.run and not state.run.completed and state.catalog and table.find(state.catalog.products, "battery") then
+			local left = state.run.endTime - workspace:GetServerTimeNow()
+			show = left > 0 and left < 25
+		end
+		batteryBtn.Visible = show
+	end
+end)
+
 ---------------------------------------------------------------- seviye / sandık kutlama kartı
 local queue = {}
 local showing = false
@@ -378,7 +540,7 @@ local function gainedLine(g)
 end
 
 local function showNext()
-	if showing or #queue == 0 then
+	if showing or #queue == 0 or (state and state.run) then
 		return
 	end
 	showing = true
@@ -409,6 +571,7 @@ cardOk.Activated:Connect(function()
 end)
 
 Remotes:WaitForChild("Milestone").OnClientEvent:Connect(function(list)
+	chime(CHIME_BIG, 0.7)
 	for _, item in ipairs(list) do
 		-- ara seviyelerde yalnız para varsa kart yerine sessiz geç (seri seviye atlamada kart yağmasın)
 		local big = item.chest or item.stars or Config.Milestones[item.level] ~= nil
@@ -421,6 +584,9 @@ end)
 
 ---------------------------------------------------------------- yıldızlar: görev sonu penceresine ek
 Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
+	if s.reason == "complete" then
+		chime(CHIME_BIG, 0.7)
+	end
 	if type(s.stars) ~= "table" then
 		return
 	end
@@ -622,6 +788,76 @@ task.spawn(function()
 	end
 end)
 
+---------------------------------------------------------------- yeni oyuncu rehberi + unvan çevirisi
+local tutBanner = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -132), Size = UDim2.fromOffset(640, 58), BackgroundColor3 = TH.panel, Visible = false }, gui)
+corner(tutBanner, 14)
+local tutStroke = stroke(tutBanner, TH.cyan, 3)
+local tutText = text(tutBanner, { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), TextSize = 20, TextColor3 = TH.text, Text = "" })
+local highlight = nil
+local function setHighlight(label)
+	if highlight then
+		highlight:Destroy()
+		highlight = nil
+	end
+	local main = pg:FindFirstChild("RescueRobotUI")
+	if not label or not main then
+		return
+	end
+	for _, d in ipairs(main:GetDescendants()) do
+		if d:IsA("TextButton") and d.Text == label then
+			highlight = make("UIStroke", { Color = TH.text, Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
+			break
+		end
+	end
+end
+local tutTick = 0
+task.spawn(function()
+	while true do
+		task.wait(0.05)
+		tutTick = tutTick + 1
+		if tutTick % 8 == 0 and state and updateTutorialRef then
+			updateTutorialRef(state)
+		end
+		if highlight and highlight.Parent then
+			highlight.Transparency = 0.5 + 0.5 * math.sin(os.clock() * 6)
+		end
+		if tutBanner.Visible then
+			tutStroke.Transparency = 0.4 + 0.4 * math.sin(os.clock() * 4)
+		end
+	end
+end)
+local function updateTutorial(s)
+	local step = nil
+	if not s.run then
+		if (s.missionsCompleted or 0) == 0 then
+			step = "tut_1"
+		elseif (s.robotLevel or 1) <= 1 then
+			step = "tut_2"
+		end
+	end
+	local main = pg:FindFirstChild("RescueRobotUI")
+	local mainPanel = main and main:FindFirstChild("MainPanel")
+	local summary = main and main:FindFirstChild("Summary")
+	local busy = panel.Visible or (mainPanel ~= nil and mainPanel.Visible) or card.Visible or (summary ~= nil and summary.Visible)
+	tutBanner.Visible = step ~= nil and not busy
+	if step then
+		tutText.Text = L(step)
+		setHighlight(step == "tut_1" and L("missions") or nil)
+	else
+		setHighlight(nil)
+	end
+end
+
+local function translateTitle(d)
+	if lang == "tr" and d:IsA("TextLabel") and d.Name == "Title" and d:GetAttribute("TitleTr") then
+		d.Text = d:GetAttribute("TitleTr")
+	end
+end
+for _, d in ipairs(workspace:GetDescendants()) do
+	translateTitle(d)
+end
+workspace.DescendantAdded:Connect(translateTitle)
+
 ---------------------------------------------------------------- durum
 local function applyState(s)
 	state = s
@@ -636,7 +872,12 @@ local function applyState(s)
 	local q = s.rewards and s.rewards.quests
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
 	shopBtn.Visible = s.catalog ~= nil and (#s.catalog.passes + #s.catalog.products) > 0
+	updateTutorial(s)
+	if not inRun then
+		task.delay(1.5, showNext) -- görevde bekleyen ödül kartları
+	end
 end
+updateTutorialRef = updateTutorial
 Remotes:WaitForChild("State").OnClientEvent:Connect(applyState)
 task.spawn(function()
 	for _ = 1, 30 do

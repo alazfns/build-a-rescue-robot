@@ -213,6 +213,42 @@ function RobotService.Build(character, equipped, statLevels, look)
 	light.Color = Color3.fromRGB(255, 240, 210)
 	light.Parent = model:FindFirstChild("Visor")
 
+	-- İsim + unvan etiketi (başkaları görür, oyuncunun kendisi görmez)
+	if look and look.name then
+		local tag = Instance.new("BillboardGui")
+		tag.Name = "NameTag"
+		tag.Size = UDim2.fromOffset(220, 54)
+		tag.StudsOffset = Vector3.new(0, 7.5, 0)
+		tag.MaxDistance = 90
+		tag.AlwaysOnTop = false
+		tag.PlayerToHideFrom = look.player
+		local nameLabel = Instance.new("TextLabel")
+		nameLabel.BackgroundTransparency = 1
+		nameLabel.Size = UDim2.new(1, 0, 0.55, 0)
+		nameLabel.Font = Enum.Font.GothamBold
+		nameLabel.TextScaled = true
+		nameLabel.TextColor3 = Color3.new(1, 1, 1)
+		nameLabel.TextStrokeTransparency = 0.4
+		nameLabel.Text = look.name
+		nameLabel.Parent = tag
+		if look.title then
+			local t = Instance.new("TextLabel")
+			t.Name = "Title"
+			t.BackgroundTransparency = 1
+			t.Position = UDim2.fromScale(0, 0.55)
+			t.Size = UDim2.new(1, 0, 0.45, 0)
+			t.Font = Enum.Font.GothamBlack
+			t.TextScaled = true
+			t.TextColor3 = Color3.fromRGB(255, 204, 52)
+			t.TextStrokeTransparency = 0.4
+			t.Text = look.title.en
+			t:SetAttribute("TitleTr", look.title.tr)
+			t.Parent = tag
+		end
+		tag.Adornee = model:FindFirstChild("Chassis")
+		tag.Parent = model
+	end
+
 	model.Parent = character
 	return model
 end

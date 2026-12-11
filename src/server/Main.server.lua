@@ -392,6 +392,12 @@ if game:GetService("RunService"):IsStudio() then
 			end
 		elseif cmd == "rescued" then
 			d.TotalRescued = a
+		elseif cmd == "quests" then
+			-- bugünkü günlük görevlerin hepsini bitirir (sandık testi)
+			local q = RewardService.Quests(pl)
+			for _, item in ipairs(q.list) do
+				RewardService.Progress(pl, item.id, item.goal)
+			end
 		elseif cmd == "finish" then
 			-- robotu her SOS robotunun yanına ışınlar, gerçek Rescue/Deliver kodunu çalıştırır.
 			-- a = true ise robotlar ikişer teslim edilir (kapasite izin verirse)
@@ -399,6 +405,13 @@ if game:GetService("RunService"):IsStudio() then
 			local hrp = pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
 			if not run or not hrp then
 				return "no run"
+			end
+			for _, deb in ipairs(run.arena.debris) do
+				if not deb.cleared then
+					hrp.CFrame = CFrame.new(deb.position + Vector3.new(0, 3, 6))
+					task.wait(0.3)
+					MissionService.ClearDebris(pl, deb)
+				end
 			end
 			for id, r in pairs(run.robots) do
 				if r.state == "waiting" then
