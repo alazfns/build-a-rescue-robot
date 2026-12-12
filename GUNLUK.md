@@ -1,5 +1,12 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [yagiz] · Y5 ve Y6 Studio doğrulaması
+
+- Tek Studio Play oturumunda kayıt uzlaştırma fonksiyonuna dokuz alan için 42, 1e300, −2 ve pozitif sonsuzluk verildi. 36/36 kontrol geçti. Normal değer korundu, büyük sonlu değer alanın tavanına, negatif değer sıfıra, sonsuzluk alanın varsayılanına döndü. Girdiler bellekte üretildi.
+- Aynı oyuncu ilk tezgahta sabitken Y6 öncesi ve sonrası 30’ar tezgâh güncellemesi ölçüldü. İstemci eski sürümde 30, yeni sürümde 15 Bench olayı aldı. Sunucu sayaçları aynı sonuçları verdi. Her iki örnekte de oyuncu 30 güç ve 30 saniye oynama süresi kazandı.
+- Ödül eşiği içermeyen bu iki aralıkta ProgressService kaynaklı tam durum gönderimleri 2’den 0’a düştü. Yeni sürümde ilk ödül eşiği geçilince bir güncelleme geldi. Tezgâhtan ayrıldıktan sonra boşta tekrar bildirim gelmedi; yeniden girişte ilk güncelleme hemen gönderildi.
+- Ölçüm olay sayısını karşılaştırır. Ağdaki bayt hacmi ve çok oyunculu sunucu yükü ölçülmedi.
+
 ## 2026-12-12 · [yagiz] · Y7 ekonomi simülasyonu
 - 120 günlük temel ve iki karşı senaryo, ayrıca 50 tohumla rebirth dağılımı incelendi. Sonuçlar DENGE-RAPORU.md içinde.
 
