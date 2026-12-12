@@ -302,18 +302,13 @@ local function buildStation(hub, def)
 	icon.TextColor3 = color
 	icon.Text = symbols[def.stat]
 	icon.Parent = face
-	billboard(anchor, def.title, color, 0, UDim2.fromOffset(240, 40), "station_" .. def.stat)
-	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -1.6, UDim2.fromOffset(220, 26), "afk_here")
+	local title = billboard(anchor, def.title, color, -0.75, UDim2.new(7, 52, 1, 10), "station_" .. def.stat)
+	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -2.3, UDim2.new(5, 44, 0.55, 6), "afk_here")
 	sub.Name = "Sub"
-	-- v2.0: boyut yarı stud yarı piksel. Uzakta stud kısmı küçülür (istasyonlar 30 stud aralıklı,
-	-- yazılar birbirine binmez), yakında piksel kısmı sabit kalır (istasyonun üstündeyken ekranı kapatmaz).
-	for _, g in ipairs(anchor:GetChildren()) do
-		if g:IsA("BillboardGui") then
-			g.MaxDistance = 260
-			g.AlwaysOnTop = false
-			g.Size = (g.Name == "Sub") and UDim2.new(5, 60, 0.6, 10) or UDim2.new(7, 70, 1.2, 16)
-			g.StudsOffsetWorldSpace = Vector3.new(0, (g.Name == "Sub") and -1.6 or 0, 0)
-		end
+	-- Küçük piksel payı isimleri uzakta küçültür. İki satır alan tabelasının altında kalır.
+	for _, gui in ipairs({ title, sub }) do
+		gui.MaxDistance = 140
+		gui.AlwaysOnTop = false
 	end
 
 	table.insert(stations, {
@@ -355,9 +350,9 @@ local function buildBench(hub, index, def, x, z)
 	decor(folder, "Bar", Vector3.new(11, 0.4, 0.4), CFrame.new(x, 1.9, z + 4.5), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
 
 	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(x, height + 5, z + 8.2), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
-	local bb = billboard(anchor, def.Pass and "PREMIUM" or ("BENCH " .. index), color, 0, UDim2.new(8, 70, 1.4, 16))
+	local bb = billboard(anchor, def.Pass and "PREMIUM" or ("BENCH " .. index), color, 1.5, UDim2.new(8, 70, 1.4, 16))
 	bb.Name = "BenchLabel"
-	bb.MaxDistance = 260
+	bb.MaxDistance = 90
 	bb.AlwaysOnTop = false
 	bb:SetAttribute("Bench", index)
 	CollectionService:AddTag(bb, "BenchLabel")
