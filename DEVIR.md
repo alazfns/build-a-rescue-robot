@@ -9,7 +9,7 @@ Yeni oturum `C:\0-Brain\Claude.Projeler\roblox` klasöründe açılacak.
 3. `AGENTS.md`, `PLAN.md`, `GUNLUK.md` (en üstteki 3 girdi), `README.md` (v2.0 tablosu)
 
 ## Durum: v2.0.0 yerelde hazır, GitHub'da değil
-Yerel commit'ler (`origin/master` hâlâ `cd4266a`):
+Commit'ler (12 Aralık'ta GitHub'a push'landı, `origin/master` = `ab5f725` ve sonrası):
 
 | Commit | Ne |
 |---|---|
@@ -18,12 +18,13 @@ Yerel commit'ler (`origin/master` hâlâ `cd4266a`):
 | `eac7910` | v2.0 Major Update |
 | (bu not) | Devir notu |
 
-**Push bekliyor, Alaz onayıyla.** Remote: `origin` = https://github.com/alazfns/build-a-rescue-robot
+**Push'landı (12 Aralık).** Remote: `origin` = https://github.com/alazfns/build-a-rescue-robot (herkese açık kalıyor, Alaz'ın kararı).
+**Yağız (`Yagozdemir`) yazma yetkisiyle davet edildi.** Projenin kalanına o devam edecek. Kurallar `AGENTS.md` → Git bölümünde. Her oturumda önce `git pull --rebase origin master`: repo artık iki kişilik.
 
 ### Codex nerede çalışıyor
 - Codex işini kendi özel reposuna push'luyor: `Yagozdemir/build-a-rescue-robot`. Daveti 12 Aralık'ta Alaz'ın onayıyla kabul ettik.
 - O repoda proje, `arkada-m-sana-bir-repo-yollad/outputs/build-a-rescue-robot-master/` altında düz kopya olarak duruyor. Git geçmişi bizimkiyle ortak değil.
-- Codex'e yazılacak istek: "bundan sonra `alazfns/build-a-rescue-robot`'a push'la." `GUNLUK.md`'de de yazıyor.
+- Artık ortak repo `alazfns/build-a-rescue-robot`. Yağız ve Codex buraya push'lar. Eski `Yagozdemir/...` reposu kullanılmıyor.
 
 ### Major Update PDF'i
 - Kaynak: Alaz'ın `Downloads\83jd6f3.pdf` dosyası, 13 bölüm.
@@ -94,7 +95,6 @@ Yerel commit'ler (`origin/master` hâlâ `cd4266a`):
 5. Alaz'ın işleri:
    - Game Pass (vip, mvp, premiumbench) ve ürün (tank_legendary) ID'lerini Config'e yazmak.
    - Studio'da API erişimini açmak.
-   - Push onayı.
 
 ## Sınırlar (değişmedi)
 - Dış asset yalnız CC0 ya da Alaz onaylı olmalı; kaynağı `varliklar.md`'ye yazılır. Uydurma asset ID yasak.

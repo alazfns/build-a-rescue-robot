@@ -1,6 +1,6 @@
 # PLAN: Build a Rescue Robot!
 
-Son güncelleme: 12 Aralık 2026 akşamı. Sürüm **2.0.0**, yerelde (commit eac7910), GitHub'a push bekliyor.
+Son güncelleme: 12 Aralık 2026 akşamı. Sürüm **2.0.0**, GitHub'da (`alazfns/build-a-rescue-robot`). Yağız yazma yetkisiyle katıldı.
 Yeni oturum için devir notu: **`DEVIR.md`**. Önce onu oku.
 
 ## v2.0 (12 Aralık): Major Update yapıldı

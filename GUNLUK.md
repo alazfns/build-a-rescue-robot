@@ -4,6 +4,19 @@ Her iş bitince **en üste** yeni girdi ekle. Kısa yaz: ne değişti, hangi dos
 
 Şablon:
 ```
+## 2026-12-12 · [claude] · Repo ortak hale geldi
+- Bütün yerel commit'ler https://github.com/alazfns/build-a-rescue-robot adresine push'landı. Repo herkese açık kalıyor.
+- Yağız (`Yagozdemir`) yazma yetkisiyle ortak çalışan olarak davet edildi; kalan işe o devam edecek.
+- `AGENTS.md` Git kuralları güncellendi:
+  - Önce `git pull --rebase`.
+  - Commit başında `[codex]` ya da `[yagiz]`.
+  - Force push yok.
+- Yağız'a istek:
+  - Daveti kabul et.
+  - Repoyu klonla.
+  - Önce `DEVIR.md`, `AGENTS.md`, `PLAN.md` dosyalarını oku.
+  - Açık işler `DEVIR.md` → "Denenmedi / açık işler" bölümünde.
+
 ## AAAA-AA-GG · [claude|codex] · kısa başlık
 - Değişen: dosya1, dosya2
 - Denendi: ...

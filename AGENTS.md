@@ -56,4 +56,9 @@ Sahibi Alaz. Yazışma dili Türkçe.
   - Neon ve ışık kaynaklarını abartma.
   - Arenalar oyuncu başına kuruluyor; arena süsleri ucuz olmalı.
 - **Doğrulama:** İş bitince `python tools/build_rbxlx.py` çalıştır, Studio'da Play ile aç ve Output'ta kırmızı hata olmadığını kontrol et. Denemediğin şeye "çalışıyor" deme; `GUNLUK.md`'de "denendi / denenmedi" diye ayır.
-- **Git:** Yerel git (remote yok). Her iş ayrı commit. Mesaj Türkçe, başında `[codex]` olsun.
+- **Git:** Ortak repo: https://github.com/alazfns/build-a-rescue-robot (herkese açık, dal `master`).
+  - Yağız (`Yagozdemir`) yazma yetkili ortak çalışan. Codex de işini **buraya** push'lar, ayrı repoya değil.
+  - Her işe başlamadan önce `git pull --rebase origin master`. Push'tan önce tekrar `git pull --rebase`.
+  - Force push, rebase ile başkasının commit'ini silme ve `reset --hard` yasak.
+  - Her iş ayrı commit. Mesaj Türkçe, başında `[codex]` ya da `[yagiz]` olsun. İşi `GUNLUK.md`'ye de yaz.
+  - Derlenmiş `Build_a_Rescue_Robot.rbxlx` dosyası da commit'lenir: önce `python tools/build_rbxlx.py` çalıştır.
