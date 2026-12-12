@@ -1310,6 +1310,8 @@ return {
 		bench_locked = "Bench locked: %d rebirths needed",
 		bench_premium = "Premium bench: buy the Game Pass to use it",
 		visit_none = "Base not found",
+		base_empty_label = "EMPTY BASE", base_owner_label = "%s'S BASE", base_bot_info = "%s\n%s · $%s/s",
+		board_global = "GLOBAL", board_server = "SERVER", board_minutes = "%s min",
 
 		-- v2.0 arayüz (Progress.client.lua)
 		p_dock_tanks = "TANKS", p_dock_bots = "MY BOTS", p_dock_rebirth = "REBIRTH", p_dock_cos = "SKINS", p_dock_index = "INDEX",
@@ -1375,6 +1377,8 @@ return {
 		bench_locked = "Tezgâh kilitli: %d rebirth gerekli",
 		bench_premium = "Premium tezgâh: kullanmak için Game Pass al",
 		visit_none = "Üs bulunamadı",
+		base_empty_label = "BOŞ ÜS", base_owner_label = "%s'İN ÜSSÜ", base_bot_info = "%s\n%s · $%s/sn",
+		board_global = "GENEL", board_server = "SUNUCU", board_minutes = "%s dk",
 
 		-- v2.0 arayüz (Progress.client.lua)
 		p_dock_tanks = "TANKLAR", p_dock_bots = "ROBOTLARIM", p_dock_rebirth = "REBIRTH", p_dock_cos = "KOZMETİK", p_dock_index = "INDEX",
@@ -3148,6 +3152,7 @@ local function buildPlot(index, cf)
 	sign.CollisionGroup = "Solid"
 	local sg = make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 30, LightInfluence = 0 }, sign)
 	local nameLabel = label(sg, { TextColor3 = Color3.fromRGB(255, 204, 52), Text = "EMPTY BASE" })
+	nameLabel:SetAttribute("Base", "empty")
 
 	local pads = {}
 	for i = 1, Config.BaseMaxSlots do
@@ -3344,6 +3349,8 @@ local function assignPlot(player)
 			plot.owner = player
 			plotOf[player] = i
 			plot.nameLabel.Text = string.upper(player.DisplayName) .. "'S BASE"
+			plot.nameLabel:SetAttribute("Base", "owner")
+			plot.nameLabel:SetAttribute("Owner", player.DisplayName)
 			plot.folder:SetAttribute("OwnerId", player.UserId)
 			return i
 		end
@@ -3392,6 +3399,8 @@ function BaseService.PlayerRemoving(player)
 		end
 		plot.owner = nil
 		plot.nameLabel.Text = "EMPTY BASE"
+		plot.nameLabel:SetAttribute("Base", "empty")
+		plot.nameLabel:SetAttribute("Owner", nil)
 		plot.bankLabel.Text = ""
 		plot.folder:SetAttribute("OwnerId", nil)
 	end
@@ -4233,6 +4242,7 @@ local function buildBoard(folder, key, cf)
 			BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Right,
 			TextColor3 = def.Color, Text = "",
 		}, f)
+		value:SetAttribute("Minutes", key == "playtime")
 		rows[i] = { frame = f, avatar = avatar, name = nameL, value = value }
 	end
 	boards[key] = { rows = rows, sub = sub }
@@ -11998,14 +12008,97 @@ pcall(function()
 	end
 end)
 
----------------------------------------------------------------- liderlik panosu başlıkları (Türkçe)
+---------------------------------------------------------------- harita etiketleri (oyuncunun dili)
+local function translateBaseLabel(d)
+	if not d:IsA("TextLabel") then
+		return
+	end
+	local botId = d:GetAttribute("Bot")
+	if botId then
+		local bot = Config.Bots[botId]
+		local rarity = bot and Config.Rarities[bot.Rarity]
+		if bot and rarity then
+			d.Text = L("base_bot_info", N(bot.Name), N(rarity.Name), tostring(Config.BotIncome(botId)))
+		end
+		return
+	end
+	local base = d:GetAttribute("Base")
+	if base == "empty" then
+		d.Text = L("base_empty_label")
+	elseif base == "owner" then
+		d.Text = L("base_owner_label", d:GetAttribute("Owner") or "")
+	end
+end
+
+local function watchBaseLabel(d)
+	if not d:IsA("TextLabel") then
+		return
+	end
+	translateBaseLabel(d)
+	d:GetAttributeChangedSignal("Bot"):Connect(function()
+		translateBaseLabel(d)
+	end)
+	d:GetAttributeChangedSignal("Base"):Connect(function()
+		translateBaseLabel(d)
+	end)
+	d:GetAttributeChangedSignal("Owner"):Connect(function()
+		translateBaseLabel(d)
+	end)
+end
+
+task.spawn(function()
+	local bases = workspace:WaitForChild("Bases", 60)
+	if not bases then
+		return
+	end
+	for _, d in ipairs(bases:GetDescendants()) do
+		watchBaseLabel(d)
+	end
+	bases.DescendantAdded:Connect(function(d)
+		task.defer(watchBaseLabel, d)
+	end)
+end)
+
+---------------------------------------------------------------- liderlik panosu etiketleri
 local function translateBoard(d)
-	if lang == "tr" and d:IsA("TextLabel") and d.Name == "Title" then
+	if not d:IsA("TextLabel") then
+		return
+	end
+	if lang == "tr" and d.Name == "Title" then
 		local tr = d:GetAttribute("TitleTr")
 		if tr then
 			d.Text = tr
 		end
+	elseif d.Name == "Sub" then
+		local global = d:GetAttribute("Global")
+		if global ~= nil then
+			d.Text = L(global and "board_global" or "board_server")
+		end
+	elseif d:GetAttribute("Minutes") then
+		local minutes = string.match(d.Text, "^(.*) dk$")
+		if minutes then
+			d.Text = L("board_minutes", minutes)
+		end
 	end
+end
+
+local function watchBoardLabel(d)
+	if not d:IsA("TextLabel") then
+		return
+	end
+	translateBoard(d)
+	d:GetAttributeChangedSignal("TitleTr"):Connect(function()
+		translateBoard(d)
+	end)
+	d:GetAttributeChangedSignal("Global"):Connect(function()
+		translateBoard(d)
+	end)
+	d:GetAttributeChangedSignal("Minutes"):Connect(function()
+		translateBoard(d)
+	end)
+	d:GetPropertyChangedSignal("Text"):Connect(function()
+		translateBoard(d)
+	end)
 end
 task.spawn(function()
 	local boards = workspace:WaitForChild("Leaderboards", 60)
@@ -12013,15 +12106,10 @@ task.spawn(function()
 		return
 	end
 	for _, d in ipairs(boards:GetDescendants()) do
-		translateBoard(d)
+		watchBoardLabel(d)
 	end
 	boards.DescendantAdded:Connect(function(d)
-		task.defer(translateBoard, d)
-		if d:IsA("TextLabel") then
-			d:GetAttributeChangedSignal("TitleTr"):Connect(function()
-				translateBoard(d)
-			end)
-		end
+		task.defer(watchBoardLabel, d)
 	end)
 end)
 

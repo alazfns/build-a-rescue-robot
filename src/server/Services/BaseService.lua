@@ -98,6 +98,7 @@ local function buildPlot(index, cf)
 	sign.CollisionGroup = "Solid"
 	local sg = make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 30, LightInfluence = 0 }, sign)
 	local nameLabel = label(sg, { TextColor3 = Color3.fromRGB(255, 204, 52), Text = "EMPTY BASE" })
+	nameLabel:SetAttribute("Base", "empty")
 
 	local pads = {}
 	for i = 1, Config.BaseMaxSlots do
@@ -294,6 +295,8 @@ local function assignPlot(player)
 			plot.owner = player
 			plotOf[player] = i
 			plot.nameLabel.Text = string.upper(player.DisplayName) .. "'S BASE"
+			plot.nameLabel:SetAttribute("Base", "owner")
+			plot.nameLabel:SetAttribute("Owner", player.DisplayName)
 			plot.folder:SetAttribute("OwnerId", player.UserId)
 			return i
 		end
@@ -342,6 +345,8 @@ function BaseService.PlayerRemoving(player)
 		end
 		plot.owner = nil
 		plot.nameLabel.Text = "EMPTY BASE"
+		plot.nameLabel:SetAttribute("Base", "empty")
+		plot.nameLabel:SetAttribute("Owner", nil)
 		plot.bankLabel.Text = ""
 		plot.folder:SetAttribute("OwnerId", nil)
 	end

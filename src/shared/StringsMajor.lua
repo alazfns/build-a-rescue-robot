@@ -36,6 +36,8 @@ return {
 		bench_locked = "Bench locked: %d rebirths needed",
 		bench_premium = "Premium bench: buy the Game Pass to use it",
 		visit_none = "Base not found",
+		base_empty_label = "EMPTY BASE", base_owner_label = "%s'S BASE", base_bot_info = "%s\n%s · $%s/s",
+		board_global = "GLOBAL", board_server = "SERVER", board_minutes = "%s min",
 
 		-- v2.0 arayüz (Progress.client.lua)
 		p_dock_tanks = "TANKS", p_dock_bots = "MY BOTS", p_dock_rebirth = "REBIRTH", p_dock_cos = "SKINS", p_dock_index = "INDEX",
@@ -101,6 +103,8 @@ return {
 		bench_locked = "Tezgâh kilitli: %d rebirth gerekli",
 		bench_premium = "Premium tezgâh: kullanmak için Game Pass al",
 		visit_none = "Üs bulunamadı",
+		base_empty_label = "BOŞ ÜS", base_owner_label = "%s'İN ÜSSÜ", base_bot_info = "%s\n%s · $%s/sn",
+		board_global = "GENEL", board_server = "SUNUCU", board_minutes = "%s dk",
 
 		-- v2.0 arayüz (Progress.client.lua)
 		p_dock_tanks = "TANKLAR", p_dock_bots = "ROBOTLARIM", p_dock_rebirth = "REBIRTH", p_dock_cos = "KOZMETİK", p_dock_index = "INDEX",

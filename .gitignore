@@ -1,2 +1,7 @@
 *.rbxlx.lock
 *.rbxl.lock
+
+# Codex görev dosyaları (yerel)
+.codex-gorev-*
+.codex-sonuc-*
+.codex-calistir.ps1

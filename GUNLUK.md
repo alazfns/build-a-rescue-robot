@@ -1,5 +1,11 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [codex] · Üs ve pano harita etiketleri Türkçeleştirildi
+- Değişen: `Progress.client.lua`, `StringsMajor.lua`, `BaseService.lua`, `LeaderboardService.lua`
+- Üs robotu/arsa yazıları ile pano GLOBAL/SERVER ve dakika birimi, oyuncunun cihaz dilinde istemcide gösteriliyor.
+- Denendi: `git diff --check` temiz.
+- Denenmedi: Derleme ve Studio Play testi; ortamda Python yorumlayıcısı bulunamadı.
+
 ## 2026-12-12 · [codex] · İstemci sayı doğrulaması ve üs banka sınırı
 - Değişen: `Security.lua`, `Main.server.lua`, `BaseService.lua`
 - İstemciden gelen görev seviyesi, üs yuvası, ziyaretçi kimliği ve ödül değerleri sonlu, tam sayı ve Config sınırları içinde doğrulanıyor.

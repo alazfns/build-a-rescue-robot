@@ -122,6 +122,7 @@ local function buildBoard(folder, key, cf)
 			BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Right,
 			TextColor3 = def.Color, Text = "",
 		}, f)
+		value:SetAttribute("Minutes", key == "playtime")
 		rows[i] = { frame = f, avatar = avatar, name = nameL, value = value }
 	end
 	boards[key] = { rows = rows, sub = sub }

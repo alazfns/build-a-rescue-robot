@@ -1767,14 +1767,97 @@ pcall(function()
 	end
 end)
 
----------------------------------------------------------------- liderlik panosu başlıkları (Türkçe)
+---------------------------------------------------------------- harita etiketleri (oyuncunun dili)
+local function translateBaseLabel(d)
+	if not d:IsA("TextLabel") then
+		return
+	end
+	local botId = d:GetAttribute("Bot")
+	if botId then
+		local bot = Config.Bots[botId]
+		local rarity = bot and Config.Rarities[bot.Rarity]
+		if bot and rarity then
+			d.Text = L("base_bot_info", N(bot.Name), N(rarity.Name), tostring(Config.BotIncome(botId)))
+		end
+		return
+	end
+	local base = d:GetAttribute("Base")
+	if base == "empty" then
+		d.Text = L("base_empty_label")
+	elseif base == "owner" then
+		d.Text = L("base_owner_label", d:GetAttribute("Owner") or "")
+	end
+end
+
+local function watchBaseLabel(d)
+	if not d:IsA("TextLabel") then
+		return
+	end
+	translateBaseLabel(d)
+	d:GetAttributeChangedSignal("Bot"):Connect(function()
+		translateBaseLabel(d)
+	end)
+	d:GetAttributeChangedSignal("Base"):Connect(function()
+		translateBaseLabel(d)
+	end)
+	d:GetAttributeChangedSignal("Owner"):Connect(function()
+		translateBaseLabel(d)
+	end)
+end
+
+task.spawn(function()
+	local bases = workspace:WaitForChild("Bases", 60)
+	if not bases then
+		return
+	end
+	for _, d in ipairs(bases:GetDescendants()) do
+		watchBaseLabel(d)
+	end
+	bases.DescendantAdded:Connect(function(d)
+		task.defer(watchBaseLabel, d)
+	end)
+end)
+
+---------------------------------------------------------------- liderlik panosu etiketleri
 local function translateBoard(d)
-	if lang == "tr" and d:IsA("TextLabel") and d.Name == "Title" then
+	if not d:IsA("TextLabel") then
+		return
+	end
+	if lang == "tr" and d.Name == "Title" then
 		local tr = d:GetAttribute("TitleTr")
 		if tr then
 			d.Text = tr
 		end
+	elseif d.Name == "Sub" then
+		local global = d:GetAttribute("Global")
+		if global ~= nil then
+			d.Text = L(global and "board_global" or "board_server")
+		end
+	elseif d:GetAttribute("Minutes") then
+		local minutes = string.match(d.Text, "^(.*) dk$")
+		if minutes then
+			d.Text = L("board_minutes", minutes)
+		end
 	end
+end
+
+local function watchBoardLabel(d)
+	if not d:IsA("TextLabel") then
+		return
+	end
+	translateBoard(d)
+	d:GetAttributeChangedSignal("TitleTr"):Connect(function()
+		translateBoard(d)
+	end)
+	d:GetAttributeChangedSignal("Global"):Connect(function()
+		translateBoard(d)
+	end)
+	d:GetAttributeChangedSignal("Minutes"):Connect(function()
+		translateBoard(d)
+	end)
+	d:GetPropertyChangedSignal("Text"):Connect(function()
+		translateBoard(d)
+	end)
 end
 task.spawn(function()
 	local boards = workspace:WaitForChild("Leaderboards", 60)
@@ -1782,15 +1865,10 @@ task.spawn(function()
 		return
 	end
 	for _, d in ipairs(boards:GetDescendants()) do
-		translateBoard(d)
+		watchBoardLabel(d)
 	end
 	boards.DescendantAdded:Connect(function(d)
-		task.defer(translateBoard, d)
-		if d:IsA("TextLabel") then
-			d:GetAttributeChangedSignal("TitleTr"):Connect(function()
-				translateBoard(d)
-			end)
-		end
+		task.defer(watchBoardLabel, d)
 	end)
 end)
 
