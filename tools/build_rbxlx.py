@@ -21,8 +21,8 @@ def cdata(src):
     return "<![CDATA[" + src.replace("]]>", "]]]]><![CDATA[>") + "]]>"
 
 
-def item(cls, name, children="", source=None):
-    props = '<string name="Name">%s</string>' % escape(name)
+def item(cls, name, children="", source=None, *, properties=""):
+    props = '<string name="Name">%s</string>' % escape(name) + properties
     if source is not None:
         props += '<ProtectedString name="Source">%s</ProtectedString>' % cdata(source)
     return '<Item class="%s" referent="%s"><Properties>%s</Properties>%s</Item>' % (cls, ref(), props, children)
@@ -56,6 +56,21 @@ def folder_item(path, name):
     return item("Folder", name, "".join(children))
 
 
+def lighting_item():
+    # Studio'nun Uyumluluk → Voxel geçişinden sonraki ton eşleme ve bloom ayarları.
+    grading = item("ColorGradingEffect", "ColorGrading", properties='<token name="TonemapperPreset">1</token>')  # Retro
+    bloom = item("BloomEffect", "Bloom", properties=(
+        '<float name="Intensity">0</float>'
+        '<float name="Size">24</float>'
+        '<float name="Threshold">0.95</float>'
+    ))
+    return item("Lighting", "Lighting", grading + bloom, properties=(
+        '<token name="Technology">1</token>'  # Voxel, eski dosya biçimi için
+        '<token name="LightingStyle">1</token>'  # Soft
+        '<bool name="PrioritizeLightingQuality">false</bool>'
+    ))
+
+
 def main():
     src = os.path.join(ROOT, "src")
     shared = folder_item(os.path.join(src, "shared"), "Shared")
@@ -69,6 +84,7 @@ def main():
         item("ServerScriptService", "ServerScriptService", server),
         item("StarterPlayer", "StarterPlayer", item("StarterPlayerScripts", "StarterPlayerScripts", client)),
         item("ServerStorage", "ServerStorage", tests),
+        lighting_item(),
     ])
     xml = (
         '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '
