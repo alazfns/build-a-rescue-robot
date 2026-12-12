@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "1.2.0"
+Config.Version = "2.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -150,19 +150,8 @@ function Config.RobotLevel(stats)
 	return total - (#Config.StatOrder - 1)
 end
 
----------------------------------------------------------------- AFK ödülleri
-Config.WorkerCashPerRobot = 1      -- oyundayken dakikada robot başı para
-Config.WorkerCap = 60              -- en fazla 60 işçi sayılır
-Config.Gifts = { -- oyunda kalma hediyeleri (dakika, para). İlk dakikalarda sık, sonra seyrek.
-	{ Minutes = 2, Cash = 50 },
-	{ Minutes = 5, Cash = 100 },
-	{ Minutes = 10, Cash = 250 },
-	{ Minutes = 15, Cash = 250 },
-	{ Minutes = 20, Cash = 300 },
-	{ Minutes = 30, Cash = 500 },
-	{ Minutes = 45, Cash = 800 },
-	{ Minutes = 60, Cash = 1500 },
-}
+-- v2.0: eski oturum hediyeleri (Config.Gifts) ve işçi robot maaşı kaldırıldı.
+-- Yerlerine: Config.PlaytimeRewards (günlük oynama süresi) ve robot üssü geliri (Config.BaseIncome).
 
 ---------------------------------------------------------------- v1.1: oyunda tutma (ilk 10 dakika)
 -- Çaylak görev zinciri: sırayla açılır, her adım küçük ödül, sonuncusu büyük.
@@ -192,12 +181,7 @@ Config.EventFirst = 150
 Config.EventEvery = 240
 Config.EventWindow = 90
 Config.EventMult = 2
-Config.DailyRewards = { 200, 250, 400, 600, 800, 1000, 2000 }
 Config.Community = { Interval = 480, Duration = 240, Goal = 30, BasePay = 200, PerRobot = 15 }
-Config.Rarity = {
-	{ Id = "legend", Chance = 0.005, Mult = 20, Color = Color3.fromRGB(193, 126, 255) },
-	{ Id = "gold", Chance = 0.03, Mult = 5, Color = Color3.fromRGB(255, 200, 60) },
-}
 
 ---------------------------------------------------------------- v0.3: ödüller
 -- Robot seviyesi kilometre taşları. Listede olmayan seviyede SV x $100 verilir.
@@ -286,9 +270,11 @@ end
 -- ID 0 = kapalı, mağazada görünmez. Gerçek ID'ler Creator Dashboard'da ürün açılınca yazılır.
 Config.GamePasses = {
 	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "All training stations twice as fast, forever", tr = "Bütün istasyonlar kalıcı 2 kat hızlı" } },
-	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "2x daily reward, VIP title, gold paint", tr = "2x günlük ödül, VIP unvanı, altın boya" } },
-	petslot = { Id = 0, Order = 3, Name = { en = "+1 Pet Slot", tr = "+1 Pet Yuvası" }, Desc = { en = "Equip one more drone", tr = "Bir dron daha tak" } },
-	autogift = { Id = 0, Order = 4, Name = { en = "Auto Gifts", tr = "Otomatik Hediye" }, Desc = { en = "Playtime gifts are claimed for you", tr = "Oyunda kalma hediyeleri kendiliğinden alınır" } },
+	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "[VIP] tag, x1.25 Gold, +2 base slots, VIP skin and sparkle", tr = "[VIP] etiketi, x1,25 Gold, +2 üs yeri, VIP skin ve pırıltı" } },
+	mvp = { Id = 0, Order = 3, Name = { en = "MVP", tr = "MVP" }, Desc = { en = "Everything in VIP, [MVP] tag, x1.5 Gold, +4 base slots, MVP skin and aura", tr = "VIP'in hepsi, [MVP] etiketi, x1,5 Gold, +4 üs yeri, MVP skin ve aura" } },
+	premiumbench = { Id = 0, Order = 4, Name = { en = "Premium Bench", tr = "Premium Tezgâh" }, Desc = { en = "Unlocks the premium power bench", tr = "Premium güç tezgâhını açar" } },
+	petslot = { Id = 0, Order = 5, Name = { en = "+1 Pet Slot", tr = "+1 Pet Yuvası" }, Desc = { en = "Equip one more drone", tr = "Bir dron daha tak" } },
+	autogift = { Id = 0, Order = 6, Name = { en = "Auto Gifts", tr = "Otomatik Hediye" }, Desc = { en = "Playtime rewards are claimed for you", tr = "Oynama süresi ödülleri kendiliğinden alınır" } },
 }
 Config.Products = {
 	boost30 = { Id = 0, Order = 1, Kind = "boost", Minutes = 30, Name = { en = "3x Training (30 min)", tr = "3x Eğitim (30 dk)" } },
@@ -297,6 +283,7 @@ Config.Products = {
 	battery = { Id = 0, Order = 4, Kind = "battery", Name = { en = "Battery Refill (in mission)", tr = "Batarya Doldur (görevde)" } },
 	paint_gold = { Id = 0, Order = 5, Kind = "cosmetic", Cosmetic = "paint_gold", Name = { en = "Gold Paint", tr = "Altın Boya" } },
 	petskin_gold = { Id = 0, Order = 6, Kind = "cosmetic", Cosmetic = "petskin_gold", Name = { en = "Gold Drone Skin", tr = "Altın Dron Kaplaması" } },
+	tank_legendary = { Id = 0, Order = 7, Kind = "tank", Tank = "legendary", Name = { en = "Legendary Tank", tr = "Efsane Tank" } },
 }
 
 ---------------------------------------------------------------- Görevler
@@ -377,10 +364,249 @@ Config.DeliverRadius = 16
 Config.ClearRadius = 16
 Config.EndDelayAfterComplete = 4
 
+---------------------------------------------------------------- v2.0 MAJOR UPDATE
+-- Bütün yeni denge değerleri burada. Oyun içi para = "Gold" ($). "Tank" = oyuncunun kurtarma aracı.
+
+-- Nadirlikler: robot bulma ihtimali, üs geliri çarpanı, görev ödemesi çarpanı.
+Config.RarityOrder = { "common", "uncommon", "rare", "epic", "legendary", "mythic", "secret" }
+Config.Rarities = {
+	common = { Order = 1, Chance = 0.50, Income = 1, MissionMult = 1, Color = Color3.fromRGB(200, 205, 215), Name = { en = "Common", tr = "Sıradan" } },
+	uncommon = { Order = 2, Chance = 0.25, Income = 2, MissionMult = 1.25, Color = Color3.fromRGB(90, 220, 120), Name = { en = "Uncommon", tr = "Yaygın Olmayan" } },
+	rare = { Order = 3, Chance = 0.15, Income = 4, MissionMult = 1.5, Color = Color3.fromRGB(70, 160, 255), Name = { en = "Rare", tr = "Nadir" } },
+	epic = { Order = 4, Chance = 0.07, Income = 8, MissionMult = 2, Color = Color3.fromRGB(175, 100, 255), Name = { en = "Epic", tr = "Epik" } },
+	legendary = { Order = 5, Chance = 0.025, Income = 20, MissionMult = 4, Color = Color3.fromRGB(255, 190, 50), Name = { en = "Legendary", tr = "Efsanevi" }, Announce = true },
+	mythic = { Order = 6, Chance = 0.0045, Income = 50, MissionMult = 8, Color = Color3.fromRGB(255, 70, 110), Name = { en = "Mythic", tr = "Mitik" }, Announce = true },
+	secret = { Order = 7, Chance = 0.0005, Income = 150, MissionMult = 20, Color = Color3.fromRGB(20, 255, 230), Name = { en = "Secret", tr = "Gizli" }, Announce = true },
+}
+
+-- Kurtarılabilen robotlar (Robot Index). Shape: BotModels gövde tipi. Income = BaseIncome x nadirlik.
+Config.BaseIncome = 0.5 -- Sıradan robotun saniyelik Gold'u
+Config.BotOrder = {
+	"bolt", "tinker", "rusty", "gizmo", "sprocket", "piston",
+	"medic", "scout_bot", "beacon", "volt", "drill", "frost",
+	"nova", "atlas", "ember", "titan_bot", "aurora", "phantom", "nebula", "omega_core", "glitch",
+}
+Config.Bots = {
+	bolt = { Rarity = "common", Shape = "box", Color = Color3.fromRGB(120, 210, 255), Name = { en = "Bolt", tr = "Cıvata" } },
+	tinker = { Rarity = "common", Shape = "round", Color = Color3.fromRGB(255, 120, 150), Name = { en = "Tinker", tr = "Tamirci" } },
+	rusty = { Rarity = "common", Shape = "tall", Color = Color3.fromRGB(190, 120, 80), Name = { en = "Rusty", tr = "Paslı" } },
+	gizmo = { Rarity = "uncommon", Shape = "box", Color = Color3.fromRGB(170, 255, 140), Name = { en = "Gizmo", tr = "Aletçik" } },
+	sprocket = { Rarity = "uncommon", Shape = "wheel", Color = Color3.fromRGB(255, 220, 110), Name = { en = "Sprocket", tr = "Dişli" } },
+	piston = { Rarity = "uncommon", Shape = "tall", Color = Color3.fromRGB(150, 160, 255), Name = { en = "Piston", tr = "Piston" } },
+	medic = { Rarity = "rare", Shape = "round", Color = Color3.fromRGB(240, 245, 255), Name = { en = "Medic", tr = "Sıhhiyeci" } },
+	scout_bot = { Rarity = "rare", Shape = "spider", Color = Color3.fromRGB(80, 200, 140), Name = { en = "Scout", tr = "Keşifçi" } },
+	beacon = { Rarity = "rare", Shape = "antenna", Color = Color3.fromRGB(255, 150, 60), Name = { en = "Beacon", tr = "İşaretçi" } },
+	volt = { Rarity = "epic", Shape = "orb", Color = Color3.fromRGB(255, 240, 80), Name = { en = "Volt", tr = "Volt" } },
+	drill = { Rarity = "epic", Shape = "drill", Color = Color3.fromRGB(230, 120, 40), Name = { en = "Drill", tr = "Matkap" } },
+	frost = { Rarity = "epic", Shape = "spider", Color = Color3.fromRGB(160, 230, 255), Name = { en = "Frost", tr = "Ayaz" } },
+	nova = { Rarity = "legendary", Shape = "orb", Color = Color3.fromRGB(255, 200, 60), Name = { en = "Nova", tr = "Nova" } },
+	atlas = { Rarity = "legendary", Shape = "mech", Color = Color3.fromRGB(255, 170, 40), Name = { en = "Atlas", tr = "Atlas" } },
+	ember = { Rarity = "legendary", Shape = "drill", Color = Color3.fromRGB(255, 90, 40), Name = { en = "Ember", tr = "Kor" } },
+	titan_bot = { Rarity = "mythic", Shape = "mech", Color = Color3.fromRGB(255, 70, 110), Name = { en = "Titan", tr = "Titan" } },
+	aurora = { Rarity = "mythic", Shape = "antenna", Color = Color3.fromRGB(120, 255, 200), Name = { en = "Aurora", tr = "Kutup Işığı" } },
+	phantom = { Rarity = "mythic", Shape = "ghost", Color = Color3.fromRGB(200, 120, 255), Name = { en = "Phantom", tr = "Hayalet" } },
+	nebula = { Rarity = "secret", Shape = "ghost", Color = Color3.fromRGB(20, 255, 230), Name = { en = "Nebula", tr = "Bulutsu" } },
+	omega_core = { Rarity = "secret", Shape = "orb", Color = Color3.fromRGB(15, 15, 25), Name = { en = "Omega Core", tr = "Omega Çekirdek" } },
+	glitch = { Rarity = "secret", Shape = "mech", Color = Color3.fromRGB(255, 0, 200), Name = { en = "Glitch", tr = "Hata" } },
+}
+function Config.BotIncome(botId)
+	local b = Config.Bots[botId]
+	return b and Config.BaseIncome * Config.Rarities[b.Rarity].Income or 0
+end
+function Config.BotsOfRarity(rarity)
+	local list = {}
+	for _, id in ipairs(Config.BotOrder) do
+		if Config.Bots[id].Rarity == rarity then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+
+-- Robot Index tamamlama ödülleri (yüzde)
+Config.IndexRewards = {
+	{ Pct = 25, Cash = 5000 },
+	{ Pct = 50, Cash = 25000, Cosmetic = "fx_rescue" },
+	{ Pct = 75, Cash = 100000, Cosmetic = "paint_void" },
+	{ Pct = 100, Cash = 500000, Title = "collector" },
+}
+
+-- Güç (Power) ve Rebirth
+-- Güç yalnız GÜÇ TEZGÂHLARI'nda kazanılır. Görev ödemesine çarpan verir; Rebirth'te sıfırlanır.
+Config.Benches = {
+	{ Id = "b1", Rebirths = 0, Power = 1, Color = Color3.fromRGB(200, 205, 215) },
+	{ Id = "b2", Rebirths = 1, Power = 4, Color = Color3.fromRGB(90, 220, 120) },
+	{ Id = "b3", Rebirths = 2, Power = 12, Color = Color3.fromRGB(70, 160, 255) },
+	{ Id = "b4", Rebirths = 5, Power = 40, Color = Color3.fromRGB(175, 100, 255) },
+	{ Id = "b5", Rebirths = 10, Power = 120, Color = Color3.fromRGB(255, 190, 50) },
+	{ Id = "premium", Pass = "premiumbench", Power = 20, Color = Color3.fromRGB(255, 70, 160) },
+}
+Config.BenchRowZ = 96
+Config.BenchX = { -75, -45, -15, 15, 45, 75 }
+Config.RebirthBase = 500
+Config.RebirthGrowth = 2.2
+Config.RebirthMultPer = 0.5
+function Config.RebirthCost(rebirths)
+	return math.floor(Config.RebirthBase * Config.RebirthGrowth ^ (rebirths or 0))
+end
+function Config.RebirthMult(rebirths)
+	return 1 + Config.RebirthMultPer * (rebirths or 0)
+end
+-- Gücün görev Gold'una etkisi: 1.000 güç +%75, 1.000.000 güç +%150
+function Config.PowerCashMult(power)
+	return 1 + 0.25 * math.log10(1 + math.max(0, power or 0))
+end
+function Config.BenchesUnlockedAt(rebirths)
+	local list = {}
+	for i, b in ipairs(Config.Benches) do
+		if not b.Pass and (rebirths or 0) >= b.Rebirths then
+			table.insert(list, i)
+		end
+	end
+	return list
+end
+
+-- Tanklar. Speed: hız çarpanı, PowerMult: güç kazanma, Capacity: +taşıma, RescueSpeed: kurtarma
+-- süresi çarpanı (küçük = hızlı), Durability: +batarya saniyesi. Robux tankı bedava tanklardan güçlü değildir.
+Config.TankOrder = { "starter", "scout", "heavy", "rescue", "military", "cyber", "plasma", "titan", "omega", "legendary" }
+Config.Tanks = {
+	starter = { Order = 1, Price = 0, Rebirths = 0, Speed = 1.0, PowerMult = 1.0, Capacity = 0, RescueSpeed = 1.0, Durability = 0, Name = { en = "Starter Tank", tr = "Başlangıç Tankı" } },
+	scout = { Order = 2, Price = 2500, Rebirths = 0, Speed = 1.15, PowerMult = 1.1, Capacity = 0, RescueSpeed = 0.85, Durability = 0, Name = { en = "Scout Tank", tr = "Keşif Tankı" } },
+	heavy = { Order = 3, Price = 7500, Rebirths = 0, Speed = 0.92, PowerMult = 1.3, Capacity = 1, RescueSpeed = 1.0, Durability = 20, Name = { en = "Heavy Tank", tr = "Ağır Tank" } },
+	rescue = { Order = 4, Price = 20000, Rebirths = 1, Speed = 1.05, PowerMult = 1.45, Capacity = 1, RescueSpeed = 0.6, Durability = 10, Name = { en = "Rescue Tank", tr = "Kurtarma Tankı" } },
+	military = { Order = 5, Price = 60000, Rebirths = 2, Speed = 1.1, PowerMult = 1.65, Capacity = 1, RescueSpeed = 0.8, Durability = 30, Name = { en = "Military Tank", tr = "Askerî Tank" } },
+	cyber = { Order = 6, Price = 150000, Rebirths = 3, Speed = 1.22, PowerMult = 1.9, Capacity = 1, RescueSpeed = 0.7, Durability = 25, Name = { en = "Cyber Tank", tr = "Siber Tank" } },
+	plasma = { Order = 7, Price = 400000, Rebirths = 5, Speed = 1.2, PowerMult = 2.2, Capacity = 2, RescueSpeed = 0.65, Durability = 30, Name = { en = "Plasma Tank", tr = "Plazma Tankı" } },
+	titan = { Order = 8, Price = 1000000, Rebirths = 7, Speed = 1.05, PowerMult = 2.6, Capacity = 2, RescueSpeed = 0.7, Durability = 50, Name = { en = "Titan Tank", tr = "Titan Tank" } },
+	omega = { Order = 9, Price = 2500000, Rebirths = 10, Speed = 1.28, PowerMult = 3.0, Capacity = 2, RescueSpeed = 0.5, Durability = 45, Name = { en = "Omega Tank", tr = "Omega Tank" } },
+	legendary = { Order = 10, Price = 0, Robux = "tank_legendary", Rebirths = 0, Speed = 1.2, PowerMult = 2.0, Capacity = 1, RescueSpeed = 0.6, Durability = 30, Name = { en = "Legendary Tank", tr = "Efsane Tank" } },
+}
+
+-- Kozmetik nadirlikleri (eski boyalar da artık "skin"). Crate = kutudan çıkabilir.
+Config.CosmeticRarity = {
+	paint_default = "common", paint_red = "common", paint_blue = "common", paint_mint = "uncommon",
+	paint_camo = "uncommon", paint_black = "rare", paint_neon = "rare", paint_galaxy = "epic",
+	paint_gold = "legendary", paint_legend = "epic",
+}
+local newSkins = {
+	paint_diamond = { Order = 11, Color = Color3.fromRGB(185, 240, 255), Material = Enum.Material.Glass, Rarity = "legendary", Crate = true, Name = { en = "Diamond", tr = "Elmas" } },
+	paint_lava = { Order = 12, Color = Color3.fromRGB(255, 80, 20), Material = Enum.Material.CrackedLava, Rarity = "epic", Crate = true, Name = { en = "Lava", tr = "Lav" } },
+	paint_ice = { Order = 13, Color = Color3.fromRGB(170, 220, 255), Material = Enum.Material.Ice, Rarity = "rare", Crate = true, Name = { en = "Ice", tr = "Buz" } },
+	paint_toxic = { Order = 14, Color = Color3.fromRGB(140, 255, 40), Material = Enum.Material.Neon, Rarity = "epic", Crate = true, Name = { en = "Toxic", tr = "Zehir" } },
+	paint_cyber = { Order = 15, Color = Color3.fromRGB(255, 40, 200), Material = Enum.Material.Neon, Rarity = "mythic", Crate = true, Name = { en = "Cyberpunk", tr = "Siberpunk" } },
+	paint_void = { Order = 16, Color = Color3.fromRGB(12, 8, 24), Material = Enum.Material.ForceField, Rarity = "secret", Name = { en = "Void", tr = "Boşluk" } },
+	paint_camo2 = { Order = 17, Color = Color3.fromRGB(120, 105, 70), Material = Enum.Material.Fabric, Rarity = "common", Crate = true, Name = { en = "Desert Camo", tr = "Çöl Kamuflajı" } },
+	paint_sky = { Order = 18, Color = Color3.fromRGB(120, 190, 255), Rarity = "common", Crate = true, Name = { en = "Sky", tr = "Gökyüzü" } },
+	paint_rose = { Order = 19, Color = Color3.fromRGB(255, 130, 170), Rarity = "uncommon", Crate = true, Name = { en = "Rose", tr = "Gül" } },
+	paint_vip = { Order = 30, Color = Color3.fromRGB(255, 205, 60), Material = Enum.Material.Foil, Rarity = "legendary", Source = "vip", Name = { en = "VIP Gold", tr = "VIP Altın" } },
+	paint_mvp = { Order = 31, Color = Color3.fromRGB(80, 230, 255), Material = Enum.Material.Foil, Rarity = "mythic", Source = "mvp", Name = { en = "MVP Prism", tr = "MVP Prizma" } },
+	paint_weekly = { Order = 32, Color = Color3.fromRGB(255, 120, 60), Material = Enum.Material.Neon, Rarity = "epic", Source = "weekly", Name = { en = "Sunrise Tank", tr = "Gün Doğumu Tankı" } },
+}
+for id, s in pairs(newSkins) do
+	s.Kind = "Paint"
+	s.Source = s.Source or (s.Crate and "crate" or "index")
+	Config.Cosmetics[id] = s
+end
+for id, r in pairs(Config.CosmeticRarity) do
+	if Config.Cosmetics[id] then
+		Config.Cosmetics[id].Rarity = r
+	end
+end
+Config.Cosmetics.paint_mint.Crate = true
+Config.Cosmetics.paint_camo.Crate = true
+Config.Cosmetics.paint_red.Crate = true
+
+-- Efektler (takılıp çıkarılabilir). Fx: RobotService'in kurduğu efekt tipi.
+local effects = {
+	fx_none = { Order = 0, Fx = "none", Rarity = "common", Source = "default", Name = { en = "No Effect", tr = "Efekt Yok" } },
+	fx_fire = { Order = 1, Fx = "fire", Rarity = "epic", Crate = true, Color = Color3.fromRGB(255, 120, 40), Name = { en = "Fire", tr = "Ateş" } },
+	fx_electric = { Order = 2, Fx = "electric", Rarity = "rare", Crate = true, Color = Color3.fromRGB(120, 200, 255), Name = { en = "Electric", tr = "Elektrik" } },
+	fx_neon = { Order = 3, Fx = "neon", Rarity = "uncommon", Crate = true, Color = Color3.fromRGB(80, 255, 160), Name = { en = "Neon Lights", tr = "Neon Işıklar" } },
+	fx_trail = { Order = 4, Fx = "trail", Rarity = "rare", Crate = true, Color = Color3.fromRGB(255, 220, 90), Name = { en = "Motion Trail", tr = "Hareket İzi" } },
+	fx_smoke = { Order = 5, Fx = "smoke", Rarity = "uncommon", Crate = true, Color = Color3.fromRGB(170, 170, 180), Name = { en = "Smoke", tr = "Duman" } },
+	fx_rescue = { Order = 6, Fx = "rescue", Rarity = "epic", Source = "index", Color = Color3.fromRGB(255, 80, 80), Name = { en = "Rescue Siren", tr = "Kurtarma Sireni" } },
+	fx_aura = { Order = 7, Fx = "aura", Rarity = "legendary", Crate = true, Color = Color3.fromRGB(190, 120, 255), Name = { en = "Aura", tr = "Aura" } },
+	fx_rebirth = { Order = 8, Fx = "rebirth", Rarity = "mythic", Source = "rebirth", Color = Color3.fromRGB(255, 230, 120), Name = { en = "Rebirth Halo", tr = "Rebirth Halesi" } },
+	fx_vip = { Order = 9, Fx = "sparkle", Rarity = "legendary", Source = "vip", Color = Color3.fromRGB(255, 205, 60), Name = { en = "VIP Sparkle", tr = "VIP Pırıltı" } },
+	fx_mvp = { Order = 10, Fx = "aura_trail", Rarity = "mythic", Source = "mvp", Color = Color3.fromRGB(80, 230, 255), Name = { en = "MVP Aura", tr = "MVP Aurası" } },
+}
+for id, e in pairs(effects) do
+	e.Kind = "Effect"
+	e.Source = e.Source or "crate"
+	Config.Cosmetics[id] = e
+end
+-- Skin mağazası: Gold ile alınabilen skinler (kutu dışında ikinci yol)
+Config.SkinPrices = { paint_sky = 1500, paint_camo2 = 2500, paint_rose = 4000, paint_ice = 15000, paint_lava = 60000 }
+-- Kutu açınca çıkan nadirlik ağırlıkları
+Config.SkinCrateOdds = { common = 45, uncommon = 30, rare = 15, epic = 7, legendary = 2.5, mythic = 0.5 }
+Config.EffectCrateOdds = { uncommon = 0, rare = 60, epic = 30, legendary = 10 } -- "nadir efekt kutusu": en az Nadir
+Config.DuplicateCash = { common = 300, uncommon = 600, rare = 1500, epic = 4000, legendary = 12000, mythic = 30000, secret = 80000 }
+
+-- Günlük oynama süresi ödülleri: 4x3 ızgara, 120 dakika, her gün sıfırlanır, çıkıp girince kaybolmaz.
+-- Kind: cash, power, boost_power, boost_cash, skin_crate, effect_crate, special_crate. Cash ve güç Rebirth'e göre ölçeklenir.
+Config.PlaytimeRewards = {
+	{ Minutes = 1, Kind = "cash", Amount = 750 },
+	{ Minutes = 5, Kind = "cash", Amount = 300 },
+	{ Minutes = 10, Kind = "power", Amount = 300 },
+	{ Minutes = 15, Kind = "cash", Amount = 500 },
+	{ Minutes = 20, Kind = "boost_power", Amount = 10 },
+	{ Minutes = 30, Kind = "boost_cash", Amount = 15 },
+	{ Minutes = 40, Kind = "cash", Amount = 2000 },
+	{ Minutes = 50, Kind = "skin_crate", Amount = 1 },
+	{ Minutes = 60, Kind = "boost_power", Amount = 20 },
+	{ Minutes = 80, Kind = "cash", Amount = 4000 },
+	{ Minutes = 100, Kind = "effect_crate", Amount = 1 },
+	{ Minutes = 120, Kind = "special_crate", Amount = 1 },
+}
+Config.SpecialCrate = { Cash = 6000, Power = 2500, BotMinRarity = "rare" }
+-- Haftalık giriş: her gün bir ödül, gün kaçarsa seri baştan. 7. gün özel tank skini + büyük Gold.
+Config.WeeklyRewards = {
+	{ Kind = "cash", Amount = 500 },
+	{ Kind = "power", Amount = 600 },
+	{ Kind = "boost_cash", Amount = 30 },
+	{ Kind = "skin_crate", Amount = 1 },
+	{ Kind = "boost_power", Amount = 30 },
+	{ Kind = "bot_crate", Amount = 1 },
+	{ Kind = "weekly_special", Amount = 15000, Cosmetic = "paint_weekly" },
+}
+Config.BotCrateMinRarity = "rare"
+function Config.RewardScale(rebirths)
+	return 1 + 0.5 * (rebirths or 0)
+end
+
+-- VIP / MVP (Game Pass, kalıcı). MVP, VIP'in her şeyini içerir.
+Config.Premium = {
+	vip = { CashMult = 1.25, Slots = 2, Tag = "[VIP]", TagColor = Color3.fromRGB(255, 205, 60), NameColor = Color3.fromRGB(255, 235, 150), Skin = "paint_vip", Effect = "fx_vip" },
+	mvp = { CashMult = 1.5, Slots = 4, Tag = "[MVP]", TagColor = Color3.fromRGB(80, 230, 255), NameColor = Color3.fromRGB(170, 245, 255), Skin = "paint_mvp", Effect = "fx_mvp" },
+}
+
+-- Robot üssü (tycoon)
+Config.BaseStartSlots = 4
+Config.BaseMaxSlots = 16
+Config.SlotPrices = { 2500, 7500, 20000, 60000 } -- Gold ile açılan 4 ek yer
+Config.RebirthSlots = { 3, 6, 10 }              -- bu Rebirth sayılarında +1 yer
+Config.OfflineCapHours = 2
+Config.OfflineRate = 0.5                         -- çevrim dışı kazanç oranı
+Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
+Config.PlotRows = { -140, -215 }
+Config.PlotCols = { -150, -50, 50, 150 }
+
+-- Global liderlik panoları (OrderedDataStore)
+Config.BoardOrder = { "cash", "power", "rebirths", "rescued", "playtime" }
+Config.Boards = {
+	cash = { Store = "RR_Top_Gold_v1", Color = Color3.fromRGB(255, 205, 60), Title = { en = "TOP GOLD", tr = "EN ÇOK GOLD" } },
+	power = { Store = "RR_Top_Power_v1", Color = Color3.fromRGB(255, 120, 60), Title = { en = "TOP POWER", tr = "EN ÇOK GÜÇ" } },
+	rebirths = { Store = "RR_Top_Rebirths_v1", Color = Color3.fromRGB(190, 120, 255), Title = { en = "TOP REBIRTHS", tr = "EN ÇOK REBIRTH" } },
+	rescued = { Store = "RescueRobot_Rescued_v1", Color = Color3.fromRGB(70, 200, 255), Title = { en = "TOP RESCUED", tr = "EN ÇOK KURTARAN" } },
+	playtime = { Store = "RR_Top_Playtime_v1", Color = Color3.fromRGB(90, 220, 120), Title = { en = "TOP PLAYTIME", tr = "EN UZUN OYNAYAN" } },
+}
+
+Config.Titles.collector = { en = "Master Collector", tr = "Usta Koleksiyoncu" }
+
 -- Kayıt
 Config.ProfileStore = "RescueRobot_Profile_v1"
 Config.LeaderboardStore = "RescueRobot_Rescued_v1"
-Config.DataVersion = 4
+Config.DataVersion = 5
 Config.AutosaveInterval = 120
 Config.SessionLockTimeout = 120
 Config.LeaderboardRefresh = 60
@@ -403,7 +629,8 @@ local function gripCapacity(level)
 	return n
 end
 
-function Config.GetStats(equipped, statLevels)
+function Config.GetStats(equipped, statLevels, tankId)
+	local tank = Config.Tanks[tankId or "starter"] or Config.Tanks.starter
 	local function lv(name)
 		local s = statLevels and statLevels[name]
 		return (s and s.Level) or 1
@@ -413,16 +640,19 @@ function Config.GetStats(equipped, statLevels)
 	local tool = Config.Parts[equipped.Tool] or Config.Parts.rescue_claw
 	local battery = Config.Parts[equipped.Battery] or Config.Parts.power_cell
 	local utility = Config.Parts[equipped.Utility] or Config.Parts.no_utility
-	local speed = motor.Speed * (1 + Config.EngineSpeedPerLevel * (lv("Engine") - 1))
+	local speed = motor.Speed * (1 + Config.EngineSpeedPerLevel * (lv("Engine") - 1)) * tank.Speed
 	return {
+		Tank = tankId or "starter",
+		RescueSpeed = tank.RescueSpeed,
+		PowerMult = tank.PowerMult,
 		Speed = math.floor(speed * 10 + 0.5) / 10,
 		GroundMult = drive.GroundMult or 1,
 		RubbleMult = drive.RubbleMult or 1,
 		WaterMult = drive.WaterMult or 1,
 		RubbleReduction = utility.RubbleReduction or 0,
 		Range = tool.Range + (utility.RangeBonus or 0) + (lv("Grip") - 1),
-		Capacity = tool.Capacity + gripCapacity(lv("Grip")),
-		Duration = battery.Duration + Config.BatterySecondsPerLevel * (lv("Battery") - 1),
+		Capacity = tool.Capacity + gripCapacity(lv("Grip")) + tank.Capacity,
+		Duration = battery.Duration + Config.BatterySecondsPerLevel * (lv("Battery") - 1) + tank.Durability,
 		Climb = math.min(Config.MaxClimb, Config.BaseClimb + Config.ClimbPerLevel * (lv("Suspension") - 1) + (drive.ClimbBonus or 0)),
 		Power = lv("Power") + (tool.PowerBonus or 0),
 		Floats = drive.Floats == true,

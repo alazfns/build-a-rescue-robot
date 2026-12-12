@@ -4,7 +4,15 @@
 -- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local CollectionService = game:GetService("CollectionService")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local okTanks, TankModels = pcall(function()
+	return require(Shared:WaitForChild("TankModels", 5))
+end)
+if not okTanks then
+	TankModels = nil
+end
 
 local RobotService = {}
 
@@ -107,6 +115,19 @@ function RobotService.Build(character, equipped, statLevels, look)
 	end
 	local BALL = Enum.PartType.Ball
 
+	-- v2.0: gövde + yürüyüş takımı tankın kendi modelinden (TankModels). Model yoksa eski görünüm.
+	local tankId = (look and look.tank) or "starter"
+	local tankOk = false
+	if TankModels then
+		tankOk = pcall(TankModels.Build, tankId, { drive = equipped.Drive, paint = PAINT, paintMaterial = PAINT_MAT }, piece)
+		if tankOk and not (model:FindFirstChild("Chassis") and model:FindFirstChild("Visor")) then
+			tankOk = false
+		end
+		if not tankOk then
+			model:ClearAllChildren()
+		end
+	end
+	if not tankOk then
 	-- Şasi ve kabin
 	piece("Chassis", Vector3.new(5, 1.4, 6), 0, 1.9, 0, PAINT, PAINT_MAT)
 	piece("ChassisStripe", Vector3.new(5.1, 0.35, 6.1), 0, 1.5, 0, DARK, Enum.Material.SmoothPlastic)
@@ -134,6 +155,7 @@ function RobotService.Build(character, equipped, statLevels, look)
 			end
 		end
 	end
+	end -- tankOk değilse
 
 	-- Motor (arka)
 	if equipped.Motor == "turbo_motor" then
@@ -173,7 +195,7 @@ function RobotService.Build(character, equipped, statLevels, look)
 		toolPiece("ClawR", Vector3.new(0.3, 0.3, 1.2), 0.45, 2.6, -5.2, CLAW, CLAW_MAT, CFrame.Angles(0, math.rad(-20), 0))
 	end
 	-- kapasite kadar taşıma yuvası (kabin üstünde sarı çerçeve)
-	local cap = Config.GetStats(equipped, statLevels).Capacity
+	local cap = Config.GetStats(equipped, statLevels, tankId).Capacity
 	for i = 1, cap do
 		local x = RobotService.SlotX(i, cap)
 		piece("CargoPad", Vector3.new(2.1, 0.15, 2.1), x, 4.18, 0.7, YELLOW, Enum.Material.Neon)
@@ -213,6 +235,12 @@ function RobotService.Build(character, equipped, statLevels, look)
 	light.Color = Color3.fromRGB(255, 240, 210)
 	light.Parent = model:FindFirstChild("Visor")
 
+	-- v2.0 efektler: ucuz (düşük Rate), hepsi "RobotFX" etiketli; Performans modunda istemci kapatır.
+	local fx = look and look.effect
+	if fx and fx.Fx and fx.Fx ~= "none" then
+		RobotService.AddEffect(model, fx.Fx, fx.Color or Color3.new(1, 1, 1), g)
+	end
+
 	-- İsim + unvan etiketi (başkaları görür, oyuncunun kendisi görmez)
 	if look and look.name then
 		local tag = Instance.new("BillboardGui")
@@ -230,6 +258,14 @@ function RobotService.Build(character, equipped, statLevels, look)
 		nameLabel.TextColor3 = Color3.new(1, 1, 1)
 		nameLabel.TextStrokeTransparency = 0.4
 		nameLabel.Text = look.name
+		-- VIP / MVP etiketi (MVP sahibinde yalnız MVP)
+		local prem = look.premium and Config.Premium[look.premium]
+		if prem then
+			nameLabel.RichText = true
+			local c = prem.TagColor
+			nameLabel.Text = string.format('<font color="rgb(%d,%d,%d)">%s</font> %s', math.floor(c.R * 255), math.floor(c.G * 255), math.floor(c.B * 255), prem.Tag, look.name)
+			nameLabel.TextColor3 = prem.NameColor
+		end
 		nameLabel.Parent = tag
 		if look.title then
 			local t = Instance.new("TextLabel")
@@ -251,6 +287,89 @@ function RobotService.Build(character, equipped, statLevels, look)
 
 	model.Parent = character
 	return model
+end
+
+-- Efekt kurulumu. Kaynak: yalnız Roblox'un yerleşik varsayılan parçacık dokusu (asset ID yok).
+local function emitter(parent, color, props)
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 0.6
+	e.Rate = 8
+	e.Lifetime = NumberRange.new(0.5, 0.9)
+	e.Speed = NumberRange.new(1, 3)
+	e.Size = NumberSequence.new(0.6, 0)
+	e.SpreadAngle = Vector2.new(25, 25)
+	for k, v in pairs(props or {}) do
+		e[k] = v
+	end
+	e.Parent = parent
+	CollectionService:AddTag(e, "RobotFX")
+	return e
+end
+
+local function fxAttachment(parent, pos)
+	local a = Instance.new("Attachment")
+	a.Position = pos
+	a.Parent = parent
+	return a
+end
+
+function RobotService.AddEffect(model, kind, color, g)
+	local chassis = model:FindFirstChild("Chassis")
+	if not chassis then
+		return
+	end
+	-- Chassis'in kendi uzayında: arka = +Z, alt yüz = -Size.Y/2
+	local back = fxAttachment(chassis, Vector3.new(0, 0.6, 3.2))
+	local under = fxAttachment(chassis, Vector3.new(0, -chassis.Size.Y / 2 - 0.4, 0))
+	if kind == "fire" then
+		emitter(back, color, { Rate = 18, Speed = NumberRange.new(3, 5), Size = NumberSequence.new(1.1, 0), Acceleration = Vector3.new(0, 6, 0), LightEmission = 1 })
+	elseif kind == "electric" then
+		emitter(chassis, color, { Rate = 10, Speed = NumberRange.new(4, 7), Lifetime = NumberRange.new(0.15, 0.3), Size = NumberSequence.new(0.35, 0), LightEmission = 1 })
+	elseif kind == "neon" then
+		local l = Instance.new("PointLight")
+		l.Color = color
+		l.Range = 12
+		l.Brightness = 2.5
+		l.Parent = under
+		CollectionService:AddTag(l, "RobotFX")
+	elseif kind == "trail" or kind == "aura_trail" then
+		local a0 = fxAttachment(chassis, Vector3.new(-2.2, -0.3, 3))
+		local a1 = fxAttachment(chassis, Vector3.new(2.2, -0.3, 3))
+		local t = Instance.new("Trail")
+		t.Attachment0, t.Attachment1 = a0, a1
+		t.Color = ColorSequence.new(color)
+		t.Transparency = NumberSequence.new(0.3, 1)
+		t.Lifetime = 0.45
+		t.LightEmission = 0.7
+		t.Parent = chassis
+		CollectionService:AddTag(t, "RobotFX")
+		if kind == "aura_trail" then
+			emitter(under, color, { Rate = 10, Speed = NumberRange.new(0.5, 1.5), Size = NumberSequence.new(1.4, 0), Lifetime = NumberRange.new(0.8, 1.2), Acceleration = Vector3.new(0, 3, 0) })
+		end
+	elseif kind == "smoke" then
+		emitter(back, color, { Rate = 7, LightEmission = 0, Speed = NumberRange.new(1, 2), Size = NumberSequence.new(0.8, 2), Transparency = NumberSequence.new(0.4, 1), Lifetime = NumberRange.new(1, 1.6), Acceleration = Vector3.new(0, 2, 0) })
+	elseif kind == "rescue" then
+		local l = Instance.new("PointLight")
+		l.Color = color
+		l.Range = 14
+		l.Brightness = 3
+		l.Parent = chassis
+		CollectionService:AddTag(l, "RobotFX")
+		CollectionService:AddTag(l, "SirenLight")
+	elseif kind == "aura" then
+		emitter(under, color, { Rate = 12, Speed = NumberRange.new(0.5, 1.5), Size = NumberSequence.new(1.6, 0), Lifetime = NumberRange.new(0.9, 1.4), Acceleration = Vector3.new(0, 3, 0) })
+	elseif kind == "rebirth" then
+		emitter(under, color, { Rate = 6, Speed = NumberRange.new(2, 3), Size = NumberSequence.new(0.5, 0), Lifetime = NumberRange.new(1, 1.5), Acceleration = Vector3.new(0, 4, 0), LightEmission = 1 })
+		local l = Instance.new("PointLight")
+		l.Color = color
+		l.Range = 10
+		l.Brightness = 1.5
+		l.Parent = under
+		CollectionService:AddTag(l, "RobotFX")
+	elseif kind == "sparkle" then
+		emitter(chassis, color, { Rate = 6, Speed = NumberRange.new(0.5, 1), Size = NumberSequence.new(0.4, 0), Lifetime = NumberRange.new(0.8, 1.2), LightEmission = 1 })
+	end
 end
 
 function RobotService.SlotX(slotIndex, capacity)

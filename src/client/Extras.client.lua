@@ -167,12 +167,29 @@ pg.DescendantAdded:Connect(hookButton)
 game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt)
 	local model = prompt.Parent and prompt.Parent.Parent
 	local rarity = model and model:GetAttribute("RescueRarity")
-	if rarity then chime(rarity == "legend" and CHIME_BIG or CHIME_SMALL, 0.45) end
+	local def = rarity and Config.Rarities[rarity]
+	if def and def.Order >= 5 then
+		chime(CHIME_BIG, 0.45)
+	elseif def and def.Order >= 3 then
+		chime(CHIME_SMALL, 0.45)
+	end
 end)
 
+local function rarityChime(rarity, volume)
+	local def = Config.Rarities[rarity]
+	chime((def and def.Order >= 5) and CHIME_BIG or CHIME_SMALL, volume)
+end
 local SOUND_FOR = {
-	rare_gold = function() chime(CHIME_SMALL) end,
-	rare_legend = function() chime(CHIME_BIG) end,
+	x_bot = function(args)
+		rarityChime(args and args[2], 0.5)
+	end,
+	x_rare = function()
+		chime(CHIME_BIG, 0.8)
+	end,
+	x_crate = function(args)
+		local def = Config.Rarities[args and args[3]]
+		chime((def and def.Order >= 4) and CHIME_BIG or CHIME_SMALL, 0.7)
+	end,
 	pickup = function()
 		play("thud", 0.7, 1.3)
 	end,
@@ -213,10 +230,10 @@ local SOUND_FOR = {
 		play("thud", 0.4, 0.7)
 	end,
 }
-Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key)
+Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	local fn = SOUND_FOR[key]
 	if fn then
-		fn()
+		fn(type(args) == "table" and args or nil)
 	end
 end)
 
@@ -251,7 +268,7 @@ if workspace.CurrentCamera then
 end
 
 -- Sağda, hediye/günlük ödül sütununun altında
-local menu = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0.34, 80), Size = UDim2.fromOffset(200, 170), BackgroundTransparency = 1 }, gui)
+local menu = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0.38, 80), Size = UDim2.fromOffset(200, 170), BackgroundTransparency = 1 }, gui)
 make("UIListLayout", { Padding = UDim.new(0, 8) }, menu)
 
 local panel = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(800, 500), BackgroundColor3 = TH.panel, Visible = false }, gui)
@@ -298,8 +315,17 @@ local function openPanel(name)
 	if main then
 		main:SetAttribute("CloseMain", os.clock())
 	end
+	local prog = player.PlayerGui:FindFirstChild("RescueProgress")
+	if prog then
+		prog:SetAttribute("CloseProgress", os.clock())
+	end
 	renderers[name]()
 end
+gui:GetAttributeChangedSignal("CloseExtras"):Connect(function()
+	if panel.Visible then
+		openPanel(nil)
+	end
+end)
 local closeBtn = button(panel, "X", TH.red, UDim2.fromOffset(52, 52), function()
 	openPanel(nil)
 end)
@@ -368,7 +394,7 @@ renderers.daily = function()
 end
 
 ---------------------------------------------------------------- KOLEKSİYON
-local collTab = "Paint"
+local collTab = "Claw"
 renderers.collection = function()
 	panelTitle.Text = L("m_collection") .. "   ★ " .. (state.rewards and state.rewards.totalStars or 0)
 	panelStroke.Color = TH.purple
@@ -376,10 +402,20 @@ renderers.collection = function()
 	if not r then
 		return
 	end
-	panelTitle.Text = panelTitle.Text .. " · " .. L("rare_count", state.rareRescued or 0)
+	local rareN = 0
+	local mj = state.major
+	if mj and mj.bots then
+		for bid, cnt in pairs(mj.bots) do
+			local bdef = Config.Bots[bid]
+			if bdef and cnt > 0 and Config.Rarities[bdef.Rarity].Order >= Config.Rarities.rare.Order then
+				rareN = rareN + cnt
+			end
+		end
+	end
+	panelTitle.Text = panelTitle.Text .. " · " .. L("rare_count", rareN)
 	local tabs = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, content)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, tabs)
-	for _, t in ipairs({ "Paint", "Claw", "Pets", "PetSkin" }) do
+	for _, t in ipairs({ "Claw", "Pets", "PetSkin" }) do
 		button(tabs, L("tab_" .. t), collTab == t and TH.purple or TH.gray, UDim2.fromOffset(150, 40), function()
 			collTab = t
 			openPanel("collection")
@@ -511,7 +547,7 @@ local batteryBtn = button(gui, L("battery_refill"), TH.yellow, UDim2.fromOffset(
 	end
 end)
 batteryBtn.AnchorPoint = Vector2.new(1, 0)
-batteryBtn.Position = UDim2.new(1, -16, 0.34, 60)
+batteryBtn.Position = UDim2.new(1, -16, 0.38, 60)
 batteryBtn.Visible = false
 task.spawn(function()
 	while true do
@@ -856,7 +892,7 @@ corner(trFill, 6)
 local boostLine = text(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -124), Size = UDim2.fromOffset(340, 22), TextSize = 16, TextColor3 = TH.orange, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.5, Text = "" })
 
 -- acil çağrı / seri şeridi (üst orta, görev HUD'unun altında kalmasın diye garajda)
-local alert = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(560, 46), BackgroundColor3 = TH.red, Visible = false }, gui)
+local alert = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86), Size = UDim2.fromOffset(560, 46), BackgroundColor3 = TH.red, Visible = false }, gui)
 corner(alert, 12)
 local alertText = text(alert, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextColor3 = TH.text, Text = "" })
 
@@ -875,9 +911,11 @@ local function goalLine()
 		return L("starter_head", st.index, st.total), N(def.Text), "+$" .. st.cash .. (st.pet and " 🛸" or ""), st.progress / st.goal, st.progress .. "/" .. st.goal
 	end
 	-- zincir bittiyse: en yakın günlük görev, yoksa sıradaki robot seviyesi ödülü
-	if state and state.daily and state.rewards and not state.rewards.cosmetics.Owned.petskin_dawn then
-		local day = state.daily.day or 1
-		return L("streak_title"), L("streak_hint", day), L("dawn_skin"), day / 7, nil
+	local wk = state and state.major and state.major.weekly
+	if wk and wk.day and state.rewards and not state.rewards.cosmetics.Owned.paint_weekly then
+		local day = wk.day
+		local hint = wk.available and L("p_wk_goal_claim", day) or L("p_wk_goal_wait", day)
+		return L("p_wk_streak_head"), hint, L("p_wk_goal_skin"), (wk.available and (day - 1) or day) / 7, nil
 	end
 	local q = state and state.rewards and state.rewards.quests
 	if q then

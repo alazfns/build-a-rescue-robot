@@ -50,7 +50,8 @@ local state = nil
 local openPanelName = nil
 local selectedSlot = "Drive"
 local selectedLevel = {} -- görev id -> seçilen seviye
-local refreshRewards -- ileri bildirim
+local boostLeft = { power = 0, cash = 0 } -- state geldiği andaki kalan saniyeler
+local boostRecv = os.clock()
 local trainHudRef = nil
 local warnedSave = false
 
@@ -150,47 +151,88 @@ end
 local topBar = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
 	Position = UDim2.new(0.5, 0, 0, 8),
-	Size = UDim2.fromOffset(540, 46),
+	Size = UDim2.fromOffset(780, 46),
 	BackgroundTransparency = 1,
 }, gui)
 make("UIListLayout", {
 	FillDirection = Enum.FillDirection.Horizontal,
 	HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	Padding = UDim.new(0, 10),
+	Padding = UDim.new(0, 8),
 }, topBar)
 
 local function pill(color, width)
 	local f = make("Frame", { Size = UDim2.fromOffset(width, 46), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08 }, topBar)
 	corner(f, 23)
 	stroke(f, color, 2)
-	return text(f, { Size = UDim2.fromScale(1, 1), TextSize = 22, TextColor3 = color, Text = "" })
+	local lbl = text(f, { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextSize = 22, TextColor3 = color, Text = "", TextWrapped = false })
+	lbl.TextScaled = true
+	make("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 9 }, lbl)
+	make("UIScale", { Scale = 1 }, f)
+	return lbl
 end
-local cashLabel = pill(TH.green, 200)
-local levelLabel = pill(TH.yellow, 170)
-local rescuedLabel = pill(TH.cyan, 190)
+local function abbr(n)
+	n = tonumber(n) or 0
+	local a = math.abs(n)
+	local out
+	if a >= 1e12 then
+		out = string.format("%.1fT", n / 1e12)
+	elseif a >= 1e9 then
+		out = string.format("%.1fB", n / 1e9)
+	elseif a >= 1e6 then
+		out = string.format("%.1fM", n / 1e6)
+	elseif a >= 1e4 then
+		out = string.format("%.1fK", n / 1e3)
+	else
+		out = tostring(math.floor(n + 0.5))
+	end
+	out = string.gsub(out, "%.0(%a)$", "%1")
+	return out
+end
+local cashLabel = pill(TH.green, 170)
+local powerLabel = pill(TH.orange, 140)
+local rebirthLabel = pill(Color3.fromRGB(190, 120, 255), 110)
+local levelLabel = pill(TH.yellow, 130)
+local rescuedLabel = pill(TH.cyan, 150)
+
+-- x2 takviye rozetleri (üst şeridin altında)
+local badges = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(400, 22), BackgroundTransparency = 1,
+}, gui)
+make("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8),
+}, badges)
+local function badge(color)
+	local f = make("Frame", { Size = UDim2.fromOffset(150, 22), BackgroundColor3 = TH.panel, Visible = false }, badges)
+	corner(f, 11)
+	stroke(f, color, 2)
+	return text(f, { Size = UDim2.fromScale(1, 1), TextSize = 15, TextColor3 = color, Text = "" })
+end
+local powerBadge = badge(TH.orange)
+local cashBadge = badge(TH.green)
 
 -- Sol menü
 local menu = make("Frame", {
 	AnchorPoint = Vector2.new(0, 0.5),
 	Position = UDim2.new(0, 16, 0.52, -12), -- Kısa ekranlarda alt hedef kartına yer bırakır.
-	Size = UDim2.fromOffset(190, 300),
+	Size = UDim2.fromOffset(190, 346),
 	BackgroundTransparency = 1,
 }, gui)
-make("UIListLayout", { Padding = UDim.new(0, 12) }, menu)
+menu.Name = "Menu"
+make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 
 local openPanel -- ileri bildirim
-button(menu, L("garage"), TH.orange, UDim2.fromOffset(190, 64), function()
+button(menu, L("garage"), TH.orange, UDim2.fromOffset(190, 56), function()
 	openPanel("garage")
-end)
-button(menu, L("robot"), TH.green, UDim2.fromOffset(190, 64), function()
+end).LayoutOrder = 1
+button(menu, L("robot"), TH.green, UDim2.fromOffset(190, 56), function()
 	openPanel("robot")
-end)
-button(menu, L("missions"), TH.cyan, UDim2.fromOffset(190, 64), function()
+end).LayoutOrder = 2
+button(menu, L("missions"), TH.cyan, UDim2.fromOffset(190, 56), function()
 	openPanel("missions")
-end)
-button(menu, L("ranks"), TH.yellow, UDim2.fromOffset(190, 64), function()
-	openPanel("ranks")
-end)
+end).LayoutOrder = 3
+-- Progress.client.lua buraya TANKLAR / ROBOTLARIM / REBIRTH / KOZMETİK / INDEX düğmelerini koyar
+local dock = make("Frame", { Name = "ProgressDock", Size = UDim2.fromOffset(190, 148), BackgroundTransparency = 1, LayoutOrder = 10 }, menu)
+make("UIGridLayout", { CellSize = UDim2.fromOffset(91, 44), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, dock)
 
 -- Panel
 local panel = make("Frame", {
@@ -227,7 +269,7 @@ local content = make("Frame", {
 -- Görev HUD
 local missionHud = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 62),
+	Position = UDim2.new(0.5, 0, 0, 84),
 	Size = UDim2.fromOffset(520, 104),
 	BackgroundColor3 = TH.panel,
 	BackgroundTransparency = 0.08,
@@ -255,7 +297,7 @@ local hudInfo = text(missionHud, {
 })
 
 local hint = text(gui, {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 174), Size = UDim2.fromOffset(640, 50),
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 196), Size = UDim2.fromOffset(640, 50),
 	TextSize = 20, TextColor3 = TH.yellow, TextStrokeTransparency = 0.4, Text = "", Visible = false,
 })
 
@@ -272,7 +314,7 @@ returnBtn.Visible = false
 
 -- Bildirimler
 local toasts = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 230), Size = UDim2.fromOffset(520, 300),
+	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 252), Size = UDim2.fromOffset(520, 300),
 	BackgroundTransparency = 1,
 }, gui)
 make("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center }, toasts)
@@ -434,7 +476,7 @@ local function renderRobot()
 	end
 	text(content, {
 		Position = UDim2.new(0, 0, 1, -48), Size = UDim2.new(1, 0, 0, 22), TextSize = 17, TextColor3 = TH.green,
-		Text = L("workers", state.workerPay or 0),
+		Text = L("p_base_income", string.format("%.1f", (state.major and state.major.income) or 0)),
 	})
 	text(content, {
 		Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 22), Font = FONT_REG, TextSize = 15, TextColor3 = TH.muted,
@@ -541,42 +583,6 @@ local function renderMissions()
 	end
 end
 
-local function renderRanks()
-	panelTitle.Text = L("ranks")
-	clear(content)
-	local header = text(content, { Size = UDim2.new(1, 0, 0, 30), TextSize = 18, TextColor3 = TH.cyan, Text = L("loading") })
-	local list = make("Frame", { Position = UDim2.fromOffset(0, 40), Size = UDim2.new(1, 0, 1, -40), BackgroundTransparency = 1 }, content)
-	make("UIListLayout", { Padding = UDim.new(0, 6) }, list)
-	task.spawn(function()
-		local ok, res = pcall(function()
-			return Request:InvokeServer("GetLeaderboard")
-		end)
-		if openPanelName ~= "ranks" or not header.Parent then
-			return
-		end
-		if not ok or type(res) ~= "table" or not res.ok then
-			header.Text = L("server_board")
-			return
-		end
-		header.Text = res.board.global and L("global_board") or L("server_board")
-		header.TextColor3 = res.board.global and TH.cyan or TH.yellow
-		if #res.board.entries == 0 then
-			text(list, { Size = UDim2.new(1, 0, 0, 30), TextColor3 = TH.muted, Text = L("empty_board") })
-		end
-		for i, e in ipairs(res.board.entries) do
-			if i > 10 then
-				break
-			end
-			local r = make("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = (i % 2 == 0) and TH.card or TH.bg }, list)
-			corner(r, 8)
-			local medal = (i == 1 and TH.yellow) or (i == 2 and Color3.fromRGB(210, 215, 225)) or (i == 3 and TH.orange) or TH.text
-			text(r, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(0, 60, 1, 0), TextSize = 20, TextColor3 = medal, TextXAlignment = Enum.TextXAlignment.Left, Text = "#" .. i })
-			text(r, { Position = UDim2.fromOffset(72, 0), Size = UDim2.new(1, -220, 1, 0), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Text = tostring(e.name) })
-			text(r, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 140, 1, 0), TextSize = 20, TextColor3 = TH.green, TextXAlignment = Enum.TextXAlignment.Right, Text = tostring(e.value) })
-		end
-	end)
-end
-
 openPanel = function(name)
 	if name == nil or (state and state.run) then
 		openPanelName = nil
@@ -585,6 +591,7 @@ openPanel = function(name)
 	end
 	openPanelName = name
 	panel.Visible = true
+	gui:SetAttribute("ProgressClose", os.clock())
 	if trainHudRef then
 		trainHudRef.Visible = false
 	end
@@ -594,8 +601,6 @@ openPanel = function(name)
 		renderMissions()
 	elseif name == "robot" then
 		renderRobot()
-	elseif name == "ranks" then
-		renderRanks()
 	end
 end
 
@@ -653,58 +658,13 @@ Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
 	TweenService:Create(summary, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(520, 330) }):Play()
 end)
 
----------------------------------------------------------------- AFK: hediye, günlük ödül, eğitim çubuğu
+---------------------------------------------------------------- Sağ sütun: ÖDÜLLER ve GİRİŞ düğmelerini Progress.client.lua doldurur
 local rewardCol = make("Frame", {
-	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.34, 0), Size = UDim2.fromOffset(200, 122),
+	Name = "RewardCol",
+	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.38, 0), Size = UDim2.fromOffset(200, 122),
 	BackgroundTransparency = 1,
 }, gui)
-make("UIListLayout", { Padding = UDim.new(0, 10) }, rewardCol)
-local giftDeadline = nil
-local giftCash = 0
-local giftBtn = button(rewardCol, L("gift"), TH.gray, UDim2.fromOffset(200, 56), function()
-	invoke("ClaimGift")
-end)
-local dailyBtn = button(rewardCol, L("daily"), TH.gray, UDim2.fromOffset(200, 56), function()
-	invoke("ClaimDaily")
-end)
-
-refreshRewards = function(s)
-	if s.gift then
-		giftDeadline = os.clock() + s.gift.remaining
-		giftCash = s.gift.cash
-		giftBtn.Visible = true
-	else
-		giftDeadline = nil
-		giftBtn.Visible = false
-	end
-	if s.daily and s.daily.available then
-		dailyBtn.Text = L("daily_claim", s.daily.day, s.daily.cash)
-		dailyBtn.BackgroundColor3 = TH.yellow
-		dailyBtn.TextColor3 = TH.bg
-	else
-		dailyBtn.Text = L("daily") .. ": " .. L("daily_done")
-		dailyBtn.BackgroundColor3 = TH.gray
-		dailyBtn.TextColor3 = TH.text
-	end
-end
-
-task.spawn(function()
-	while true do
-		if giftDeadline then
-			local left = giftDeadline - os.clock()
-			if left <= 0 then
-				giftBtn.Text = L("gift_claim", giftCash)
-				giftBtn.BackgroundColor3 = TH.green
-				giftBtn.TextColor3 = TH.bg
-			else
-				giftBtn.Text = L("gift_in", string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60)))
-				giftBtn.BackgroundColor3 = TH.card
-				giftBtn.TextColor3 = TH.text
-			end
-		end
-		task.wait(0.5)
-	end
-end)
+make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, rewardCol)
 
 local trainHud = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(460, 92),
@@ -748,13 +708,21 @@ end)
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
-	cashLabel.Text = "$ " .. tostring(s.cash)
+	cashLabel.Text = "$ " .. abbr(s.cash)
 	levelLabel.Text = L("robot_level", s.robotLevel or 1)
-	refreshRewards(s)
+	local mj = s.major
+	powerLabel.Text = "⚡ " .. abbr(mj and mj.power or 0)
+	rebirthLabel.Text = "♻ " .. tostring(mj and mj.rebirths or 0)
+	boostLeft.power = mj and mj.boosts and mj.boosts.power or 0
+	boostLeft.cash = mj and mj.boosts and mj.boosts.cash or 0
+	boostRecv = os.clock()
 	rescuedLabel.Text = L("rescued") .. ": " .. tostring(s.totalRescued)
 	if oldCash and s.cash > oldCash then
-		cashLabel.TextSize = 28
-		TweenService:Create(cashLabel, TweenInfo.new(0.3), { TextSize = 22 }):Play()
+		local ps = cashLabel.Parent:FindFirstChildOfClass("UIScale")
+		if ps then
+			ps.Scale = 1.12
+			TweenService:Create(ps, TweenInfo.new(0.3), { Scale = 1 }):Play()
+		end
 	end
 
 	local inRun = s.run ~= nil
@@ -814,6 +782,9 @@ end)
 
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	args = type(args) == "table" and args or {}
+	if string.sub(tostring(key), 1, 2) == "x_" then
+		return -- Progress.client.lua işler
+	end
 	local color = TH.text
 	if key == "level_up" then
 		args = { L("stat_" .. tostring(args[1])), args[2] }
@@ -824,6 +795,24 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 		color = TH.red
 	end
 	toast(L(key, unpack(args)), color)
+end)
+
+-- x2 takviye rozetleri: kalan süre her yarım saniyede güncellenir
+task.spawn(function()
+	while true do
+		local el = os.clock() - boostRecv
+		local pl = boostLeft.power - el
+		local cl = boostLeft.cash - el
+		powerBadge.Parent.Visible = pl > 0
+		cashBadge.Parent.Visible = cl > 0
+		if pl > 0 then
+			powerBadge.Text = string.format("⚡ x2  %d:%02d", math.floor(pl / 60), math.floor(pl % 60))
+		end
+		if cl > 0 then
+			cashBadge.Text = string.format("💰 x2  %d:%02d", math.floor(cl / 60), math.floor(cl % 60))
+		end
+		task.wait(0.5)
+	end
 end)
 
 -- Batarya sayacı
@@ -882,8 +871,16 @@ local function wantedDirection()
 	end
 	fwd = fwd.Unit
 	local right = Vector3.new(-fwd.Z, 0, fwd.X)
-	local d = right * mv.X - fwd * mv.Z
-	return d.Magnitude > 0 and d.Unit or Vector3.zero
+	-- v2.0: geri (S) yalnız geri vitestir; ileri ve yan girdiler kameranın yatay yönüne göre hedeftir.
+	-- Kameranın yukarı/aşağı açısı yön hesabına girmez (yalnız yatay bileşen).
+	if mv.Z > 0.5 and math.abs(mv.X) < 0.5 then
+		return Vector3.zero, true
+	end
+	local d = right * mv.X - fwd * math.min(mv.Z, 0)
+	if d.Magnitude < 0.05 then
+		d = fwd
+	end
+	return d.Unit, false
 end
 RunService:BindToRenderStep("RobotDrive", Enum.RenderPriority.Character.Value + 1, function(dt)
 	local char = player.Character
@@ -899,29 +896,34 @@ RunService:BindToRenderStep("RobotDrive", Enum.RenderPriority.Character.Value + 
 		return
 	end
 	hum.AutoRotate = false
-	local want = wantedDirection()
+	local want, reverse = wantedDirection()
 	local look = hrp.CFrame.LookVector
 	local flatLook = Vector3.new(look.X, 0, look.Z)
 	if flatLook.Magnitude < 0.01 then
 		return
 	end
 	flatLook = flatLook.Unit
-	local moving = want.Magnitude > 0.1
+	local moving = reverse or want.Magnitude > 0.1
 	local dir = Vector3.zero
 	if moving then
-		local w = Vector3.new(want.X, 0, want.Z).Unit
-		local dot = flatLook:Dot(w)
-		if dot < -0.35 then
-			-- geri vites
+		if reverse then
+			-- geri vites: dönmeden yarım hızla geri
 			dir = -flatLook * 0.5
 		else
+			-- v2.0 (PDF 11): W ile tank kameranın baktığı yöne gider; kamera dönünce tank da döner.
+			-- Dönüş hızlı ve yumuşak: üstel yaklaşma + Handling'e bağlı en düşük açısal hız.
+			local w = Vector3.new(want.X, 0, want.Z).Unit
+			local dot = flatLook:Dot(w)
 			local cross = flatLook:Cross(w).Y
 			local angle = math.acos(math.clamp(dot, -1, 1))
-			local step = math.min(angle, math.rad(turn) * dt)
+			local fast = math.rad(math.max(turn * 3, 360)) * dt
+			local smooth = angle * (1 - math.exp(-14 * dt))
+			local step = math.min(angle, math.max(fast, smooth))
 			local sign = (cross >= 0) and -1 or 1
-			hrp.CFrame = hrp.CFrame * CFrame.Angles(0, -sign * step, 0)
+			-- yalnız Y ekseninde döndür (konum korunur, titreme olmaz)
+			hrp.CFrame = CFrame.new(hrp.Position) * CFrame.Angles(0, -sign * step, 0) * (hrp.CFrame - hrp.Position)
 			local newLook = Vector3.new(hrp.CFrame.LookVector.X, 0, hrp.CFrame.LookVector.Z).Unit
-			dir = newLook * math.max(0.2, newLook:Dot(w))
+			dir = newLook * math.max(0.55, newLook:Dot(w))
 		end
 		driveFactor = math.min(1, driveFactor + dt / accel)
 	else

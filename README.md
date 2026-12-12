@@ -1,4 +1,34 @@
-# Build a Rescue Robot! (v1.2.0)
+# Build a Rescue Robot! (v2.0.0)
+
+## v2.0 Major Update (12 Aralık 2026)
+
+Alaz'ın "Major Update" PDF'i bu oyuna şöyle eşlendi:
+- "Tank": oyuncunun kurtarma aracı.
+- "Gold": para ($).
+- "Bench": eğitim alanının arkasındaki yeni **Güç Tezgâhları** sırası (z = 96).
+
+Altı stat istasyonu ve görev geometrisi değişmedi. Bütün sayılar `src/shared/Config.lua` → "v2.0 MAJOR UPDATE" bölümünde.
+
+| PDF | Oyunda | Dosya |
+|---|---|---|
+| 1 Rebirth | Güç tezgâhta kazanılır, görev Gold'una çarpan verir. Rebirth gücü sıfırlar, kalıcı x0,5 çarpan ekler. Tezgâhlar 0/1/2/5/10 rebirth'te açılır, ayrıca Premium tezgâh var. | ProgressService, WorldService.BuildBenches |
+| 2 Günlük oynama süresi | 12 ödül, 120 dk, 4x3 ızgara. Her gün sıfırlanır, çıkıp girince kaybolmaz. Eski oturum hediyesinin yerini aldı. | ProgressService, Progress.client |
+| 3 Haftalık giriş | 7 gün. 7. gün Gün Doğumu tank skini ve büyük Gold. Eski günlük para serisinin yerini aldı. | ProgressService |
+| 4 Tanklar | 10 tank, her biri ayrı model. Gold, rebirth şartı ya da Robux ile alınır. Özellikler: hız, güç çarpanı, kapasite, kurtarma hızı, dayanıklılık. | Config.Tanks, TankModels, RobotService |
+| 5 Skin / efekt | 7 nadirlik. Skin ve efekt kutuları, Gold'la alınan skinler, 11 efekt. Hepsi kozmetik. | Config.Cosmetics, RobotService.AddEffect |
+| 6 VIP / MVP | Game Pass. Etiket isim etiketinde ve sohbette görünür. x1,25 / x1,5 Gold, +2 / +4 üs yeri, özel skin ve efekt. | ProgressService, ShopService |
+| 7 Liderlik | Soldaki sıralama kalktı. Yerine 5 fiziksel global pano var (OrderedDataStore). | LeaderboardService |
+| 8 Nadirlik | 21 robot, 7 nadirlik; ihtimal ve çarpan PDF'teki gibi. Legendary ve üstü sunucuya duyurulur. | Config.Rarities/Bots, MissionService |
+| 9 Robot üssü | Sunucuda 8 arsa, 4 başlangıç yeri, en çok 16. Gelir saniyelik birikir, TOPLA ile alınır. Çevrim dışı kazanç en çok 2 saat, %50 oranında. Üsler ziyaret edilebilir. | BaseService |
+| 10 Robot Index | Bulunmayan robot silüet olarak görünür. Tamamlama yüzdesi ve %25/50/75/100 ödülleri var. | Progress.client |
+| 11 Sürüş | W ile tank kameranın yatay yönüne gider, kamera dönünce o da döner. S geri vitestir. | Main.client RobotDrive |
+| 12 Arayüz | İstasyon yazıları yarı stud yarı piksel boyutlu. Kilitli tezgâhta rebirth şartı yazar. Yedi yeni panel eklendi. | WorldService, Progress.client |
+| 13 Veri | DataVersion 5. Eski kayıtlar taşınır (kurtarılan robotlar Sıradan robot olarak gelir, en çok 8). Yerleşim adedi elde olandan fazla olamaz. | DataService |
+
+**Alaz'ın Studio / Creator Hub'da elle yapacakları:**
+1. Game Pass ID'lerini `Config.GamePasses` (vip, mvp, premiumbench) içine yaz.
+2. "Efsane Tank" ürün ID'sini `Config.Products.tank_legendary` içine yaz. ID 0 olduğu sürece buton "YAKINDA" görünür.
+3. Studio'da Game Settings → Security → "Enable Studio Access to API Services" açılırsa kayıt ve global panolar Studio'da da çalışır.
 
 Altın ve Efsane robotlar, sunucu çapında ortak kurtarma ve yedinci gün dron kaplaması v1.2 ile eklendi. Grafik profilini ekrandaki **Grafik** düğmesine basarak değiştirebilirsin. **Otomatik** profili kare hızını izler. **Performans** gölgeleri ve bloom efektini kapatır. **Detay** ikisini de açar. Değişiklikler ve cihaz testlerinin sonuçları için [ortak günlüğe](GUNLUK.md) bak.
 

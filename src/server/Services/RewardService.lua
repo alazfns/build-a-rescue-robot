@@ -357,6 +357,9 @@ function RewardService.Look(player)
 			break
 		end
 	end
+	if data.Titles.collector and not data.Titles.legend then
+		title = Config.Titles.collector
+	end
 	return {
 		name = player.DisplayName,
 		title = title,
@@ -365,6 +368,10 @@ function RewardService.Look(player)
 		paintMaterial = paint.Material,
 		claw = claw.Color,
 		clawMaterial = claw.Material,
+		-- v2.0
+		tank = data.Tanks.Equipped,
+		effect = Config.Cosmetics[data.Cosmetics.Effect],
+		premium = player:GetAttribute("Premium"),
 	}
 end
 

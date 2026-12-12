@@ -11,7 +11,14 @@ local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 
-local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local okBots, BotModels = pcall(function()
+	return require(Shared:WaitForChild("BotModels", 5))
+end)
+if not okBots then
+	BotModels = nil
+end
 
 local WorldService = {}
 
@@ -273,11 +280,14 @@ local function buildStation(hub, def)
 	billboard(anchor, def.title, color, 0, UDim2.fromOffset(240, 40), "station_" .. def.stat)
 	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -1.6, UDim2.fromOffset(220, 26), "afk_here")
 	sub.Name = "Sub"
-	-- yakından okunur, uzaktan yan yana dört istasyonun yazısı birbirine girmesin
+	-- v2.0: boyut yarı stud yarı piksel. Uzakta stud kısmı küçülür (istasyonlar 30 stud aralıklı,
+	-- yazılar birbirine binmez), yakında piksel kısmı sabit kalır (istasyonun üstündeyken ekranı kapatmaz).
 	for _, g in ipairs(anchor:GetChildren()) do
 		if g:IsA("BillboardGui") then
-			g.MaxDistance = 55
+			g.MaxDistance = 260
 			g.AlwaysOnTop = false
+			g.Size = (g.Name == "Sub") and UDim2.new(5, 60, 0.6, 10) or UDim2.new(7, 70, 1.2, 16)
+			g.StudsOffsetWorldSpace = Vector3.new(0, (g.Name == "Sub") and -1.6 or 0, 0)
 		end
 	end
 
@@ -286,6 +296,68 @@ local function buildStation(hub, def)
 		minX = def.x - 8, maxX = def.x + 8,
 		minZ = z - 8, maxZ = z + 8,
 	})
+end
+
+---------------------------------------------------------------- v2.0: GÜÇ TEZGÂHLARI (Power Bench)
+-- Eğitim alanının arkasında ayrı bir sıra. Üstünde durdukça Güç kazanılır (ProgressService).
+-- Kilit oyuncuya göre değiştiği için yazıyı istemci günceller (BenchLabel etiketi, "Bench" özniteliği).
+local benchZones = {}
+
+local function buildBench(hub, index, def, x, z)
+	local folder = Instance.new("Model")
+	folder.Name = "PowerBench" .. index
+	folder.Parent = hub
+	local color = def.Color
+	block(folder, "Pad", Vector3.new(16, 0.6, 14), CFrame.new(x, 0.3, z), C.dark, Enum.Material.DiamondPlate)
+	decor(folder, "Rim", Vector3.new(16.4, 0.2, 14.4), CFrame.new(x, 0.05, z), color, Enum.Material.Neon)
+	-- arka güç kulesi: kademe yükseldikçe daha uzun ve daha çok halka
+	local height = 6 + index * 1.5
+	solid(folder, "Pylon", Vector3.new(3, height, 3), CFrame.new(x, height / 2, z + 8.2), C.steel, Enum.Material.Metal)
+	local rings = def.Pass and 3 or math.min(index, 5)
+	for r = 1, rings do
+		decor(folder, "Ring", Vector3.new(0.5, 5, 5), CFrame.new(x, 2 + r * (height - 2) / (rings + 1), z + 8.2) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Neon, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
+	end
+	local core = decor(folder, "Core", Vector3.new(2.6, 2.6, 2.6), CFrame.new(x, height + 1.6, z + 8.2), color, Enum.Material.Neon, { Shape = Enum.PartType.Ball })
+	CollectionService:AddTag(core, "Pulse")
+	-- zemindeki ağırlık plakaları (bench hissi)
+	for _, dx in ipairs({ -5, 5 }) do
+		decor(folder, "Plate", Vector3.new(0.8, 3.2, 3.2), CFrame.new(x + dx, 1.9, z + 4.5), color, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	end
+	decor(folder, "Bar", Vector3.new(11, 0.4, 0.4), CFrame.new(x, 1.9, z + 4.5), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+
+	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(x, height + 5, z + 8.2), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	local bb = billboard(anchor, def.Pass and "PREMIUM" or ("BENCH " .. index), color, 0, UDim2.new(8, 70, 1.4, 16))
+	bb.Name = "BenchLabel"
+	bb.MaxDistance = 260
+	bb.AlwaysOnTop = false
+	bb:SetAttribute("Bench", index)
+	CollectionService:AddTag(bb, "BenchLabel")
+
+	table.insert(benchZones, { index = index, minX = x - 8, maxX = x + 8, minZ = z - 7, maxZ = z + 7 })
+end
+
+function WorldService.BuildBenches(hub)
+	local z = Config.BenchRowZ
+	block(hub, "BenchFloor", Vector3.new(184, 0.2, 30), CFrame.new(0, 0.1, z + 2), Color3.fromRGB(46, 40, 66), Enum.Material.Concrete)
+	for i, def in ipairs(Config.Benches) do
+		buildBench(hub, i, def, Config.BenchX[i], z)
+	end
+	sign(hub, "POWER BENCHES", Vector3.new(30, 4, 0.5), CFrame.new(0, 16, z + 14), Enum.NormalId.Front, C.navy, Color3.fromRGB(255, 120, 60))
+	for _, sx in ipairs({ -13, 13 }) do
+		solid(hub, "SignPost", Vector3.new(0.8, 14, 0.8), CFrame.new(sx, 7, z + 14), C.dark, Enum.Material.Metal)
+	end
+end
+
+function WorldService.BenchAt(position)
+	if position.Y > 12 then
+		return nil
+	end
+	for _, s in ipairs(benchZones) do
+		if position.X >= s.minX and position.X <= s.maxX and position.Z >= s.minZ and position.Z <= s.maxZ then
+			return s.index
+		end
+	end
+	return nil
 end
 
 function WorldService.StationAt(position)
@@ -372,6 +444,7 @@ function WorldService.BuildHub()
 	for _, def in ipairs(STATION_DEFS) do
 		buildStation(hub, def)
 	end
+	WorldService.BuildBenches(hub)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "GarageSpawn"
@@ -390,7 +463,7 @@ function WorldService.BuildHub()
 end
 
 ---------------------------------------------------------------- Kurtarılacak küçük robot
-function WorldService.MakeStrandedRobot(parent, position, rng, index)
+function WorldService.MakeStrandedRobot(parent, position, rng, index, botId)
 	local palette = {
 		Color3.fromRGB(120, 210, 255), Color3.fromRGB(255, 120, 150),
 		Color3.fromRGB(170, 255, 140), Color3.fromRGB(255, 220, 110), Color3.fromRGB(200, 160, 255),
@@ -403,18 +476,34 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index)
 	local tilt = CFrame.Angles(math.rad(rng:NextInteger(-20, 20)), math.rad(rng:NextInteger(0, 359)), math.rad(rng:NextInteger(-25, 25)))
 	local base = CFrame.new(position + Vector3.new(0, 1.3, 0)) * tilt
 
-	local body = decor(model, "Body", Vector3.new(2, 1.8, 1.8), base, color, Enum.Material.SmoothPlastic)
-	body.CanQuery = true -- görüş hattı ışını robotu bulabilsin
-	decor(model, "Head", Vector3.new(1.6, 1.2, 1.4), base * CFrame.new(0, 1.55, 0), Color3.fromRGB(235, 238, 245), Enum.Material.SmoothPlastic)
-	decor(model, "Visor", Vector3.new(1.2, 0.45, 0.1), base * CFrame.new(0, 1.6, -0.72), Color3.fromRGB(30, 35, 50), Enum.Material.SmoothPlastic)
-	decor(model, "EyeL", Vector3.new(0.22, 0.22, 0.05), base * CFrame.new(-0.3, 1.62, -0.78), C.cyan, Enum.Material.Neon)
-	decor(model, "EyeR", Vector3.new(0.22, 0.22, 0.05), base * CFrame.new(0.3, 1.62, -0.78), C.cyan, Enum.Material.Neon)
-	decor(model, "Antenna", Vector3.new(0.12, 0.9, 0.12), base * CFrame.new(0, 2.6, 0), C.dark, Enum.Material.Metal)
-	local beacon = decor(model, "Beacon", Vector3.new(0.45, 0.45, 0.45), base * CFrame.new(0, 3.15, 0), Color3.fromRGB(255, 60, 60), Enum.Material.Neon, { Shape = Enum.PartType.Ball })
-	CollectionService:AddTag(beacon, "SOSBeacon")
-	for _, x in ipairs({ -1.15, 1.15 }) do
-		decor(model, "Arm", Vector3.new(0.3, 1.2, 0.3), base * CFrame.new(x, -0.1, 0) * CFrame.Angles(0, 0, x > 0 and -0.5 or 0.5), Color3.fromRGB(200, 205, 215), Enum.Material.SmoothPlastic)
+	-- v2.0: robotun kendi modeli (Config.Bots / BotModels). Yoksa eski genel model.
+	local body, beacon
+	if botId and BotModels then
+		local origin = CFrame.new(position + Vector3.new(0, 0.35, 0)) * tilt
+		local ok = pcall(BotModels.Build, botId, function(name, size, x, y, z, pcolor, material, rot, shape)
+			return decor(model, name, size, origin * CFrame.new(x, y, z) * (rot or CFrame.new()), pcolor, material, shape and { Shape = shape } or nil)
+		end)
+		body = ok and model:FindFirstChild("Body")
+		beacon = ok and model:FindFirstChild("Beacon")
+		if not (body and beacon and model:FindFirstChild("Visor")) then
+			model:ClearAllChildren()
+			body, beacon = nil, nil
+		end
 	end
+	if not body then
+		body = decor(model, "Body", Vector3.new(2, 1.8, 1.8), base, color, Enum.Material.SmoothPlastic)
+		decor(model, "Head", Vector3.new(1.6, 1.2, 1.4), base * CFrame.new(0, 1.55, 0), Color3.fromRGB(235, 238, 245), Enum.Material.SmoothPlastic)
+		decor(model, "Visor", Vector3.new(1.2, 0.45, 0.1), base * CFrame.new(0, 1.6, -0.72), Color3.fromRGB(30, 35, 50), Enum.Material.SmoothPlastic)
+		decor(model, "EyeL", Vector3.new(0.22, 0.22, 0.05), base * CFrame.new(-0.3, 1.62, -0.78), C.cyan, Enum.Material.Neon)
+		decor(model, "EyeR", Vector3.new(0.22, 0.22, 0.05), base * CFrame.new(0.3, 1.62, -0.78), C.cyan, Enum.Material.Neon)
+		decor(model, "Antenna", Vector3.new(0.12, 0.9, 0.12), base * CFrame.new(0, 2.6, 0), C.dark, Enum.Material.Metal)
+		beacon = decor(model, "Beacon", Vector3.new(0.45, 0.45, 0.45), base * CFrame.new(0, 3.15, 0), Color3.fromRGB(255, 60, 60), Enum.Material.Neon, { Shape = Enum.PartType.Ball })
+		for _, x in ipairs({ -1.15, 1.15 }) do
+			decor(model, "Arm", Vector3.new(0.3, 1.2, 0.3), base * CFrame.new(x, -0.1, 0) * CFrame.Angles(0, 0, x > 0 and -0.5 or 0.5), Color3.fromRGB(200, 205, 215), Enum.Material.SmoothPlastic)
+		end
+	end
+	body.CanQuery = true -- görüş hattı ışını robotu bulabilsin
+	CollectionService:AddTag(beacon, "SOSBeacon")
 
 	local light = Instance.new("PointLight")
 	light.Color = Color3.fromRGB(255, 70, 70)

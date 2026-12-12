@@ -20,6 +20,28 @@ pcall(function()
 	orderedStore = DataStoreService:GetOrderedDataStore(Config.LeaderboardStore .. suffix)
 end)
 
+-- v5: her liderlik panosu kendi OrderedDataStore'unda (tam sayı değer)
+local boardStores = {}
+for key, b in pairs(Config.Boards) do
+	pcall(function()
+		boardStores[key] = DataStoreService:GetOrderedDataStore(b.Store .. suffix)
+	end)
+end
+
+function DataService.BoardStore(key)
+	return boardStores[key]
+end
+
+function DataService.BoardValues(data)
+	return {
+		cash = math.floor(data.Cash),
+		power = math.floor(data.Power),
+		rebirths = math.floor(data.Rebirths),
+		rescued = math.floor(data.TotalRescued),
+		playtime = math.floor(data.TotalPlaytime / 60),
+	}
+end
+
 local profiles = {} -- [player] = { data, canSave, lastPushedRescued }
 
 local function deepCopy(t)
@@ -56,13 +78,23 @@ local function defaultData()
 		MilestoneLevel = 1,                 -- ödülü verilmiş en yüksek robot seviyesi
 		Stars = {},                          -- [görev] = { L1 = bitmask, ... }
 		Quests = { Day = 0, List = {}, Chest = false },
-		Cosmetics = { Owned = { paint_default = true, claw_default = true, petskin_default = true }, Paint = "paint_default", Claw = "claw_default", PetSkin = "petskin_default" },
+		Cosmetics = { Owned = { paint_default = true, claw_default = true, petskin_default = true, fx_none = true }, Paint = "paint_default", Claw = "claw_default", PetSkin = "petskin_default", Effect = "fx_none" },
 		Pets = { Owned = {}, Equipped = {}, Slots = 1 },
 		Titles = {},
 		BoostUntil = 0,
 		Receipts = {},                       -- işlenmiş Robux fişleri (son 50)
 		-- v4
 		Starter = { Step = 1, Progress = 0 }, -- Çaylak görev zinciri (Step > #Config.Starter = bitti)
+		-- v5 (Major Update)
+		Power = 0,
+		Rebirths = 0,
+		Tanks = { Owned = { starter = true }, Equipped = "starter" },
+		Bots = {},                                  -- [botId] = kurtarılan adet
+		Base = { Placed = {}, SlotsBought = 0, Bank = 0, LastSeen = 0 }, -- Placed: ["1"] = botId
+		IndexClaimed = {},                          -- ["25"] = true
+		Playtime = { Day = 0, Seconds = 0, Claimed = {} }, -- bugünkü oynama süresi ve alınan ödüller ["1"]=true
+		TotalPlaytime = 0,                          -- saniye
+		Boosts = { Power = 0, Cash = 0 },           -- bitiş zamanı (os.time)
 		Version = Config.DataVersion,
 		Cash = Config.StartingCash,
 		Xp = 0,
@@ -163,7 +195,7 @@ local function reconcile(raw)
 	end
 	if type(raw.Daily) == "table" then
 		data.Daily.Day = safeNumber(raw.Daily.Day, 0)
-		data.Daily.Streak = math.clamp(safeNumber(raw.Daily.Streak, 0), 0, #Config.DailyRewards)
+		data.Daily.Streak = math.clamp(safeNumber(raw.Daily.Streak, 0), 0, #Config.WeeklyRewards)
 	end
 	-- v3
 	data.MilestoneLevel = math.max(1, safeNumber(raw.MilestoneLevel, 1))
@@ -196,7 +228,7 @@ local function reconcile(raw)
 				end
 			end
 		end
-		for _, slot in ipairs({ "Paint", "Claw", "PetSkin" }) do
+		for _, slot in ipairs({ "Paint", "Claw", "PetSkin", "Effect" }) do
 			local id = raw.Cosmetics[slot]
 			if Config.Cosmetics[id] and Config.Cosmetics[id].Kind == slot and data.Cosmetics.Owned[id] then
 				data.Cosmetics[slot] = id
@@ -241,6 +273,81 @@ local function reconcile(raw)
 		data.Starter.Progress = safeNumber(raw.Starter.Progress, 0)
 	elseif data.MissionsCompleted > 0 then
 		data.Starter.Step = #Config.Starter + 1
+	end
+	-- v5: güç, rebirth, tanklar, robotlar, üs, ödüller
+	data.Power = safeNumber(raw.Power, 0)
+	data.Rebirths = safeNumber(raw.Rebirths, 0)
+	data.TotalPlaytime = safeNumber(raw.TotalPlaytime, 0)
+	if type(raw.Tanks) == "table" then
+		if type(raw.Tanks.Owned) == "table" then
+			for id, v in pairs(raw.Tanks.Owned) do
+				if v == true and Config.Tanks[id] then
+					data.Tanks.Owned[id] = true
+				end
+			end
+		end
+		if data.Tanks.Owned[raw.Tanks.Equipped] then
+			data.Tanks.Equipped = raw.Tanks.Equipped
+		end
+	end
+	if type(raw.Bots) == "table" then
+		for id, n in pairs(raw.Bots) do
+			if Config.Bots[id] then
+				data.Bots[id] = safeNumber(n, 0)
+			end
+		end
+	elseif (tonumber(raw.Version) or 0) < 5 and data.TotalRescued > 0 then
+		-- Veri geçişi: eski oyuncunun kurtardığı robotlar envantere Sıradan robot olarak girer (en çok 8),
+		-- üssü boş başlamasın diye ilk 4'ü yerleştirilir.
+		local commons = Config.BotsOfRarity("common")
+		local give = math.min(data.TotalRescued, 8)
+		for i = 1, give do
+			local id = commons[(i - 1) % #commons + 1]
+			data.Bots[id] = (data.Bots[id] or 0) + 1
+			if i <= Config.BaseStartSlots then
+				data.Base.Placed[tostring(i)] = id
+			end
+		end
+	end
+	if type(raw.Base) == "table" then
+		data.Base.SlotsBought = math.clamp(safeNumber(raw.Base.SlotsBought, 0), 0, #Config.SlotPrices)
+		data.Base.Bank = safeNumber(raw.Base.Bank, 0)
+		data.Base.LastSeen = safeNumber(raw.Base.LastSeen, 0)
+		if type(raw.Base.Placed) == "table" then
+			local used = {}
+			for k, id in pairs(raw.Base.Placed) do
+				local idx = tonumber(k)
+				if idx and idx >= 1 and idx <= Config.BaseMaxSlots and Config.Bots[id] then
+					used[id] = (used[id] or 0) + 1
+					-- elde olandan fazla yerleşim kabul edilmez (veri çoğaltma koruması)
+					if used[id] <= (data.Bots[id] or 0) then
+						data.Base.Placed[tostring(math.floor(idx))] = id
+					end
+				end
+			end
+		end
+	end
+	if type(raw.IndexClaimed) == "table" then
+		for _, r in ipairs(Config.IndexRewards) do
+			if raw.IndexClaimed[tostring(r.Pct)] == true then
+				data.IndexClaimed[tostring(r.Pct)] = true
+			end
+		end
+	end
+	if type(raw.Playtime) == "table" then
+		data.Playtime.Day = safeNumber(raw.Playtime.Day, 0)
+		data.Playtime.Seconds = safeNumber(raw.Playtime.Seconds, 0)
+		if type(raw.Playtime.Claimed) == "table" then
+			for i = 1, #Config.PlaytimeRewards do
+				if raw.Playtime.Claimed[tostring(i)] == true then
+					data.Playtime.Claimed[tostring(i)] = true
+				end
+			end
+		end
+	end
+	if type(raw.Boosts) == "table" then
+		data.Boosts.Power = safeNumber(raw.Boosts.Power, 0)
+		data.Boosts.Cash = safeNumber(raw.Boosts.Cash, 0)
 	end
 	data.Version = Config.DataVersion
 	return data
@@ -365,13 +472,19 @@ function DataService.Save(player, release)
 		task.wait(2 ^ (attempt - 1))
 	end
 
-	-- Global sıralama: yalnız değer değiştiyse yaz
-	if saved and orderedStore and p.lastPushedRescued ~= snapshot.TotalRescued then
-		local ok = pcall(function()
-			orderedStore:SetAsync(tostring(player.UserId), snapshot.TotalRescued)
-		end)
-		if ok then
-			p.lastPushedRescued = snapshot.TotalRescued
+	-- Global liderlik panoları: yalnız değer değiştiyse yaz (5 OrderedDataStore)
+	if saved then
+		p.lastBoard = p.lastBoard or {}
+		for key, value in pairs(DataService.BoardValues(snapshot)) do
+			local store = boardStores[key]
+			if store and p.lastBoard[key] ~= value then
+				local ok = pcall(function()
+					store:SetAsync(tostring(player.UserId), value)
+				end)
+				if ok then
+					p.lastBoard[key] = value
+				end
+			end
 		end
 	end
 	return saved

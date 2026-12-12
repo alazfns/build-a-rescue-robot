@@ -15,11 +15,14 @@ local TrainingService = require(Services.TrainingService)
 local RewardService = require(Services.RewardService)
 local ShopService = require(Services.ShopService)
 local RetentionService = require(Services.RetentionService)
+local ProgressService = require(Services.ProgressService)
+local BaseService = require(Services.BaseService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
 WorldService.SetupCollision()
 WorldService.SetupLighting()
 WorldService.BuildHub()
+BaseService.Build()
 
 -- Remote'lar
 local remotes = Instance.new("Folder")
@@ -39,6 +42,9 @@ trainingEvent.Parent = remotes
 local milestoneEvent = Instance.new("RemoteEvent")
 milestoneEvent.Name = "Milestone"
 milestoneEvent.Parent = remotes
+local benchEvent = Instance.new("RemoteEvent")
+benchEvent.Name = "Bench"
+benchEvent.Parent = remotes
 local request = Instance.new("RemoteFunction")
 request.Name = "Request"
 request.Parent = remotes
@@ -71,11 +77,9 @@ local function buildState(player)
 		bestTimes = data.BestTimes,
 		stats = data.Stats,
 		robotLevel = Config.RobotLevel(data.Stats),
-		robot = Config.GetStats(data.Equipped, data.Stats),
+		robot = Config.GetStats(data.Equipped, data.Stats, data.Tanks.Equipped),
 		missionLevels = data.MissionLevels,
-		gift = TrainingService.GiftInfo(player),
-		daily = TrainingService.DailyInfo(player),
-		workerPay = math.min(data.TotalRescued, Config.WorkerCap) * Config.WorkerCashPerRobot,
+		major = ProgressService.State(player),
 		rewards = RewardService.State(player),
 		retention = RetentionService.State(player),
 		passes = ShopService.PassList(player),
@@ -98,6 +102,9 @@ local function pushState(player)
 	if ls then
 		ls.Cash.Value = state.cash
 		ls.Rescued.Value = state.totalRescued
+		if ls:FindFirstChild("Rebirths") and state.major then
+			ls.Rebirths.Value = state.major.rebirths
+		end
 	end
 end
 
@@ -195,20 +202,51 @@ RetentionService.GetRobotLevel = function(player)
 	local d = DataService.Get(player)
 	return d and Config.RobotLevel(d.Stats) or 1
 end
-RetentionService.GetGiftMinutes = TrainingService.GiftMinutes
-MissionService.CashMult = RetentionService.CashMult
+RetentionService.GetGiftMinutes = ProgressService.ClaimedMinutes
+-- Görev Gold'u: ısınma/seri/acil çağrı × VIP/MVP × x2 Gold boost × güç bonusu
+MissionService.CashMult = function(player)
+	local mult, info = RetentionService.CashMult(player)
+	return mult * ProgressService.MissionMult(player), info
+end
 MissionService.OnStarted = function(player)
 	RetentionService.Event(player, "start")
 end
 TrainingService.OnTrainTick = function(player)
 	RewardService.Progress(player, "train", 1)
 end
-TrainingService.HasAutoGift = function(player)
-	return ShopService.HasPass(player, "autogift")
+
+-- v2.0 bağlantıları
+ProgressService.OnChanged = pushState
+ProgressService.OnNotify = notify
+ProgressService.OnLook = rebuildRobot
+ProgressService.HasPass = ShopService.HasPass
+ProgressService.InMission = function(player)
+	return MissionService.GetRun(player) ~= nil
 end
-TrainingService.DailyMult = function(player)
-	return ShopService.HasPass(player, "vip") and 2 or 1
+ProgressService.BenchAt = WorldService.BenchAt
+ProgressService.BaseState = BaseService.State
+ProgressService.OnBench = function(player, info)
+	if player.Parent then
+		benchEvent:FireClient(player, info)
+	end
 end
+BaseService.OnChanged = pushState
+BaseService.OnNotify = notify
+BaseService.GoldMult = ProgressService.GoldMult
+BaseService.HasPremiumSlots = function(player)
+	local p = ProgressService.Premium(player)
+	return p and Config.Premium[p].Slots or 0
+end
+BaseService.Teleport = function(player, cf)
+	if not MissionService.GetRun(player) then
+		MissionService.Teleport(player, cf)
+	end
+end
+ShopService.OnPass = function(player)
+	ProgressService.ApplyPremium(player)
+	BaseService.Refresh(player)
+end
+ShopService.OnTank = ProgressService.GrantTank
 
 local function onCharacter(player, char)
 	local hum = char:WaitForChild("Humanoid", 10)
@@ -226,11 +264,6 @@ local handlers = {}
 
 function handlers.GetState(player)
 	return { ok = true, state = buildState(player) }
-end
-
-function handlers.GetLeaderboard(player)
-	local board = LeaderboardService.Get()
-	return { ok = true, board = { global = board.global, entries = board.entries } }
 end
 
 function handlers.Buy(player, partId)
@@ -289,12 +322,84 @@ function handlers.StartMission(player, missionId, level)
 	return { ok = ok, msg = msg, args = args }
 end
 
-function handlers.ClaimGift(player)
-	return TrainingService.ClaimGift(player)
+---------------------------------------------------------------- v2.0 istekleri
+function handlers.Rebirth(player)
+	return ProgressService.Rebirth(player)
 end
 
-function handlers.ClaimDaily(player)
-	return TrainingService.ClaimDaily(player)
+function handlers.BuyTank(player, id)
+	if not Security.IsShortString(id, 40) then
+		return { ok = false }
+	end
+	return ProgressService.BuyTank(player, id)
+end
+
+function handlers.EquipTank(player, id)
+	if not Security.IsShortString(id, 40) then
+		return { ok = false }
+	end
+	return ProgressService.EquipTank(player, id)
+end
+
+function handlers.BuySkin(player, id)
+	if not Security.IsShortString(id, 40) then
+		return { ok = false }
+	end
+	return ProgressService.BuySkin(player, id)
+end
+
+function handlers.PlaceBot(player, botId, slot)
+	if not Security.IsShortString(botId, 40) or type(slot) ~= "number" then
+		return { ok = false }
+	end
+	return BaseService.Place(player, botId, slot)
+end
+
+function handlers.RemoveBot(player, slot)
+	if type(slot) ~= "number" then
+		return { ok = false }
+	end
+	return BaseService.Remove(player, slot)
+end
+
+function handlers.CollectBase(player)
+	return BaseService.Collect(player)
+end
+
+function handlers.BuySlot(player)
+	return BaseService.BuySlot(player)
+end
+
+function handlers.VisitBase(player, userId)
+	if userId ~= nil and type(userId) ~= "number" then
+		return { ok = false }
+	end
+	if MissionService.GetRun(player) then
+		return { ok = false, msg = "cant_in_mission" }
+	end
+	return BaseService.Visit(player, userId)
+end
+
+function handlers.ListBases()
+	return { ok = true, bases = BaseService.List() }
+end
+
+function handlers.ClaimPlaytime(player, index)
+	if type(index) ~= "number" then
+		return { ok = false }
+	end
+	return ProgressService.ClaimPlaytime(player, index)
+end
+
+function handlers.ClaimWeekly(player)
+	return ProgressService.ClaimWeekly(player)
+end
+
+function handlers.ClaimIndex(player, pct)
+	if type(pct) ~= "number" then
+		return { ok = false }
+	end
+	return ProgressService.ClaimIndex(player, pct)
 end
 
 function handlers.EquipCosmetic(player, id)
@@ -340,7 +445,7 @@ request.OnServerInvoke = function(player, action, arg, arg2)
 		Security.Flag(player, "bilinmeyen istek: " .. action)
 		return { ok = false }
 	end
-	if not Security.Allow(player, action, (action == "GetLeaderboard") and 2 or Config.RequestInterval) then
+	if not Security.Allow(player, action, (action == "ListBases") and 2 or Config.RequestInterval) then
 		return { ok = false, msg = "slow_down" }
 	end
 	if not DataService.Get(player) then
@@ -366,6 +471,9 @@ local function onPlayerAdded(player)
 	local rescued = Instance.new("IntValue")
 	rescued.Name = "Rescued"
 	rescued.Parent = ls
+	local rebirths = Instance.new("IntValue")
+	rebirths.Name = "Rebirths"
+	rebirths.Parent = ls
 	ls.Parent = player
 
 	TrainingService.PlayerAdded(player)
@@ -374,6 +482,8 @@ local function onPlayerAdded(player)
 		return
 	end
 	ShopService.PlayerAdded(player)
+	ProgressService.ApplyPremium(player)
+	BaseService.PlayerAdded(player)
 	RetentionService.PlayerAdded(player)
 	RewardService.CheckMilestones(player)
 
@@ -400,10 +510,14 @@ Players.PlayerRemoving:Connect(function(player)
 	TrainingService.PlayerRemoving(player)
 	ShopService.PlayerRemoving(player)
 	RetentionService.PlayerRemoving(player)
+	ProgressService.PlayerRemoving(player)
+	BaseService.PlayerRemoving(player)
 	DataService.Release(player)
 end)
 
 Community.Start(notify, pushState)
+ProgressService.Start()
+BaseService.Start()
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
@@ -418,7 +532,7 @@ end)
 if game:GetService("RunService"):IsStudio() then
 	local dbg = Instance.new("BindableFunction")
 	dbg.Name = "RRDebug"
-	dbg.OnInvoke = function(cmd, a, b)
+	dbg.OnInvoke = function(cmd, a, b, c)
 		local pl = Players:GetPlayers()[1]
 		local d = pl and DataService.Get(pl)
 		if not d then
@@ -434,8 +548,39 @@ if game:GetService("RunService"):IsStudio() then
 			d.Cash = d.Cash + a
 		elseif cmd == "community" then
 			Community.Begin()
-		elseif cmd == "rare" and (a == "gold" or a == "legend") then
+		elseif cmd == "rare" and Config.Rarities[a] then
+			-- ilk robot verilen nadirlikte çıkar: RRDebug:Invoke("rare", "legendary")
 			return MissionService.Start(pl, "rubble_run", 1, a)
+		elseif cmd == "power" then
+			d.Power = d.Power + a
+		elseif cmd == "rebirths" then
+			d.Rebirths = a
+			BaseService.Refresh(pl)
+		elseif cmd == "bot" and Config.Bots[a] then
+			ProgressService.AddBot(pl, a)
+		elseif cmd == "allbots" then
+			for _, id in ipairs(Config.BotOrder) do
+				ProgressService.AddBot(pl, id)
+			end
+		elseif cmd == "pass" then
+			ShopService.DebugGrant(pl, a)
+			rebuildRobot(pl)
+		elseif cmd == "playtime" then
+			d.Playtime.Seconds = a
+		elseif cmd == "yesterday" then
+			-- haftalık girişi test etmek için: son alınan günü düne çeker
+			d.Daily.Day = math.floor(os.time() / 86400) - 1
+		elseif cmd == "offline" then
+			-- çevrim dışı kazancı test etmek için: son görülmeyi a saniye geriye al
+			d.Base.LastSeen = os.time() - a
+			BaseService.PlayerAdded(pl)
+		elseif cmd == "call" and handlers[a] then
+			-- istek işleyicisini istemciden gelmiş gibi çalıştırır: RRDebug:Invoke("call", "BuyTank", "scout")
+			local res = handlers[a](pl, b, c)
+			pushState(pl)
+			return game:GetService("HttpService"):JSONEncode(res)
+		elseif cmd == "state" then
+			return game:GetService("HttpService"):JSONEncode(ProgressService.State(pl))
 		elseif cmd == "start" then
 			local ok, msg = MissionService.Start(pl, a, b)
 			return tostring(ok) .. " " .. tostring(msg)

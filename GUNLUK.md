@@ -13,6 +13,52 @@ Her iş bitince **en üste** yeni girdi ekle. Kısa yaz: ne değişti, hangi dos
 
 ---
 
+## 2026-12-12 · [claude] · v2.0.0 Major Update (Alaz'ın PDF'i, 13 bölüm)
+- Codex'in v1.2'si `Yagozdemir/build-a-rescue-robot` reposundan bu repoya alındı (commit 68b62e9).
+- Yeni dosyalar:
+  - Sunucu: `ProgressService`, `BaseService`.
+  - Paylaşılan: `TankModels`, `BotModels`, `StringsMajor`.
+  - İstemci: `Progress.client.lua`.
+- Değişen dosyalar:
+  - Sunucu: `Config`, `DataService` (v5), `MissionService`, `TrainingService`, `RobotService`, `WorldService`, `RewardService`, `ShopService`, `LeaderboardService`, `Main.server`.
+  - İstemci: `Main.client`, `Extras.client`, `Graphics.client`.
+- Kaldırılan sistemler ve yerlerine gelenler:
+  - Oturum hediyeleri → günlük oynama ödülleri.
+  - İşçi maaşı → üs geliri.
+  - Günlük para serisi → haftalık giriş.
+  - Soldaki SIRALAMA → 3D panolar.
+  - Codex'in 2 kademeli nadirliği → 7 kademe.
+- Denendi (Studio Play, tek oyuncu, `RRDebug "call"` ile gerçek istek işleyicileri):
+  - Konsolda kırmızı hata yok.
+  - Tankın satın alınması: rebirth kilidi ve Robux kilidi doğru çalışıyor. 9 tank kuşanıldı, her birinde model kuruldu.
+  - Rebirth: yetersiz güçte reddediliyor, yeterlide sayaç artıyor.
+  - Güç tezgâhı: 1. tezgâh 1 güç/sn veriyor, kilitli tezgâh vermiyor.
+  - Skin satın alma, efekt kuşanma.
+  - Üs:
+    - Yerleştirme çalışıyor. Kopya yerleştirme reddediliyor.
+    - Gelir 116 $/sn, toplama çalışıyor.
+    - Yer açma çalışıyor.
+    - 1 saatlik çevrim dışı kazanç 208.800 çıktı; formüle göre doğru.
+  - Ödüller:
+    - 12 oynama ödülü alındı, süresi dolmayan reddedildi.
+    - Haftalık girişte aynı gün ikinci alım reddedildi, ertesi gün 2. gün verildi.
+    - Index %25 ve %100 alındı.
+  - Mitik robot zorlandı: ışık sütunu çıktı, teslimde envantere girdi.
+  - MVP: etiket, 12 yer, x3 Gold (x1,5 × x2 boost) ve MVP efekti.
+  - Sürüş: yalnız W ile tank 90° dönüp kamera yönüne 17,5 stud gitti.
+  - Ekran görüntüsüyle bakılanlar: 10 tank, üs, panolar, tezgâhlar ve 7 panel.
+- Denenmedi:
+  - 2 oyunculu test (duyuru, üs ziyareti, ortak görev).
+  - Gerçek DataStore kaydı ve global panolar (Studio'da API kapalı).
+  - Telefonda FPS ve dokunmatik sürüş.
+  - Gerçek Robux satın alma.
+  - Efektlerin görüntüsü (yalnız sayıları kontrol edildi).
+- Bilinen küçük konular:
+  - Robot etiketleri ve üs tabelası İngilizce.
+  - Panolarda avatar fotoğrafı Studio'da boş geldi.
+  - Index ödül düğmesindeki para emojisi kutu olarak çıkıyor.
+- Codex'e istek: bundan sonra `alazfns/build-a-rescue-robot`'a push'la. Üs arsaları (`BaseService.buildPlot`) ve tezgâh sırası görsel güzelleştirmeye açık; `Config` sayılarına dokunma.
+
 ## 2026-12-12 · [claude] · Codex v1.2.0 incelemesi
 - Codex'in işi bu repoda değil, özel `Yagozdemir/build-a-rescue-robot` reposunda. Bu repoya henüz alınmadı; karar Alaz'ın.
 - Rapor: `INCELEME-2026-12-12.md`.

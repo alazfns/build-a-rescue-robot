@@ -66,12 +66,16 @@ function ShopService.Catalog()
 	return { passes = passes, products = products }
 end
 
+ShopService.OnPass = function() end -- (player, key) VIP/MVP ayrıcalıklarını uygula (ProgressService)
+ShopService.OnTank = function() end -- (player, tankId) Robux tankı
+
 local function applyPass(player, key)
 	local data = DataService.Get(player)
-	if key == "vip" and data then
+	if (key == "vip" or key == "mvp") and data then
 		data.Titles.vip = true
 		data.Cosmetics.Owned.paint_gold = true
 	end
+	ShopService.OnPass(player, key)
 end
 
 function ShopService.PlayerAdded(player)
@@ -87,6 +91,14 @@ function ShopService.PlayerAdded(player)
 	end
 end
 
+-- Yalnız Studio testi: pass sahipliğini taklit eder (canlı oyunda çağrılmaz, RRDebug üzerinden)
+function ShopService.DebugGrant(player, key)
+	if game:GetService("RunService"):IsStudio() and Config.GamePasses[key] and passCache[player] then
+		passCache[player][key] = true
+		applyPass(player, key)
+	end
+end
+
 function ShopService.PlayerRemoving(player)
 	passCache[player] = nil
 end
@@ -98,6 +110,8 @@ local function grantProduct(player, data, product)
 		data.BoostUntil = math.max(data.BoostUntil, os.time()) + product.Minutes * 60
 	elseif product.Kind == "cosmetic" then
 		data.Cosmetics.Owned[product.Cosmetic] = true
+	elseif product.Kind == "tank" then
+		ShopService.OnTank(player, product.Tank)
 	elseif product.Kind == "battery" then
 		-- görevde değilse para iadesi yok; o yüzden istemci yalnız görevdeyken gösterir
 		ShopService.OnBattery(player)

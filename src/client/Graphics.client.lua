@@ -2,6 +2,7 @@ local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
+local CollectionService = game:GetService("CollectionService")
 local Strings = require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Strings"))
 local locale = game:GetService("LocalizationService").RobloxLocaleId:lower():sub(1, 2)
 local function label(key, ...)
@@ -22,11 +23,18 @@ end
 
 local button = Instance.new("TextButton")
 button.Name = "GraphicsMode"
-button.Position = UDim2.fromOffset(8, 4)
-button.Size = UDim2.fromOffset(122, 44)
+-- sağ üst: Roblox oyuncu listesinin altı, sağ ödül sütununun üstü (sohbet ipucu yazısı ve mobil joystick bölgesi dışında)
+button.AnchorPoint = Vector2.new(1, 0)
+button.Position = UDim2.new(1, -8, 0, 52)
+button.Size = UDim2.fromOffset(132, 26)
+button.TextScaled = true
+local btnLimit = Instance.new("UITextSizeConstraint")
+btnLimit.MaxTextSize = 12
+btnLimit.MinTextSize = 8
+btnLimit.Parent = button
 button.BackgroundColor3 = Color3.fromRGB(27, 37, 57)
 button.TextColor3 = Color3.fromRGB(240, 244, 255)
-button.TextSize = 13
+button.TextSize = 12
 button.Font = Enum.Font.GothamBold
 button.Parent = gui
 rounded(button)
@@ -35,9 +43,43 @@ local modes = { "auto", "low", "high" }
 local index = 1
 local lean = Input.TouchEnabled
 local bloom = Lighting:WaitForChild("Bloom", 5) or Lighting:FindFirstChildOfClass("BloomEffect")
+
+-- Robot efektleri ("RobotFX" etiketi): performans modunda yerelde kapanır, detayda geri açılır
+local isReduced = false
+local fxOff = {} -- bizim kapattıklarımız
+local function fxToggle(inst)
+	if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("PointLight") then
+		if isReduced then
+			if inst.Enabled then
+				fxOff[inst] = true
+				inst.Enabled = false
+			end
+		elseif fxOff[inst] then
+			fxOff[inst] = nil
+			inst.Enabled = true
+		end
+	end
+end
+local function fxApply(inst)
+	fxToggle(inst)
+	for _, d in ipairs(inst:GetDescendants()) do
+		fxToggle(d)
+	end
+end
+CollectionService:GetInstanceAddedSignal("RobotFX"):Connect(function(inst)
+	task.defer(fxApply, inst)
+end)
+local function fxApplyAll()
+	for _, inst in ipairs(CollectionService:GetTagged("RobotFX")) do
+		fxApply(inst)
+	end
+end
+
 local function apply()
 	local mode = modes[index]
 	local reduced = mode == "low" or (mode == "auto" and lean)
+	isReduced = reduced
+	fxApplyAll()
 	Lighting.GlobalShadows = not reduced
 	if bloom then bloom.Enabled = not reduced end
 	button.Text = label("graphics") .. " · " .. label(mode)
@@ -71,8 +113,9 @@ end)
 
 local event = Instance.new("Frame")
 event.Name = "CommunityProgress"
-event.Position = UDim2.fromOffset(8, 52)
-event.Size = UDim2.fromOffset(160, 30)
+event.AnchorPoint = Vector2.new(1, 0)
+event.Position = UDim2.new(1, -8, 0, 82)
+event.Size = UDim2.fromOffset(132, 20)
 event.BackgroundColor3 = button.BackgroundColor3
 event.Parent = gui
 rounded(event)
@@ -86,7 +129,8 @@ caption.Size = UDim2.fromScale(1, 1)
 caption.BackgroundTransparency = 1
 caption.TextColor3 = button.TextColor3
 caption.Font = button.Font
-caption.TextSize = 13
+caption.TextSize = 11
+caption.TextScaled = true
 caption.Parent = event
 local function updateEvent()
 	local goal = workspace:GetAttribute("RescueGoal") or 0

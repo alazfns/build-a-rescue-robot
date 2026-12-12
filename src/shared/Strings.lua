@@ -215,6 +215,15 @@ local T = {
 	},
 }
 
+-- v2.0 metinleri ayrı dosyada (StringsMajor); burada bulunamayan anahtar oradan okunur.
+local Major = require(script.Parent:WaitForChild("StringsMajor"))
+for lng, tbl in pairs(Major) do
+	T[lng] = T[lng] or {}
+	for k, v in pairs(tbl) do
+		T[lng][k] = v
+	end
+end
+
 function Strings.Get(lang, key, ...)
 	local tbl = T[lang] or T.en
 	local s = tbl[key] or T.en[key] or key
