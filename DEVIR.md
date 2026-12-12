@@ -95,7 +95,12 @@ Yerel commit'ler (`origin/master` hâlâ `cd4266a`):
 - Para, hesap, yayın ve push Alaz'ın onayıyla yapılır.
 - Denemediğin şeye "çalışıyor" deme.
 
-## Yeni araç: Higgsfield (12 Aralık kuruldu)
+## Yeni araç: Higgsfield (12 Aralık kuruldu, RAFA KALDIRILDI)
+- **Durum:** Alaz şimdilik rafa kaldırdı. Giriş yapılmadı, plan alınmadı. Alaz istemeden açma.
+- **Öğrenilen:** "Unlimited" modeller yalnız higgsfield.ai sitesinde geçerli; CLI ve MCP her üretimde kredi harcar. Kaynak: higgsfield.ai/pricing.md, 12 Aralık.
+  - Free: 0 kredi.
+  - Starter: 19 $/ay, 270 kredi. Küçük resim ve ikon için yeter.
+  - Plus: 59 $/ay, yıllıkta 35 $/ay.
 - `higgsfield` CLI v1.2.2 kuruldu. 9 skill `~/.claude/skills/higgsfield-*` altında.
 - Giriş: `higgsfield auth login` (Alaz tarayıcıda onaylar). Durumunu `higgsfield account` ile kontrol et.
 - Roblox için kullanım alanı: küçük resim (1920x1080) ve ikon (512x512). `higgsfield-generate` ya da `higgsfield-youtube-thumbnail` skill'i kullanılabilir.
