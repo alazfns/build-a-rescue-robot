@@ -7096,9 +7096,10 @@ end
 
 function WorldService.SetupLighting()
 	Lighting.ClockTime = 13.5
-	Lighting.Brightness = 2.8
+	Lighting.Brightness = 2.3
+	Lighting.ExposureCompensation = -0.18
 	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(145, 163, 187)
+	Lighting.OutdoorAmbient = Color3.fromRGB(132, 148, 167)
 	Lighting.Ambient = Color3.fromRGB(105, 116, 137)
 	Lighting.EnvironmentDiffuseScale = 0.2
 	Lighting.EnvironmentSpecularScale = 0.55
@@ -7113,7 +7114,7 @@ function WorldService.SetupLighting()
 		local bloom = Instance.new("BloomEffect")
 		bloom.Intensity = 0.08
 		bloom.Size = 16
-		bloom.Threshold = 1.65
+		bloom.Threshold = 2.2
 		bloom.Parent = Lighting
 	end
 end
@@ -7138,8 +7139,12 @@ local function buildStation(hub, def)
 	folder.Parent = hub
 
 	-- taban: 0.6 yüksek, robot rahatça çıkar
-	local pad = block(folder, "Pad", Vector3.new(16, 0.6, 16), CFrame.new(def.x, 0.3, z), C.dark, Enum.Material.DiamondPlate)
-	decor(folder, "Rim", Vector3.new(16.4, 0.2, 16.4), CFrame.new(def.x, 0.05, z), color, Enum.Material.Neon)
+	local pad = block(folder, "Pad", Vector3.new(16, 0.6, 16), CFrame.new(def.x, 0.3, z), C.navy, Enum.Material.SmoothPlastic)
+	decor(folder, "Rim", Vector3.new(16.4, 0.2, 16.4), CFrame.new(def.x, 0.05, z), color, Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		local edge = pad.CFrame * CFrame.new(side * 7.1, pad.Size.Y / 2, 0) * CFrame.Angles(0, math.pi / 2, 0)
+		studRow(folder, edge, color, 4, 2.6, 1.35)
+	end
 
 	if def.stat == "Engine" then
 		-- koşu bandı: kayan bant (istemci dokuyu kaydırır) + silindirler
@@ -7316,22 +7321,86 @@ function WorldService.StationAt(position)
 	return nil
 end
 
+local function buildGarageWall(parent, face, width, bricksPerRow, studCount, paletteOffset)
+	local palette = {
+		Color3.fromRGB(36, 97, 156), C.blue, C.navy, Color3.fromRGB(12, 143, 158),
+		C.orange, Color3.fromRGB(46, 116, 184), C.cyan, Color3.fromRGB(22, 113, 138),
+	}
+	local brickWidth = width / bricksPerRow
+	for row = 0, 3 do
+		local stagger = row % 2
+		for column = 0, bricksPerRow + stagger - 1 do
+			local left = math.max(0, (column - stagger * 0.5) * brickWidth)
+			local right = math.min(width, (column + 1 - stagger * 0.5) * brickWidth)
+			local x = (left + right - width) / 2
+			local color = palette[(column + row * 3 + paletteOffset) % #palette + 1]
+			decor(parent, "WallBrick", Vector3.new(right - left - 0.28, 6.15, 0.22),
+				face * CFrame.new(x, 3.4 + row * 6.4, 0), color, Enum.Material.SmoothPlastic, { CastShadow = false })
+		end
+	end
+	-- Tek çıkıntı sırası üst silmede. Duvarın içinden bakınca kirişlerin altında görünür.
+	decor(parent, "WallCap", Vector3.new(width - 3, 0.6, 1.6), face * CFrame.new(0, 23.85, 0.8),
+		C.navy, Enum.Material.SmoothPlastic, { CastShadow = false })
+	studRow(parent, face * CFrame.new(0, 24.15, 0.8), C.yellow, studCount, width / studCount, 1.5)
+end
+
+local function buildGarageDecor(hub, backWall, leftWall, rightWall)
+	local garage = Instance.new("Folder")
+	garage.Name = "GarageBrickDecor"
+	garage.Parent = hub
+
+	local slate = Color3.fromRGB(44, 68, 99)
+	local blueGray = Color3.fromRGB(52, 82, 112)
+	local teal = Color3.fromRGB(25, 104, 124)
+	local blue = Color3.fromRGB(33, 90, 153)
+	local floorRows = {
+		{ teal, slate, blueGray, blue },
+		{ blue, blueGray, slate, teal },
+		{ teal, slate, blueGray, blue },
+		{ blue, blueGray, slate, teal },
+	}
+	for row, colors in ipairs(floorRows) do
+		for column, color in ipairs(colors) do
+			decor(garage, "FloorPlate", Vector3.new(20.7, 0.04, 15.7),
+				CFrame.new((column - 2.5) * 21, 0.21, -42 + (row - 1) * 16),
+				color, Enum.Material.Plastic, { CastShadow = false })
+		end
+	end
+
+	buildGarageWall(garage, backWall.CFrame * CFrame.new(0, -13, 1), 81.6, 5, 7, 0)
+	buildGarageWall(garage, leftWall.CFrame * CFrame.new(1, -13, 0) * CFrame.Angles(0, math.pi / 2, 0), 63.6, 4, 5, 2)
+	buildGarageWall(garage, rightWall.CFrame * CFrame.new(-1, -13, 0) * CFrame.Angles(0, -math.pi / 2, 0), 63.6, 4, 5, 4)
+
+	-- Köşelerde ve raf önlerinde, sürüş koridorunun dışında duran oyuncak tuğlalar.
+	for _, brick in ipairs({
+		{ x = -28.5, z = -46, angle = -15, color = C.red, size = Vector3.new(7.4, 2.6, 4.2) },
+		{ x = 31, z = -44, angle = 20, color = C.yellow, size = Vector3.new(8, 2.9, 4.6) },
+		{ x = 31.4, z = -11, angle = -25, color = C.green, size = Vector3.new(7.2, 2.5, 4.3) },
+		{ x = -35, z = 7, angle = 28, color = C.orange, size = Vector3.new(6.8, 2.5, 4.1) },
+	}) do
+		local frame = CFrame.new(brick.x, 0.23 + brick.size.Y / 2, brick.z) * CFrame.Angles(0, math.rad(brick.angle), 0)
+		looseBrick(garage, frame, brick.size, brick.color)
+	end
+end
+
 function WorldService.BuildHub()
 	local hub = Instance.new("Folder")
 	hub.Name = "Hub"
 	hub.Parent = workspace
 
 	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), C.grass, Enum.Material.Concrete)
-	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), C.navyLight, Enum.Material.SmoothPlastic)
-	block(hub, "YardFloor", Vector3.new(180, 0.2, 40), CFrame.new(0, 0.1, 42), C.concrete, Enum.Material.Concrete)
+	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), Color3.fromRGB(26, 43, 64), Enum.Material.Plastic)
+	block(hub, "YardFloor", Vector3.new(180, 0.2, 40), CFrame.new(0, 0.1, 42), Color3.fromRGB(33, 73, 92), Enum.Material.Plastic)
 
 	for _, x in ipairs({ -30, 30 }) do
-		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.SmoothPlastic)
+		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Plastic, { CastShadow = false })
 	end
 
-	solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), C.blue)
-	solid(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), C.blue)
-	solid(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), C.cyan)
+	local mortar = Color3.fromRGB(28, 58, 89)
+	local backWall = solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), mortar)
+	local leftWall = solid(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), mortar)
+	local rightWall = solid(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), mortar)
+	buildGarageDecor(hub, backWall, leftWall, rightWall)
 
 	for i = 0, 4 do
 		decor(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.yellow, Enum.Material.SmoothPlastic)
@@ -7360,16 +7429,17 @@ function WorldService.BuildHub()
 		light.Face = Enum.NormalId.Bottom
 		light.Color = lamp.Color
 		light.Range = 30
-		light.Brightness = 1.4
+		light.Brightness = 0.9
 		light.Parent = lamp
 	end
 
 	for _, x in ipairs({ -24, 24 }) do
-		local screen = decor(hub, "HoloScreen", Vector3.new(14, 7, 0.2), CFrame.new(x, 8, -49.8), C.cyan, Enum.Material.Neon, { Transparency = 0.45 })
+		local screen = decor(hub, "HoloScreen", Vector3.new(14, 7, 0.2), CFrame.new(x, 8, -49.8),
+			Color3.fromRGB(18, 163, 195), Enum.Material.SmoothPlastic, { Transparency = 0.25 })
 		local light = Instance.new("PointLight")
 		light.Color = C.cyan
 		light.Range = 14
-		light.Brightness = 1.5
+		light.Brightness = 0.65
 		light.Parent = screen
 	end
 
@@ -7388,7 +7458,11 @@ function WorldService.BuildHub()
 	for _, x in ipairs({ -13, 13 }) do
 		solid(hub, "SignPost", Vector3.new(0.8, 10, 0.8), CFrame.new(x, 5, 63), C.dark, Enum.Material.Metal)
 	end
-	for _, def in ipairs(STATION_DEFS) do
+	local yardTeal = Color3.fromRGB(47, 113, 124)
+	local yardBlue = Color3.fromRGB(54, 97, 131)
+	for index, def in ipairs(STATION_DEFS) do
+		decor(hub, "YardPlate", Vector3.new(29.6, 0.04, 39.6), CFrame.new(def.x, 0.21, 42),
+			index % 2 == 1 and yardTeal or yardBlue, Enum.Material.Plastic, { CastShadow = false })
 		buildStation(hub, def)
 	end
 	WorldService.BuildBenches(hub)

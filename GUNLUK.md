@@ -1,5 +1,11 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [codex] · T2 garaj ve eğitim alanı
+- `WorldService.lua` içinde garaja koyu gri-mavi zemin plakaları, şaşırtmalı tuğla duvarlar, duvar üstlerine tek sıra çıkıntı ve dört büyük oyuncak tuğla eklendi. Eğitim alanında mavi-yeşil plakalar ve altı istasyon tabanında renkli çıkıntılar kullanıldı. Pozlama, gün ışığı ve bloom ayarları dengelendi.
+- Denendi. Derleme ve Lua 5.1 sözdizimi denetimi geçti. Studio Play’de garajda 106, eğitim alanında 54 yeni sabit ve çarpışmasız parça sayıldı. Motor Test Bandı’na girince XP geldi, dışarı çıkınca eğitim durdu. Rubble Run seviye 1 ve güç tezgâhları görsel olarak kontrol edildi. İstemci ve sunucu Output’unda kırmızı hata yok. Yerel kayıt kapalı uyarısı görüldü.
+- Garaj içi, eğitim alanı ve garajdan dışarı bakış görüntüleri `gorseller/test-T2-*.png` altında. Play durduruldu ve Studio’da mekân kaydedilmedi.
+- Denenmedi. Gerçek telefonda 60 FPS ve görevlerin tam oynanışı. Masaüstü Studio’da birden fazla Studio oturumu açıkken alınan 180 karelik örnek ortalama 24 FPS verdi.
+
 ## 2026-12-12 · [codex] · T1 oyuncak tuğla görünümü
 - `WorldService.lua` içinde gündüz ışığı, canlı plastik renkler, çıkıntılı tabela ve tezgâh tabanları, renkli arena silüetleri ve tuğla yığınları. Mekân yeniden derlendi, üç Studio görüntüsü `gorseller/test-T1-*.png` altında.
 - Denendi. Derleme, Lua 5.1, sabit geometri ve bölge sınırları, Studio Play ve `RRDebug` ile Rubble Run seviye 1. Kırmızı hata yok. Yerel kayıt kapalı uyarısı görüldü. İki arenanın 10'ar seviyesinde yeni dekorlar çarpışmasız ve 150 parça sınırının altında. Garaj 14, güç tezgâhları 60, Rubble Run 99–109, Flood Zone 68–84 parça.
