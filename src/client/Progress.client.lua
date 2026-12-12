@@ -1201,10 +1201,11 @@ end
 local function indexRewardText(r)
 	local s = "$" .. abbr(r.Cash or 0)
 	if r.Cosmetic then
-		s = s .. " 🎨"
+		local cosmetic = Config.Cosmetics[r.Cosmetic]
+		s = s .. " + " .. L(cosmetic and cosmetic.Kind == "Effect" and "p_idx_effect" or "p_idx_skin")
 	end
 	if r.Title then
-		s = s .. " 🏅"
+		s = s .. " + " .. L("p_idx_title")
 	end
 	return s
 end
@@ -1773,19 +1774,21 @@ local function translateBaseLabel(d)
 		return
 	end
 	local botId = d:GetAttribute("Bot")
+	local base = d:GetAttribute("Base")
+	local translated
 	if botId then
 		local bot = Config.Bots[botId]
 		local rarity = bot and Config.Rarities[bot.Rarity]
 		if bot and rarity then
-			d.Text = L("base_bot_info", N(bot.Name), N(rarity.Name), tostring(Config.BotIncome(botId)))
+			translated = L("base_bot_info", N(bot.Name), N(rarity.Name), tostring(Config.BotIncome(botId)))
 		end
-		return
-	end
-	local base = d:GetAttribute("Base")
-	if base == "empty" then
-		d.Text = L("base_empty_label")
+	elseif base == "empty" then
+		translated = L("base_empty_label")
 	elseif base == "owner" then
-		d.Text = L("base_owner_label", d:GetAttribute("Owner") or "")
+		translated = L("base_owner_label", d:GetAttribute("Owner") or "")
+	end
+	if translated and d.Text ~= translated then
+		d.Text = translated
 	end
 end
 
@@ -1802,6 +1805,12 @@ local function watchBaseLabel(d)
 	end)
 	d:GetAttributeChangedSignal("Owner"):Connect(function()
 		translateBaseLabel(d)
+	end)
+	d:GetPropertyChangedSignal("Text"):Connect(function()
+		-- Sunucu metni temizlediğinde Bot özniteliği hâlâ durabilir.
+		if d.Text ~= "" and d.Text ~= "🔒" then
+			translateBaseLabel(d)
+		end
 	end)
 end
 

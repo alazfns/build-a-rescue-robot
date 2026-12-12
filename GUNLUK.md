@@ -1,5 +1,11 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [codex] · A3 üs etiketleri ve Index ödül metni
+- Üs etiketleri sunucu metni yenilediğinde yeniden çevriliyor. Türkçe sahip biçimi `ÜS · %s` oldu. Index ödüllerindeki kozmetik ve unvan emojileri kısa metinlere dönüştü.
+- Değişen dosyalar `Progress.client.lua`, `StringsMajor.lua` ve yeniden derlenen `Build_a_Rescue_Robot.rbxlx`.
+- Denendi. Derleme, sözdizimi denetimi ve `git diff --check` geçti. Studio Play’de deneme etiketiyle metnin döngüsüz çevrildiği ve dört Index düğmesinin Türkçe metni sığdırdığı doğrulandı.
+- Denenmedi. Yerel Studio oturumunda kayıt kapalı olduğu için gerçek üs yerleştirme akışı denenmedi.
+
 ## 2026-12-12 · [codex] · Üs ve pano harita etiketleri Türkçeleştirildi
 - Değişen: `Progress.client.lua`, `StringsMajor.lua`, `BaseService.lua`, `LeaderboardService.lua`
 - Üs robotu/arsa yazıları ile pano GLOBAL/SERVER ve dakika birimi, oyuncunun cihaz dilinde istemcide gösteriliyor.

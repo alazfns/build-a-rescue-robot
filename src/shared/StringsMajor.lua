@@ -61,6 +61,7 @@ return {
 		p_no_bots = "Rescue robots in missions to fill your base!", p_slot = "Slot %d", p_remove = "REMOVE", p_empty = "Empty", p_pick_bot = "Now pick a robot",
 		p_no_bases = "No other bases right now", p_plot = "Plot %d", p_base_income = "Base income: $%s/s",
 		p_idx_found = "Found %d/%d (%s)", p_claim = "CLAIM", p_claimed = "claimed",
+		p_idx_skin = "Skin", p_idx_effect = "Effect", p_idx_title = "Title",
 		p_minutes = "%d min", p_rw_head = "Time played today: %s · resets daily", p_rw_claim = "CLAIM!",
 		p_rw_power = "%s power", p_rw_boost_power = "x2 POWER · %d min", p_rw_boost_cash = "x2 GOLD · %d min",
 		p_rw_skin_crate = "Skin Crate", p_rw_effect_crate = "Effect Crate", p_rw_special_crate = "Special Crate", p_rw_bot_crate = "Robot Crate",
@@ -103,7 +104,7 @@ return {
 		bench_locked = "Tezgâh kilitli: %d rebirth gerekli",
 		bench_premium = "Premium tezgâh: kullanmak için Game Pass al",
 		visit_none = "Üs bulunamadı",
-		base_empty_label = "BOŞ ÜS", base_owner_label = "%s'İN ÜSSÜ", base_bot_info = "%s\n%s · $%s/sn",
+		base_empty_label = "BOŞ ÜS", base_owner_label = "ÜS · %s", base_bot_info = "%s\n%s · $%s/sn",
 		board_global = "GENEL", board_server = "SUNUCU", board_minutes = "%s dk",
 
 		-- v2.0 arayüz (Progress.client.lua)
@@ -128,6 +129,7 @@ return {
 		p_no_bots = "Görevlerde robot kurtar, üssün dolsun!", p_slot = "Yer %d", p_remove = "KALDIR", p_empty = "Boş", p_pick_bot = "Şimdi bir robot seç",
 		p_no_bases = "Şu an başka üs yok", p_plot = "Arsa %d", p_base_income = "Üs geliri: $%s/sn",
 		p_idx_found = "Keşfedilen %d/%d (%s)", p_claim = "AL", p_claimed = "alındı",
+		p_idx_skin = "Skin", p_idx_effect = "Efekt", p_idx_title = "Unvan",
 		p_minutes = "%d dk", p_rw_head = "Bugün oynadığın süre: %s · her gün sıfırlanır", p_rw_claim = "AL!",
 		p_rw_power = "%s güç", p_rw_boost_power = "x2 GÜÇ · %d dk", p_rw_boost_cash = "x2 GOLD · %d dk",
 		p_rw_skin_crate = "Skin Kutusu", p_rw_effect_crate = "Efekt Kutusu", p_rw_special_crate = "Özel Kutu", p_rw_bot_crate = "Robot Kutusu",
