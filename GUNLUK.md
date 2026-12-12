@@ -1,5 +1,8 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [yagiz] · Y7 ekonomi simülasyonu
+- 120 günlük temel ve iki karşı senaryo, ayrıca 50 tohumla rebirth dağılımı incelendi. Sonuçlar DENGE-RAPORU.md içinde.
+
 ## 2026-12-12 · [yagiz] · Y6 tezgâh trafiği
 - Güç her saniye artar. HUD geçişte hemen, sabit duruşta normal döngüde iki saniyede bir güncellenir. Tam durum 15 saniyelik yayın yerine ödül eşiğinde gider.
 
