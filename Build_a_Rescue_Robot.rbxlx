@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000027"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000028"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -2413,7 +2413,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000028"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001A"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000029"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001A"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -4065,13 +4065,13 @@ local function lockIsForeign(lock)
 end
 
 -- Dönüş: "ok", data | "locked" | "error"
-local function tryLoad(player)
-	if not profileStore then
+local function tryLoad(player, store)
+	if not store then
 		return "error"
 	end
 	local loaded, locked
 	local ok = pcall(function()
-		profileStore:UpdateAsync(keyFor(player), function(old)
+		store:UpdateAsync(keyFor(player), function(old)
 			locked = false
 			old = type(old) == "table" and old or {}
 			if lockIsForeign(old.Lock) then
@@ -4092,10 +4092,11 @@ local function tryLoad(player)
 	return "ok", loaded
 end
 
-function DataService.Load(player)
+function DataService.Load(player, store, boards)
+	store = store or profileStore
 	local status, raw
 	for attempt = 1, 5 do
-		status, raw = tryLoad(player)
+		status, raw = tryLoad(player, store)
 		if status == "ok" then
 			break
 		end
@@ -4115,7 +4116,7 @@ function DataService.Load(player)
 
 	local profile
 	if status == "ok" then
-		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1 }
+		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1, store = store, boards = boards or boardStores }
 	elseif status == "locked" then
 		player:Kick("Your data is still open in another server. Please rejoin in a minute.")
 		return nil
@@ -4142,18 +4143,33 @@ function DataService.GetOrderedStore()
 	return orderedStore
 end
 
-function DataService.Save(player, release)
+-- applyPurchase önce kayıt kopyasına, yazma başarılı olursa oturum verisine uygulanır.
+function DataService.Save(player, release, applyPurchase)
 	local p = profiles[player]
-	if not p or not p.canSave or not profileStore then
+	if not p or not p.canSave then
 		return false
 	end
+	-- Otomatik kayıt ve çıkış kaydı, fiş işlenirken eski bir kopya yazmasın.
+	while p.saving do
+		task.wait()
+	end
+	if profiles[player] ~= p then
+		return false
+	end
+	p.saving = true
 	local snapshot = deepCopy(p.data)
+	if applyPurchase then
+		applyPurchase(snapshot)
+	end
 	local saved = false
 	for attempt = 1, 3 do
+		local wrote = false
 		local ok, err = pcall(function()
-			profileStore:UpdateAsync(keyFor(player), function(old)
+			p.store:UpdateAsync(keyFor(player), function(old)
 				old = type(old) == "table" and old or {}
-				if lockIsForeign(old.Lock) then
+				-- UpdateAsync çakışma halinde callback'i yeniden çağırabilir.
+				wrote = not lockIsForeign(old.Lock)
+				if not wrote then
 					return nil -- kilit başkasında, üstüne yazma
 				end
 				old.Data = snapshot
@@ -4166,7 +4182,7 @@ function DataService.Save(player, release)
 			end)
 		end)
 		if ok then
-			saved = true
+			saved = wrote
 			break
 		end
 		warn("[DataService] Kayıt hatası (" .. attempt .. "): " .. tostring(err))
@@ -4175,9 +4191,12 @@ function DataService.Save(player, release)
 
 	-- Global liderlik panoları: yalnız değer değiştiyse yaz (5 OrderedDataStore)
 	if saved then
+		if applyPurchase then
+			applyPurchase(p.data)
+		end
 		p.lastBoard = p.lastBoard or {}
 		for key, value in pairs(DataService.BoardValues(snapshot)) do
-			local store = boardStores[key]
+			local store = p.boards[key]
 			if store and p.lastBoard[key] ~= value then
 				local ok = pcall(function()
 					store:SetAsync(tostring(player.UserId), value)
@@ -4188,6 +4207,7 @@ function DataService.Save(player, release)
 			end
 		end
 	end
+	p.saving = false
 	return saved
 end
 
@@ -6776,6 +6796,7 @@ ShopService.OnLook = function() end
 ShopService.OnBattery = function() end -- (player) -> true/false; görevde batarya doldurur
 
 local passCache = {} -- [player] = { key = true }
+local processingPurchase = {} -- [player] = true
 
 local function passKeyById(id)
 	for key, p in pairs(Config.GamePasses) do
@@ -6786,8 +6807,8 @@ local function passKeyById(id)
 	return nil
 end
 
-local function productById(id)
-	for key, p in pairs(Config.Products) do
+local function productById(id, products)
+	for key, p in pairs(products) do
 		if p.Id ~= 0 and p.Id == id then
 			return key, p
 		end
@@ -6861,24 +6882,27 @@ function ShopService.PlayerRemoving(player)
 	passCache[player] = nil
 end
 
-local function grantProduct(player, data, product)
+local function grantProduct(data, product, purchaseTime)
 	if product.Kind == "cash" then
 		data.Cash = data.Cash + product.Cash
 	elseif product.Kind == "boost" then
-		data.BoostUntil = math.max(data.BoostUntil, os.time()) + product.Minutes * 60
+		data.BoostUntil = math.max(data.BoostUntil, purchaseTime) + product.Minutes * 60
 	elseif product.Kind == "cosmetic" then
 		data.Cosmetics.Owned[product.Cosmetic] = true
-	elseif product.Kind == "tank" then
-		ShopService.OnTank(player, product.Tank)
-	elseif product.Kind == "battery" then
-		-- görevde değilse para iadesi yok; o yüzden istemci yalnız görevdeyken gösterir
-		ShopService.OnBattery(player)
+	elseif product.Kind == "tank" and Config.Tanks[product.Tank] then
+		data.Tanks.Owned[product.Tank] = true
 	end
 end
 
-function ShopService.Start()
-	MarketplaceService.ProcessReceipt = function(info)
-		local player = Players:GetPlayerByUserId(info.PlayerId)
+function ShopService.Start(marketplace, players, products)
+	marketplace = marketplace or MarketplaceService
+	players = players or Players
+	products = products or Config.Products
+	marketplace.ProcessReceipt = function(info)
+		local player = players:GetPlayerByUserId(info.PlayerId)
+		while player and processingPurchase[player] do
+			task.wait()
+		end
 		local data = player and DataService.Get(player)
 		if not data then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -6887,22 +6911,35 @@ function ShopService.Start()
 		if table.find(data.Receipts, receiptId) then
 			return Enum.ProductPurchaseDecision.PurchaseGranted
 		end
-		local key, product = productById(info.ProductId)
+		local key, product = productById(info.ProductId, products)
 		if not product then
 			warn("[Shop] bilinmeyen ürün " .. tostring(info.ProductId))
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
-		grantProduct(player, data, product)
-		table.insert(data.Receipts, receiptId)
-		while #data.Receipts > 50 do
-			table.remove(data.Receipts, 1)
+		local purchaseTime = os.time()
+		local function applyPurchase(target)
+			grantProduct(target, product, purchaseTime)
+			table.insert(target.Receipts, receiptId)
+			while #target.Receipts > 50 do
+				table.remove(target.Receipts, 1)
+			end
 		end
-		-- Kayıt açıksa hemen yazılır; yazılamazsa fiş onaylanmaz, Roblox sonra tekrar dener
+		-- Yazma başarısız olursa fiş ve ödül kayıt kopyasında kalır, Roblox tekrar dener.
 		if DataService.CanSave(player) then
-			local ok = DataService.Save(player, false)
-			if ok == false then
+			processingPurchase[player] = true
+			local saved = DataService.Save(player, false, applyPurchase)
+			processingPurchase[player] = nil
+			if not saved then
 				return Enum.ProductPurchaseDecision.NotProcessedYet
 			end
+		else
+			applyPurchase(data)
+		end
+		if product.Kind == "tank" then
+			ShopService.OnTank(player, product.Tank)
+		elseif product.Kind == "battery" then
+			-- görevde değilse para iadesi yok; o yüzden istemci yalnız görevdeyken gösterir
+			ShopService.OnBattery(player)
 		end
 		ShopService.OnNotify(player, "purchase_ok", { product.Name.en })
 		ShopService.OnLook(player)
@@ -6911,7 +6948,7 @@ function ShopService.Start()
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 
-	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+	marketplace.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if not purchased then
 			return
 		end
@@ -8038,7 +8075,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000002A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000029"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000001B"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000002B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000002A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000001B"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -12429,7 +12466,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX0000002B"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000026"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000024"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX0000002C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000027"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000025"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -12802,7 +12839,112 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000023"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000023"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+return function(t)
+	local services = game:GetService("ServerScriptService").Server.Services
+	local dataModule = services.DataService:Clone()
+	local shopModule = services.ShopService:Clone()
+	dataModule.Parent = script
+	shopModule.Parent = script
+	local DataService = require(dataModule)
+	local ShopService = require(shopModule)
+	local expect = t.expect
+	local decision = Enum.ProductPurchaseDecision
+
+	local function mockStore()
+		local store = { calls = 0, value = {} }
+		function store:UpdateAsync(_, transform)
+			self.calls = self.calls + 1
+			if self.unavailable then
+				error("mock store unavailable")
+			end
+			local updated = transform(table.clone(self.value))
+			if self.conflict then
+				-- İlk callback yazmayı hazırlar, son callback yabancı kilide takılır.
+				updated = transform(self.conflict)
+			end
+			if updated then
+				self.value = updated
+			end
+			return updated
+		end
+		return store
+	end
+
+	local function foreignProfile()
+		return { Lock = { JobId = game.JobId .. "_other", Time = math.huge } }
+	end
+
+	local function mockMarketplace(player)
+		local marketplace = { PromptGamePassPurchaseFinished = { Connect = function() end } }
+		local players = { GetPlayerByUserId = function() return player end }
+		local products = { cash = { Id = 1, Kind = "cash", Cash = 10, Name = { en = "Test cash" } } }
+		ShopService.Start(marketplace, players, products)
+		return marketplace
+	end
+
+	-- İptal son callback'te gelse de kayıt tamamlanmaz, tekrar ve pano yazımı yapılmaz.
+	t.test("foreign lock cancels save without retrying or writing boards", function()
+		local player = { UserId = 1, Name = "Test", Parent = true }
+		local store = mockStore()
+		local boardWrites = 0
+		local boards = { cash = { SetAsync = function() boardWrites = boardWrites + 1 end } }
+		DataService.Load(player, store, boards)
+		store.conflict = foreignProfile()
+
+		expect.equal(DataService.Save(player, false), false)
+		expect.equal(store.calls, 2) -- yükleme ve tek kayıt denemesi
+		expect.equal(boardWrites, 0)
+		expect.equal(store.value.Data, nil)
+	end)
+
+	-- Başarısız kayıt eski fişleri ve bakiyeyi korur. Yeniden teslim ürünü bir kez verir.
+	t.test("failed receipt save defers the purchase and a retry grants it once", function()
+		local player = { UserId = 2, Name = "Test", Parent = true }
+		local store = mockStore()
+		local data = DataService.Load(player, store, {}).data
+		for i = 1, 50 do
+			data.Receipts[i] = "old_" .. i
+		end
+		local cash = data.Cash
+		local marketplace = mockMarketplace(player)
+		local receipt = { PlayerId = 2, ProductId = 1, PurchaseId = "test_receipt" }
+		store.conflict = foreignProfile()
+
+		expect.equal(marketplace.ProcessReceipt(receipt), decision.NotProcessedYet)
+		expect.equal(data.Cash, cash)
+		expect.equal(#data.Receipts, 50)
+		expect.equal(data.Receipts[1], "old_1")
+		expect.equal(data.Receipts[50], "old_50")
+
+		store.conflict = nil
+		expect.equal(marketplace.ProcessReceipt(receipt), decision.PurchaseGranted)
+		expect.equal(marketplace.ProcessReceipt(receipt), decision.PurchaseGranted)
+		expect.equal(data.Cash, cash + 10)
+		expect.equal(store.value.Data.Cash, cash + 10)
+		expect.equal(store.value.Data.Receipts[50], "test_receipt")
+		expect.equal(store.calls, 3) -- yükleme, başarısız kayıt, başarılı kayıt
+	end)
+
+	-- Studio'da kayıt kapalıysa ürün ve fiş oturumda tutulur.
+	t.test("disabled saving still grants the receipt in memory", function()
+		local player = { UserId = 3, Name = "Test", Parent = true }
+		local store = mockStore()
+		store.unavailable = true
+		local data = DataService.Load(player, store, {}).data
+		local cash = data.Cash
+		local marketplace = mockMarketplace(player)
+
+		expect.equal(marketplace.ProcessReceipt({ PlayerId = 3, ProductId = 1, PurchaseId = "studio_receipt" }), decision.PurchaseGranted)
+		expect.equal(data.Cash, cash + 10)
+		expect.equal(data.Receipts[1], "studio_receipt")
+		expect.equal(store.calls, 1) -- yalnız başarısız yükleme
+	end)
+
+	shopModule:Destroy()
+	dataModule:Destroy()
+end
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000024"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -12895,7 +13037,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000025"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000026"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -13005,4 +13147,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX0000002E"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX0000002C"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX0000002D"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX0000002F"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX0000002D"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX0000002E"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>

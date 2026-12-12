@@ -366,13 +366,13 @@ local function lockIsForeign(lock)
 end
 
 -- Dönüş: "ok", data | "locked" | "error"
-local function tryLoad(player)
-	if not profileStore then
+local function tryLoad(player, store)
+	if not store then
 		return "error"
 	end
 	local loaded, locked
 	local ok = pcall(function()
-		profileStore:UpdateAsync(keyFor(player), function(old)
+		store:UpdateAsync(keyFor(player), function(old)
 			locked = false
 			old = type(old) == "table" and old or {}
 			if lockIsForeign(old.Lock) then
@@ -393,10 +393,11 @@ local function tryLoad(player)
 	return "ok", loaded
 end
 
-function DataService.Load(player)
+function DataService.Load(player, store, boards)
+	store = store or profileStore
 	local status, raw
 	for attempt = 1, 5 do
-		status, raw = tryLoad(player)
+		status, raw = tryLoad(player, store)
 		if status == "ok" then
 			break
 		end
@@ -416,7 +417,7 @@ function DataService.Load(player)
 
 	local profile
 	if status == "ok" then
-		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1 }
+		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1, store = store, boards = boards or boardStores }
 	elseif status == "locked" then
 		player:Kick("Your data is still open in another server. Please rejoin in a minute.")
 		return nil
@@ -443,18 +444,33 @@ function DataService.GetOrderedStore()
 	return orderedStore
 end
 
-function DataService.Save(player, release)
+-- applyPurchase önce kayıt kopyasına, yazma başarılı olursa oturum verisine uygulanır.
+function DataService.Save(player, release, applyPurchase)
 	local p = profiles[player]
-	if not p or not p.canSave or not profileStore then
+	if not p or not p.canSave then
 		return false
 	end
+	-- Otomatik kayıt ve çıkış kaydı, fiş işlenirken eski bir kopya yazmasın.
+	while p.saving do
+		task.wait()
+	end
+	if profiles[player] ~= p then
+		return false
+	end
+	p.saving = true
 	local snapshot = deepCopy(p.data)
+	if applyPurchase then
+		applyPurchase(snapshot)
+	end
 	local saved = false
 	for attempt = 1, 3 do
+		local wrote = false
 		local ok, err = pcall(function()
-			profileStore:UpdateAsync(keyFor(player), function(old)
+			p.store:UpdateAsync(keyFor(player), function(old)
 				old = type(old) == "table" and old or {}
-				if lockIsForeign(old.Lock) then
+				-- UpdateAsync çakışma halinde callback'i yeniden çağırabilir.
+				wrote = not lockIsForeign(old.Lock)
+				if not wrote then
 					return nil -- kilit başkasında, üstüne yazma
 				end
 				old.Data = snapshot
@@ -467,7 +483,7 @@ function DataService.Save(player, release)
 			end)
 		end)
 		if ok then
-			saved = true
+			saved = wrote
 			break
 		end
 		warn("[DataService] Kayıt hatası (" .. attempt .. "): " .. tostring(err))
@@ -476,9 +492,12 @@ function DataService.Save(player, release)
 
 	-- Global liderlik panoları: yalnız değer değiştiyse yaz (5 OrderedDataStore)
 	if saved then
+		if applyPurchase then
+			applyPurchase(p.data)
+		end
 		p.lastBoard = p.lastBoard or {}
 		for key, value in pairs(DataService.BoardValues(snapshot)) do
-			local store = boardStores[key]
+			local store = p.boards[key]
 			if store and p.lastBoard[key] ~= value then
 				local ok = pcall(function()
 					store:SetAsync(tostring(player.UserId), value)
@@ -489,6 +508,7 @@ function DataService.Save(player, release)
 			end
 		end
 	end
+	p.saving = false
 	return saved
 end
 

@@ -1,5 +1,10 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [codex] · G1 kayıt ve Robux fişleri
+- `DataService.lua` yabancı oturum kilidi yazımı iptal ederse `false` döner ve global panoları atlar. `ShopService.lua` fişi ve ürünü aynı profil kaydında yazar. Kayıt başarısızsa oturum verisi korunur ve fiş yeniden işlenebilir. Kayıt kapalıyken teslim oturumda yapılır.
+- Denendi. Derleme ve sözdizimi denetimi geçti. Studio Play’de üç yeni mock testi geçti. Tüm pakette 33/34 test geçti. `fx_neon` ve `fx_smoke` düşme ihtimaliyle ilgili önceden belgelenen `Config_Test` hatası tekrarlandı. Sunucu ve istemci günlüğünde çalışma zamanı hatası görülmedi.
+- Denenmedi. Yayımlanmış deneyimde gerçek DataStore ve Robux satın alımı.
+
 ## 2026-12-13 · [codex] · Derlemede Voksel aydınlatma
 - `tools/build_rbxlx.py` artık Voksel eşdeğerini (`Soft`, aydınlatma kalitesi önceliği kapalı) ve Studio'nun geçişle eklediği Retro ton eşleme ile sıfır yoğunluklu bloom ayarlarını mekân dosyasına yazıyor.
 - Denendi. `python tools/build_rbxlx.py` ve `git diff --check` geçti. Yeni dosya, Studio'da aydınlatma geçiş penceresi çıkmadan açıldı ve Play başladı. Geçişi daha önce uygulayan kopyayla Play aydınlatma değerleri eşleşti ve aynı garaj açısından görünüm karşılaştırıldı. Sunucu ve istemci Output'unda kırmızı hata çıkmadı. Play durduruldu.

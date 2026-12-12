@@ -18,6 +18,7 @@ ShopService.OnLook = function() end
 ShopService.OnBattery = function() end -- (player) -> true/false; görevde batarya doldurur
 
 local passCache = {} -- [player] = { key = true }
+local processingPurchase = {} -- [player] = true
 
 local function passKeyById(id)
 	for key, p in pairs(Config.GamePasses) do
@@ -28,8 +29,8 @@ local function passKeyById(id)
 	return nil
 end
 
-local function productById(id)
-	for key, p in pairs(Config.Products) do
+local function productById(id, products)
+	for key, p in pairs(products) do
 		if p.Id ~= 0 and p.Id == id then
 			return key, p
 		end
@@ -103,24 +104,27 @@ function ShopService.PlayerRemoving(player)
 	passCache[player] = nil
 end
 
-local function grantProduct(player, data, product)
+local function grantProduct(data, product, purchaseTime)
 	if product.Kind == "cash" then
 		data.Cash = data.Cash + product.Cash
 	elseif product.Kind == "boost" then
-		data.BoostUntil = math.max(data.BoostUntil, os.time()) + product.Minutes * 60
+		data.BoostUntil = math.max(data.BoostUntil, purchaseTime) + product.Minutes * 60
 	elseif product.Kind == "cosmetic" then
 		data.Cosmetics.Owned[product.Cosmetic] = true
-	elseif product.Kind == "tank" then
-		ShopService.OnTank(player, product.Tank)
-	elseif product.Kind == "battery" then
-		-- görevde değilse para iadesi yok; o yüzden istemci yalnız görevdeyken gösterir
-		ShopService.OnBattery(player)
+	elseif product.Kind == "tank" and Config.Tanks[product.Tank] then
+		data.Tanks.Owned[product.Tank] = true
 	end
 end
 
-function ShopService.Start()
-	MarketplaceService.ProcessReceipt = function(info)
-		local player = Players:GetPlayerByUserId(info.PlayerId)
+function ShopService.Start(marketplace, players, products)
+	marketplace = marketplace or MarketplaceService
+	players = players or Players
+	products = products or Config.Products
+	marketplace.ProcessReceipt = function(info)
+		local player = players:GetPlayerByUserId(info.PlayerId)
+		while player and processingPurchase[player] do
+			task.wait()
+		end
 		local data = player and DataService.Get(player)
 		if not data then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
@@ -129,22 +133,35 @@ function ShopService.Start()
 		if table.find(data.Receipts, receiptId) then
 			return Enum.ProductPurchaseDecision.PurchaseGranted
 		end
-		local key, product = productById(info.ProductId)
+		local key, product = productById(info.ProductId, products)
 		if not product then
 			warn("[Shop] bilinmeyen ürün " .. tostring(info.ProductId))
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
-		grantProduct(player, data, product)
-		table.insert(data.Receipts, receiptId)
-		while #data.Receipts > 50 do
-			table.remove(data.Receipts, 1)
+		local purchaseTime = os.time()
+		local function applyPurchase(target)
+			grantProduct(target, product, purchaseTime)
+			table.insert(target.Receipts, receiptId)
+			while #target.Receipts > 50 do
+				table.remove(target.Receipts, 1)
+			end
 		end
-		-- Kayıt açıksa hemen yazılır; yazılamazsa fiş onaylanmaz, Roblox sonra tekrar dener
+		-- Yazma başarısız olursa fiş ve ödül kayıt kopyasında kalır, Roblox tekrar dener.
 		if DataService.CanSave(player) then
-			local ok = DataService.Save(player, false)
-			if ok == false then
+			processingPurchase[player] = true
+			local saved = DataService.Save(player, false, applyPurchase)
+			processingPurchase[player] = nil
+			if not saved then
 				return Enum.ProductPurchaseDecision.NotProcessedYet
 			end
+		else
+			applyPurchase(data)
+		end
+		if product.Kind == "tank" then
+			ShopService.OnTank(player, product.Tank)
+		elseif product.Kind == "battery" then
+			-- görevde değilse para iadesi yok; o yüzden istemci yalnız görevdeyken gösterir
+			ShopService.OnBattery(player)
 		end
 		ShopService.OnNotify(player, "purchase_ok", { product.Name.en })
 		ShopService.OnLook(player)
@@ -153,7 +170,7 @@ function ShopService.Start()
 		return Enum.ProductPurchaseDecision.PurchaseGranted
 	end
 
-	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+	marketplace.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
 		if not purchased then
 			return
 		end
