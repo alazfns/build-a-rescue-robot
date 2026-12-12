@@ -6943,24 +6943,28 @@ end
 local WorldService = {}
 
 local C = {
-	navy = Color3.fromRGB(24, 31, 54),
-	navyLight = Color3.fromRGB(36, 46, 78),
-	orange = Color3.fromRGB(255, 146, 38),
-	yellow = Color3.fromRGB(255, 204, 52),
-	cyan = Color3.fromRGB(70, 200, 255),
-	green = Color3.fromRGB(70, 225, 125),
-	red = Color3.fromRGB(235, 80, 90),
-	concrete = Color3.fromRGB(112, 108, 104),
-	steel = Color3.fromRGB(88, 92, 102),
-	dark = Color3.fromRGB(42, 45, 52),
-	asphalt = Color3.fromRGB(58, 61, 68),
-	water = Color3.fromRGB(48, 132, 214),
-	deep = Color3.fromRGB(20, 70, 150),
-	rubble = Color3.fromRGB(122, 98, 74),
-	dirt = Color3.fromRGB(140, 110, 80),
-	grass = Color3.fromRGB(95, 170, 90),
+	navy = Color3.fromRGB(25, 69, 139),
+	navyLight = Color3.fromRGB(131, 205, 244),
+	blue = Color3.fromRGB(24, 119, 239),
+	orange = Color3.fromRGB(255, 124, 23),
+	yellow = Color3.fromRGB(255, 208, 34),
+	cyan = Color3.fromRGB(0, 197, 210),
+	green = Color3.fromRGB(48, 195, 78),
+	red = Color3.fromRGB(240, 44, 52),
+	concrete = Color3.fromRGB(216, 188, 148),
+	steel = Color3.fromRGB(105, 174, 212),
+	dark = Color3.fromRGB(47, 103, 152),
+	asphalt = Color3.fromRGB(129, 173, 194),
+	water = Color3.fromRGB(19, 164, 227),
+	deep = Color3.fromRGB(19, 104, 203),
+	rubble = Color3.fromRGB(199, 151, 104),
+	dirt = Color3.fromRGB(235, 159, 67),
+	grass = Color3.fromRGB(103, 193, 94),
 }
 WorldService.Colors = C
+
+local BRICK_COLORS = { C.red, C.blue, C.yellow, C.green, C.cyan, C.orange }
+local STUD_ROTATION = CFrame.Angles(0, 0, math.pi / 2)
 
 function WorldService.SetupCollision()
 	for _, g in ipairs({ "Solid", "Hull", "HullFloat", "DeepBarrier" }) do
@@ -7009,6 +7013,21 @@ local function decor(parent, name, size, cf, color, material, opts)
 	p.CanQuery = false
 	p.CanTouch = false
 	return p
+end
+
+local function studRow(parent, surface, color, count, spacing, diameter)
+	local height = diameter * 0.24
+	local size = Vector3.new(height, diameter, diameter)
+	for i = 1, count do
+		local offset = (i - (count + 1) / 2) * spacing
+		decor(parent, "BrickStud", size, surface * CFrame.new(offset, height / 2, 0) * STUD_ROTATION,
+			color, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder, CastShadow = false })
+	end
+end
+
+local function looseBrick(parent, cf, size, color)
+	decor(parent, "LooseBrick", size, cf, color, Enum.Material.SmoothPlastic, { Reflectance = 0.05 })
+	studRow(parent, cf * CFrame.new(0, size.Y / 2, 0), color, 2, size.X / 2, size.Z * 0.55)
 end
 
 local function wedge(parent, name, size, cf, color, material)
@@ -7076,24 +7095,25 @@ local function billboard(adornee, text, color, offsetY, size, key, arg)
 end
 
 function WorldService.SetupLighting()
-	Lighting.ClockTime = 16
-	Lighting.Brightness = 2.5
+	Lighting.ClockTime = 13.5
+	Lighting.Brightness = 2.8
 	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(138, 143, 157)
-	Lighting.Ambient = Color3.fromRGB(70, 70, 85)
+	Lighting.OutdoorAmbient = Color3.fromRGB(145, 163, 187)
+	Lighting.Ambient = Color3.fromRGB(105, 116, 137)
+	Lighting.EnvironmentDiffuseScale = 0.2
+	Lighting.EnvironmentSpecularScale = 0.55
 	if not Lighting:FindFirstChildOfClass("Atmosphere") then
 		local atm = Instance.new("Atmosphere")
-		atm.Density = 0.24
-		atm.Haze = 0.9
-		atm.Decay = Color3.fromRGB(221, 176, 138)
-		atm.Color = Color3.fromRGB(200, 210, 230)
+		atm.Density = 0.21
+		atm.Haze = 0.65
+		atm.Color = Color3.fromRGB(171, 218, 255)
 		atm.Parent = Lighting
 	end
 	if not Lighting:FindFirstChildOfClass("BloomEffect") then
 		local bloom = Instance.new("BloomEffect")
-		bloom.Intensity = 0.12
+		bloom.Intensity = 0.08
 		bloom.Size = 16
-		bloom.Threshold = 1.5
+		bloom.Threshold = 1.65
 		bloom.Parent = Lighting
 	end
 end
@@ -7228,11 +7248,15 @@ local function buildBench(hub, index, def, x, z)
 	folder.Name = "PowerBench" .. index
 	folder.Parent = hub
 	local color = def.Color
-	block(folder, "Pad", Vector3.new(16, 0.6, 14), CFrame.new(x, 0.3, z), C.dark, Enum.Material.DiamondPlate)
-	decor(folder, "Rim", Vector3.new(16.4, 0.2, 14.4), CFrame.new(x, 0.05, z), color, Enum.Material.Neon)
+	block(folder, "Pad", Vector3.new(16, 0.6, 14), CFrame.new(x, 0.3, z), C.blue, Enum.Material.DiamondPlate)
+	decor(folder, "Rim", Vector3.new(16.4, 0.2, 14.4), CFrame.new(x, 0.05, z), color, Enum.Material.SmoothPlastic)
+	for _, side in ipairs({ -1, 1 }) do
+		local edge = CFrame.new(x + side * 6.9, 0.6, z) * CFrame.Angles(0, math.pi / 2, 0)
+		studRow(folder, edge, color, 5, 2.55, 1.65)
+	end
 	-- arka güç kulesi: kademe yükseldikçe daha uzun ve daha çok halka
 	local height = 6 + index * 1.5
-	solid(folder, "Pylon", Vector3.new(3, height, 3), CFrame.new(x, height / 2, z + 8.2), C.steel, Enum.Material.Metal)
+	solid(folder, "Pylon", Vector3.new(3, height, 3), CFrame.new(x, height / 2, z + 8.2), C.blue, Enum.Material.SmoothPlastic)
 	local rings = def.Pass and 3 or math.min(index, 5)
 	for r = 1, rings do
 		decor(folder, "Ring", Vector3.new(0.5, 5, 5), CFrame.new(x, 2 + r * (height - 2) / (rings + 1), z + 8.2) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Neon, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
@@ -7241,7 +7265,7 @@ local function buildBench(hub, index, def, x, z)
 	CollectionService:AddTag(core, "Pulse")
 	-- zemindeki ağırlık plakaları (bench hissi)
 	for _, dx in ipairs({ -5, 5 }) do
-		decor(folder, "Plate", Vector3.new(0.8, 3.2, 3.2), CFrame.new(x + dx, 1.9, z + 4.5), color, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+		decor(folder, "Plate", Vector3.new(0.8, 3.2, 3.2), CFrame.new(x + dx, 1.9, z + 4.5), color, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
 	end
 	decor(folder, "Bar", Vector3.new(11, 0.4, 0.4), CFrame.new(x, 1.9, z + 4.5), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
 
@@ -7258,11 +7282,11 @@ end
 
 function WorldService.BuildBenches(hub)
 	local z = Config.BenchRowZ
-	block(hub, "BenchFloor", Vector3.new(184, 0.2, 30), CFrame.new(0, 0.1, z + 2), Color3.fromRGB(46, 40, 66), Enum.Material.Concrete)
+	block(hub, "BenchFloor", Vector3.new(184, 0.2, 30), CFrame.new(0, 0.1, z + 2), C.navyLight, Enum.Material.Concrete)
 	for i, def in ipairs(Config.Benches) do
 		buildBench(hub, i, def, Config.BenchX[i], z)
 	end
-	sign(hub, "POWER BENCHES", Vector3.new(30, 4, 0.5), CFrame.new(0, 16, z + 14), Enum.NormalId.Front, C.navy, Color3.fromRGB(255, 120, 60))
+	sign(hub, "POWER BENCHES", Vector3.new(30, 4, 0.5), CFrame.new(0, 16, z + 14), Enum.NormalId.Front, C.navy, C.yellow)
 	for _, sx in ipairs({ -13, 13 }) do
 		solid(hub, "SignPost", Vector3.new(0.8, 14, 0.8), CFrame.new(sx, 7, z + 14), C.dark, Enum.Material.Metal)
 	end
@@ -7297,30 +7321,33 @@ function WorldService.BuildHub()
 	hub.Name = "Hub"
 	hub.Parent = workspace
 
-	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), Color3.fromRGB(78, 86, 98), Enum.Material.Concrete)
+	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), C.grass, Enum.Material.Concrete)
 	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), C.navyLight, Enum.Material.SmoothPlastic)
-	block(hub, "YardFloor", Vector3.new(180, 0.2, 40), CFrame.new(0, 0.1, 42), Color3.fromRGB(52, 58, 72), Enum.Material.Concrete)
+	block(hub, "YardFloor", Vector3.new(180, 0.2, 40), CFrame.new(0, 0.1, 42), C.concrete, Enum.Material.Concrete)
 
 	for _, x in ipairs({ -30, 30 }) do
-		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Neon)
+		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.SmoothPlastic)
 	end
 
-	solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), C.navy)
-	solid(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), C.navy)
-	solid(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), C.navy)
+	solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), C.blue)
+	solid(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), C.blue)
+	solid(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), C.cyan)
 
 	for i = 0, 4 do
-		decor(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.orange, Enum.Material.Metal)
+		decor(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.yellow, Enum.Material.SmoothPlastic)
 	end
 
 	sign(hub, "BUILD A RESCUE ROBOT!", Vector3.new(56, 7, 0.6), CFrame.new(0, 18, -49.6), Enum.NormalId.Back)
+	decor(hub, "SignBacking", Vector3.new(60, 8.2, 0.6), CFrame.new(0, 18, -49.8), C.red, Enum.Material.SmoothPlastic)
+	decor(hub, "SignCap", Vector3.new(60, 1.2, 2.8), CFrame.new(0, 22.1, -48.9), C.red, Enum.Material.SmoothPlastic)
+	studRow(hub, CFrame.new(0, 22.7, -48.9), C.red, 12, 5, 2.05)
 
 	-- Girişten görülen montaj tezgâhı: askıda robot şasisi ve maşa.
-	decor(hub, "AssemblyBench", Vector3.new(19, 1, 7), CFrame.new(0, 3, -44), C.steel, Enum.Material.DiamondPlate)
+	decor(hub, "AssemblyBench", Vector3.new(19, 1, 7), CFrame.new(0, 3, -44), C.cyan, Enum.Material.SmoothPlastic)
 	for _, x in ipairs({ -7, 7 }) do
 		decor(hub, "BenchFoot", Vector3.new(2, 2.5, 5), CFrame.new(x, 1.25, -44), C.dark, Enum.Material.Metal)
 	end
-	decor(hub, "PrototypeBody", Vector3.new(8, 3.2, 4), CFrame.new(0, 6, -44), C.orange, Enum.Material.Metal)
+	decor(hub, "PrototypeBody", Vector3.new(8, 3.2, 4), CFrame.new(0, 6, -44), C.orange, Enum.Material.SmoothPlastic)
 	decor(hub, "PrototypeVisor", Vector3.new(5, 0.65, 0.25), CFrame.new(0, 6.6, -41.9), C.cyan, Enum.Material.Neon)
 	decor(hub, "HoistCable", Vector3.new(0.25, 12, 0.25), CFrame.new(0, 18, -46), C.steel, Enum.Material.Metal)
 	decor(hub, "HoistBar", Vector3.new(9, 0.8, 1), CFrame.new(0, 12, -46), C.yellow, Enum.Material.Metal)
@@ -7474,8 +7501,7 @@ local function addZone(zones, kind, origin, cx, cz, sx, sz)
 end
 
 local function addRubbleBed(folder, origin, cx, cz, sx, sz, rng, zones, chunks)
-	decor(folder, "RubbleBed", Vector3.new(sx, 0.2, sz), CFrame.new(origin + Vector3.new(cx, 0.1, cz)), C.rubble, Enum.Material.Slate)
-	local tones = { Color3.fromRGB(130, 125, 118), Color3.fromRGB(105, 88, 70), Color3.fromRGB(150, 140, 128), C.steel }
+	decor(folder, "RubbleBed", Vector3.new(sx, 0.2, sz), CFrame.new(origin + Vector3.new(cx, 0.1, cz)), C.rubble, Enum.Material.SmoothPlastic)
 	for _ = 1, chunks do
 		local px = cx + (rng:NextNumber() - 0.5) * (sx - 2)
 		local pz = cz + (rng:NextNumber() - 0.5) * (sz - 2)
@@ -7483,8 +7509,12 @@ local function addRubbleBed(folder, origin, cx, cz, sx, sz, rng, zones, chunks)
 		-- yassı moloz: robot üstünden geçer, görsel olarak da gömülü durur
 		decor(folder, "Gravel", Vector3.new(s, s * 0.35, s * rng:NextNumber(0.7, 1.3)),
 			CFrame.new(origin + Vector3.new(px, 0.2 + s * 0.1, pz)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.3, 0.3)),
-			tones[rng:NextInteger(1, #tones)], Enum.Material.Concrete)
+			BRICK_COLORS[rng:NextInteger(1, 4)], Enum.Material.SmoothPlastic)
 	end
+	local pile = CFrame.new(origin + Vector3.new(cx + math.min(sx / 3, 23), 0.75, cz + sz / 4))
+	looseBrick(folder, pile * CFrame.Angles(0, 0.33, 0), Vector3.new(4.6, 1.2, 2.7), C.red)
+	looseBrick(folder, pile * CFrame.new(-0.35, 1.1, 0.1) * CFrame.Angles(0, -0.28, 0),
+		Vector3.new(3.2, 1, 1.9), C.yellow)
 	addZone(zones, "Rubble", origin, cx, cz, sx, sz)
 end
 
@@ -7516,19 +7546,23 @@ end
 -- Çökmüş oda: dört duvar, güvenli bölgeye bakan kapıyı enkaz kapatıyor
 local function buildRoom(folder, center, power, wallColor)
 	local half, h, t, door = 12, 10, 2, 9
-	solid(folder, "RoomWall", Vector3.new(24 + t, h, t), CFrame.new(center + Vector3.new(0, h / 2, -half)), wallColor, Enum.Material.Brick)
-	solid(folder, "RoomWall", Vector3.new(t, h, 24), CFrame.new(center + Vector3.new(-half, h / 2, 0)), wallColor, Enum.Material.Brick)
-	solid(folder, "RoomWall", Vector3.new(t, h, 24), CFrame.new(center + Vector3.new(half, h / 2, 0)), wallColor, Enum.Material.Brick)
+	solid(folder, "RoomWall", Vector3.new(24 + t, h, t), CFrame.new(center + Vector3.new(0, h / 2, -half)), wallColor, Enum.Material.SmoothPlastic)
+	solid(folder, "RoomWall", Vector3.new(t, h, 24), CFrame.new(center + Vector3.new(-half, h / 2, 0)), wallColor, Enum.Material.SmoothPlastic)
+	solid(folder, "RoomWall", Vector3.new(t, h, 24), CFrame.new(center + Vector3.new(half, h / 2, 0)), wallColor, Enum.Material.SmoothPlastic)
 	local seg = (24 + t - door) / 2
-	solid(folder, "RoomWall", Vector3.new(seg, h, t), CFrame.new(center + Vector3.new(-half - t / 2 + seg / 2, h / 2, half)), wallColor, Enum.Material.Brick)
-	solid(folder, "RoomWall", Vector3.new(seg, h, t), CFrame.new(center + Vector3.new(half + t / 2 - seg / 2, h / 2, half)), wallColor, Enum.Material.Brick)
-	decor(folder, "Lintel", Vector3.new(door, 2, t), CFrame.new(center + Vector3.new(0, h - 1, half)), wallColor, Enum.Material.Brick)
+	local left = solid(folder, "RoomWall", Vector3.new(seg, h, t), CFrame.new(center + Vector3.new(-half - t / 2 + seg / 2, h / 2, half)), wallColor, Enum.Material.SmoothPlastic)
+	local right = solid(folder, "RoomWall", Vector3.new(seg, h, t), CFrame.new(center + Vector3.new(half + t / 2 - seg / 2, h / 2, half)), wallColor, Enum.Material.SmoothPlastic)
+	decor(folder, "Lintel", Vector3.new(door, 2, t), CFrame.new(center + Vector3.new(0, h - 1, half)), C.yellow, Enum.Material.SmoothPlastic)
+	for _, wall in ipairs({ left, right }) do
+		studRow(folder, wall.CFrame * CFrame.new(0, h / 2, 0), wallColor, 3, 2.6, 1.35)
+	end
 
 	local debris = Instance.new("Model")
 	debris.Name = "Debris"
-	local main = solid(debris, "DebrisBlock", Vector3.new(door + 0.4, 7, 3), CFrame.new(center + Vector3.new(0, 3.5, half + 0.5)) * CFrame.Angles(0, 0, math.rad(4)), C.concrete, Enum.Material.Concrete)
-	solid(debris, "DebrisSlab", Vector3.new(5, 2.4, 3.4), CFrame.new(center + Vector3.new(-1.5, 7.4, half + 0.6)) * CFrame.Angles(0, 0.2, math.rad(-12)), C.steel, Enum.Material.Concrete)
-	solid(debris, "DebrisBeam", Vector3.new(11, 1.2, 1.2), CFrame.new(center + Vector3.new(0.5, 2, half + 2.2)) * CFrame.Angles(0, 0, math.rad(18)), C.orange, Enum.Material.Metal)
+	local main = solid(debris, "DebrisBlock", Vector3.new(door + 0.4, 7, 3), CFrame.new(center + Vector3.new(0, 3.5, half + 0.5)) * CFrame.Angles(0, 0, math.rad(4)), C.red, Enum.Material.SmoothPlastic)
+	local slab = solid(debris, "DebrisSlab", Vector3.new(5, 2.4, 3.4), CFrame.new(center + Vector3.new(-1.5, 7.4, half + 0.6)) * CFrame.Angles(0, 0.2, math.rad(-12)), C.cyan, Enum.Material.SmoothPlastic)
+	solid(debris, "DebrisBeam", Vector3.new(11, 1.2, 1.2), CFrame.new(center + Vector3.new(0.5, 2, half + 2.2)) * CFrame.Angles(0, 0, math.rad(18)), C.orange, Enum.Material.SmoothPlastic)
+	studRow(debris, slab.CFrame * CFrame.new(0, slab.Size.Y / 2, 0), slab.Color, 2, 2.35, 1.65)
 	debris.PrimaryPart = main
 	debris.Parent = folder
 	billboard(main, "POWER " .. power, C.red, 6.5, nil, "need_power_req", power)
@@ -7575,41 +7609,66 @@ local function ruinedSkyline(folder, origin)
 		local x = (i - 2.5) * 54
 		local height = floors * 6
 		local frame = CFrame.new(origin + Vector3.new(x, 0, back))
+		local color = BRICK_COLORS[i]
+		local trim = i == 3 and C.orange or C.yellow
 		for _, side in ipairs({ -11, 11 }) do
 			local top = height + (side < 0 and 7 or 2)
-			decor(folder, "BrokenPier", Vector3.new(2, top, 6), frame * CFrame.new(side, top / 2, 0), C.concrete, Enum.Material.Concrete)
+			decor(folder, "BrokenPier", Vector3.new(2, top, 6), frame * CFrame.new(side, top / 2, 0), color, Enum.Material.SmoothPlastic)
+			studRow(folder, frame * CFrame.new(side, top, 0) * CFrame.Angles(0, math.pi / 2, 0), color, 2, 2.7, 1.55)
 		end
 		for floor = 1, floors do
-			decor(folder, "ExposedFloor", Vector3.new(24, 1.2, 8), frame * CFrame.new(0, floor * 6, 0), C.steel, Enum.Material.Concrete)
+			decor(folder, "ExposedFloor", Vector3.new(24, 1.2, 8), frame * CFrame.new(0, floor * 6, 0),
+				floor % 2 == 0 and color or trim, Enum.Material.SmoothPlastic)
+			decor(folder, "WallBrick", Vector3.new(4.5, 4.8, 5), frame * CFrame.new(floor % 2 == 0 and -4 or 3, floor * 6 - 3, 0),
+				color, Enum.Material.SmoothPlastic)
 		end
-		decor(folder, "TwistedGirder", Vector3.new(16, 1, 1), frame * CFrame.new(-3, height + 4, 0) * CFrame.Angles(0, 0, -0.28), C.rubble, Enum.Material.CorrodedMetal)
+		decor(folder, "TwistedGirder", Vector3.new(16, 1, 1), frame * CFrame.new(-3, height + 4, 0) * CFrame.Angles(0, 0, -0.28), trim, Enum.Material.SmoothPlastic)
+		looseBrick(folder, frame * CFrame.new(-8, height + 5.4, 0) * CFrame.Angles(0, 0, -0.28),
+			Vector3.new(6.2, 2.1, 4.6), color)
 	end
 end
 
 local function floodLandmarks(folder, origin)
 	local frame = CFrame.new(origin + Vector3.new(-54, 0, -Config.ArenaHalf - 12))
-	local blue = Color3.fromRGB(70, 133, 151)
 	for _, x in ipairs({ -5, 5 }) do
 		for _, z in ipairs({ -5, 5 }) do
-			decor(folder, "TowerLeg", Vector3.new(1, 28, 1), frame * CFrame.new(x, 14, z), C.steel, Enum.Material.Metal)
+			decor(folder, "TowerLeg", Vector3.new(1, 28, 1), frame * CFrame.new(x, 14, z), C.red, Enum.Material.SmoothPlastic)
 		end
 	end
-	local upright = CFrame.Angles(0, 0, math.pi / 2)
-	decor(folder, "Reservoir", Vector3.new(13, 18, 18), frame * CFrame.new(0, 33, 0) * upright, blue, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
-	decor(folder, "TankRim", Vector3.new(1, 19, 19), frame * CFrame.new(0, 40, 0) * upright, C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	decor(folder, "Reservoir", Vector3.new(13, 18, 18), frame * CFrame.new(0, 33, 0) * STUD_ROTATION, C.cyan, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
+	decor(folder, "TankRim", Vector3.new(1, 19, 19), frame * CFrame.new(0, 40, 0) * STUD_ROTATION, C.yellow, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
+	for _, z in ipairs({ -3.2, 3.2 }) do
+		studRow(folder, frame * CFrame.new(0, 40.5, z), C.yellow, 3, 5, 3.3)
+	end
 	for _, x in ipairs({ -94, 94 }) do
 		local gauge = CFrame.new(origin + Vector3.new(x, 0, 46))
-		decor(folder, "FloodGauge", Vector3.new(2, 9, 0.6), gauge * CFrame.new(0, 4.5, 0), C.yellow, Enum.Material.Metal)
+		decor(folder, "FloodGauge", Vector3.new(2, 9, 0.6), gauge * CFrame.new(0, 4.5, 0), C.yellow, Enum.Material.SmoothPlastic)
 		for tick = 1, 4 do
 			decor(folder, "DepthMark", Vector3.new(1.3, 0.32, 0.1), gauge * CFrame.new(-0.3, tick * 2, 0.35), C.navy, Enum.Material.SmoothPlastic)
 		end
 	end
 end
 
+local function scatterBricks(folder, origin, locations)
+	for i, location in ipairs(locations) do
+		local cf = CFrame.new(origin + Vector3.new(location[1], location[2], location[3]))
+		looseBrick(folder, cf * CFrame.Angles(0, location[4], 0), Vector3.new(3.8, 1.5, 2.3), BRICK_COLORS[i])
+	end
+end
+
+local function brickPile(folder, frame, baseColor, topColor)
+	decor(folder, "LooseBrick", Vector3.new(10.5, 2.8, 6.2), frame * CFrame.new(0, 1.4, 0), baseColor,
+		Enum.Material.SmoothPlastic, { Reflectance = 0.05 })
+	looseBrick(folder, frame * CFrame.new(-0.8, 3.85, 0.2) * CFrame.Angles(0, -0.23, 0),
+		Vector3.new(7.5, 2.1, 4.3), topColor)
+	looseBrick(folder, frame * CFrame.new(5.4, 1.05, 3.3) * CFrame.Angles(0, 0.64, 0.16),
+		Vector3.new(4.9, 1.45, 2.8), C.yellow)
+end
+
 -- Hücreler yakından uzağa sıralı; zor robotlar uzak hücrelere düşer.
 local LAYOUTS = {
 	rubble_run = {
-		floor = C.concrete, floorMat = Enum.Material.Concrete, wall = C.steel, roomWall = Color3.fromRGB(150, 110, 90),
+		floor = C.concrete, floorMat = Enum.Material.Concrete, wall = C.blue, roomWall = C.blue,
 		cells = {
 			Vector3.new(0, 0, 40), Vector3.new(-75, 0, 40), Vector3.new(75, 0, 40),
 			Vector3.new(0, 0, -20), Vector3.new(-75, 0, -20), Vector3.new(75, 0, -20),
@@ -7618,17 +7677,24 @@ local LAYOUTS = {
 		build = function(folder, origin, rng, zones)
 			addRubbleBed(folder, origin, 0, 78, 250, 10, rng, zones, 40)
 			ruinedSkyline(folder, origin)
+			scatterBricks(folder, origin, {
+				{ -27, 0.75, 83, -0.4 }, { 17, 0.75, 90, 0.7 }, { -55, 0.75, 56, 0.2 },
+				{ 58, 0.75, 51, -0.6 }, { -24, 0.75, -31, 0.8 }, { 32, 0.75, -97, -0.2 },
+			})
+			brickPile(folder, CFrame.new(origin + Vector3.new(-22, 0, 66)) * CFrame.Angles(0, -0.24, 0), C.blue, C.red)
+			brickPile(folder, CFrame.new(origin + Vector3.new(53, 0, 28)) * CFrame.Angles(0, 0.55, 0), C.red, C.cyan)
+			brickPile(folder, CFrame.new(origin + Vector3.new(-103, 0, -53)) * CFrame.Angles(0, -0.6, 0), C.green, C.blue)
 			-- makineler ve kolonlar: katı, robot gövdesi çarpar
 			local machines = {
 				{ -37, 10, 9, 7, 8 }, { 37, 10, 9, 7, 8 }, { -37, -50, 9, 7, 8 }, { 37, -50, 9, 7, 8 },
 				{ 0, 10, 7, 5, 6 }, { 0, -50, 7, 5, 6 },
 			}
-			for _, m in ipairs(machines) do
-				solid(folder, "Machine", Vector3.new(m[3], m[4], m[5]), CFrame.new(origin + Vector3.new(m[1], m[4] / 2, m[2])) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), C.steel, Enum.Material.DiamondPlate)
+			for i, m in ipairs(machines) do
+				solid(folder, "Machine", Vector3.new(m[3], m[4], m[5]), CFrame.new(origin + Vector3.new(m[1], m[4] / 2, m[2])) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), BRICK_COLORS[i], Enum.Material.SmoothPlastic)
 				decor(folder, "Stripe", Vector3.new(m[3] + 0.1, 0.6, m[5] + 0.1), CFrame.new(origin + Vector3.new(m[1], m[4] * 0.7, m[2])), C.yellow, Enum.Material.SmoothPlastic)
 			end
 			for _, p in ipairs({ { -118, -118 }, { 118, -118 }, { -118, 10 }, { 118, 10 }, { -118, 70 }, { 118, 70 } }) do
-				solid(folder, "Column", Vector3.new(4, 22, 4), CFrame.new(origin + Vector3.new(p[1], 11, p[2])), C.dark, Enum.Material.Metal)
+				solid(folder, "Column", Vector3.new(4, 22, 4), CFrame.new(origin + Vector3.new(p[1], 11, p[2])), C.cyan, Enum.Material.SmoothPlastic)
 			end
 			-- devrik kütük/kirişler: alçak (0.9), robot üstünden geçer
 			for _, b in ipairs({ { -40, 62, 0.3 }, { 45, 62, -0.5 }, { 0, -110, 0.1 } }) do
@@ -7637,7 +7703,7 @@ local LAYOUTS = {
 		end,
 	},
 	flood_zone = {
-		floor = C.asphalt, floorMat = Enum.Material.Asphalt, wall = Color3.fromRGB(150, 140, 130), roomWall = Color3.fromRGB(235, 205, 170),
+		floor = C.asphalt, floorMat = Enum.Material.Asphalt, wall = C.cyan, roomWall = C.green,
 		cells = {
 			Vector3.new(0, 0, 40), Vector3.new(-80, 0, 40), Vector3.new(80, 0, 40),
 			Vector3.new(0, 0, -25), Vector3.new(-80, 0, -25), Vector3.new(80, 0, -25),
@@ -7648,16 +7714,22 @@ local LAYOUTS = {
 			floodLandmarks(folder, origin)
 			decor(folder, "Water", Vector3.new(256, 1.2, 178), CFrame.new(origin + Vector3.new(0, 0.5, -38)), C.water, Enum.Material.Glass, { Transparency = 0.4 })
 			addZone(zones, "Water", origin, 0, -38, 256, 178)
-			local houseColors = {
-				Color3.fromRGB(240, 200, 160), Color3.fromRGB(170, 210, 235), Color3.fromRGB(235, 170, 170),
-				Color3.fromRGB(200, 230, 180), Color3.fromRGB(245, 230, 170),
-			}
-			local i = 0
-			for _, h in ipairs({ { -122, -60 }, { -122, 5 }, { 122, -60 }, { 122, 5 }, { -40, -122 }, { 40, -122 } }) do
-				i = i + 1
+			scatterBricks(folder, origin, {
+				{ -25, 0.75, 71, 0.42 }, { 24, 0.75, 58, -0.6 }, { -54, 1.4, 39, -0.25 },
+				{ 58, 1.4, 33, 0.7 }, { -73, 1.4, -62, 0.5 }, { 46, 1.4, -101, -0.35 },
+			})
+			brickPile(folder, CFrame.new(origin + Vector3.new(-32, 0, 54)) * CFrame.Angles(0, 0.42, 0), C.cyan, C.red)
+			brickPile(folder, CFrame.new(origin + Vector3.new(107, 0, -33)) * CFrame.Angles(0, -0.36, 0), C.blue, C.green)
+			for i, h in ipairs({ { -122, -60 }, { -122, 5 }, { 122, -60 }, { 122, 5 }, { -40, -122 }, { 40, -122 } }) do
 				local height = rng:NextInteger(14, 24)
-				solid(folder, "House", Vector3.new(14, height, 14), CFrame.new(origin + Vector3.new(h[1], height / 2, h[2])), houseColors[(i - 1) % #houseColors + 1], Enum.Material.SmoothPlastic)
-				decor(folder, "Roof", Vector3.new(15, 1.2, 15), CFrame.new(origin + Vector3.new(h[1], height + 0.6, h[2])), Color3.fromRGB(150, 80, 70), Enum.Material.SmoothPlastic)
+				local trim = BRICK_COLORS[i % #BRICK_COLORS + 1]
+				solid(folder, "House", Vector3.new(14, height, 14), CFrame.new(origin + Vector3.new(h[1], height / 2, h[2])), BRICK_COLORS[i], Enum.Material.SmoothPlastic)
+				decor(folder, "Roof", Vector3.new(15, 1.2, 15), CFrame.new(origin + Vector3.new(h[1], height + 0.6, h[2])), trim, Enum.Material.SmoothPlastic)
+				studRow(folder, CFrame.new(origin + Vector3.new(h[1], height + 1.2, h[2] + 4)), trim, 3, 4.3, 2.7)
+				for _, x in ipairs({ -3.3, 3.3 }) do
+					decor(folder, "Window", Vector3.new(3.8, 4.2, 0.2),
+						CFrame.new(origin + Vector3.new(h[1] + x, height * 0.68, h[2] + 7)), C.navy, Enum.Material.SmoothPlastic)
+				end
 			end
 			for _, c in ipairs({ { -40, 8, 0.3 }, { 40, 8, 1.4 }, { -40, -58, 2.2 }, { 40, -58, 0.1 } }) do
 				solid(folder, "Car", Vector3.new(5, 3, 9), CFrame.new(origin + Vector3.new(c[1], 1.5, c[2])) * CFrame.Angles(0, c[3], 0), Color3.fromRGB(rng:NextInteger(60, 230), rng:NextInteger(60, 230), rng:NextInteger(60, 230)), Enum.Material.SmoothPlastic)
@@ -7689,7 +7761,7 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 		{ Vector3.new(2, 14, H * 2 + 4), Vector3.new(H + 1, 7, 0) },
 	}
 	for _, w in ipairs(walls) do
-		solid(folder, "Wall", w[1], CFrame.new(origin + w[2]), layout.wall, Enum.Material.Concrete)
+		solid(folder, "Wall", w[1], CFrame.new(origin + w[2]), layout.wall, Enum.Material.SmoothPlastic)
 		decor(folder, "WallStripe", w[1] + Vector3.new(0.2, -12.6, 0.2), CFrame.new(origin + w[2] + Vector3.new(0, 5.5, 0)), C.orange, Enum.Material.SmoothPlastic)
 	end
 
@@ -7712,7 +7784,7 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 			local cell = origin + cellOffset
 			local pos
 			if kind == "plateau" then
-				pos = buildPlateau(folder, cell, spec.slope, missionId == "flood_zone" and C.dirt or Color3.fromRGB(128, 112, 96))
+				pos = buildPlateau(folder, cell, spec.slope, missionId == "flood_zone" and C.dirt or C.rubble)
 			elseif kind == "room" then
 				local center, debris = buildRoom(folder, cell, spec.power, layout.roomWall)
 				pos = center

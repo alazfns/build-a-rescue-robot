@@ -1,5 +1,10 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [codex] · T1 oyuncak tuğla görünümü
+- `WorldService.lua` içinde gündüz ışığı, canlı plastik renkler, çıkıntılı tabela ve tezgâh tabanları, renkli arena silüetleri ve tuğla yığınları. Mekân yeniden derlendi, üç Studio görüntüsü `gorseller/test-T1-*.png` altında.
+- Denendi. Derleme, Lua 5.1, sabit geometri ve bölge sınırları, Studio Play ve `RRDebug` ile Rubble Run seviye 1. Kırmızı hata yok. Yerel kayıt kapalı uyarısı görüldü. İki arenanın 10'ar seviyesinde yeni dekorlar çarpışmasız ve 150 parça sınırının altında. Garaj 14, güç tezgâhları 60, Rubble Run 99–109, Flood Zone 68–84 parça.
+- Denenmedi. Gerçek telefonda 60 FPS, Flood Zone görev akışı ve görevlerin tam oynanışı.
+
 ## 2026-12-12 · [codex] · A3 üs etiketleri ve Index ödül metni
 - Üs etiketleri sunucu metni yenilediğinde yeniden çevriliyor. Türkçe sahip biçimi `ÜS · %s` oldu. Index ödüllerindeki kozmetik ve unvan emojileri kısa metinlere dönüştü.
 - Değişen dosyalar `Progress.client.lua`, `StringsMajor.lua` ve yeniden derlenen `Build_a_Rescue_Robot.rbxlx`.
