@@ -497,6 +497,7 @@ function ProgressService.ClaimIndex(player, pct)
 end
 
 ---------------------------------------------------------------- saniyelik döngü
+local lastBenchSend = {}
 local function tick(player)
 	local data = DataService.Get(player)
 	if not data then
@@ -507,6 +508,13 @@ local function tick(player)
 	data.TotalPlaytime = data.TotalPlaytime + 1
 	if ProgressService.HasPass(player, "autogift") then
 		autoClaim(player, data)
+	else
+		for index, reward in ipairs(Config.PlaytimeRewards) do
+			if data.Playtime.Seconds == reward.Minutes * 60 and not data.Playtime.Claimed[tostring(index)] then
+				ProgressService.OnChanged(player)
+				break
+			end
+		end
 	end
 
 	-- güç tezgâhı
@@ -515,6 +523,7 @@ local function tick(player)
 	local bench = (hrp and not ProgressService.InMission(player)) and ProgressService.BenchAt(hrp.Position) or nil
 	if bench and not ProgressService.BenchUnlocked(player, bench) then
 		if onBench[player] ~= -bench then
+			ProgressService.OnBench(player, nil)
 			onBench[player] = -bench
 			local b = Config.Benches[bench]
 			if b.Pass then
@@ -523,45 +532,39 @@ local function tick(player)
 				ProgressService.OnNotify(player, "bench_locked", { b.Rebirths })
 			end
 		end
-		ProgressService.OnBench(player, nil)
 		return
 	end
 	if not bench then
-		if onBench[player] then
-			onBench[player] = nil
-			ProgressService.OnBench(player, nil)
-		end
+		if (onBench[player] or 0) > 0 then ProgressService.OnBench(player, nil) end
+		onBench[player] = nil
 		return
 	end
+	local changed = onBench[player] ~= bench
 	onBench[player] = bench
 	local gain = ProgressService.PowerRate(player, bench)
 	data.Power = data.Power + gain
-	ProgressService.OnBench(player, { bench = bench, gain = gain, power = data.Power })
+	if changed or os.clock() - (lastBenchSend[player] or 0) >= 1.9 then
+		lastBenchSend[player] = os.clock()
+		ProgressService.OnBench(player, { bench = bench, gain = gain, power = data.Power })
+	end
 end
 
 function ProgressService.PlayerRemoving(player)
+	lastBenchSend[player] = nil
 	onBench[player] = nil
 end
 
 function ProgressService.Start()
 	task.spawn(function()
-		local pushTimer = 0
 		while true do
 			task.wait(1)
-			pushTimer = pushTimer + 1
 			for _, player in ipairs(Players:GetPlayers()) do
 				local ok, err = pcall(tick, player)
 				if not ok then
 					warn("[Progress] " .. tostring(err))
 				end
 			end
-			-- oynama süresi sayaçları için seyrek durum güncellemesi (istemci arada kendi sayar)
-			if pushTimer >= 15 then
-				pushTimer = 0
-				for _, player in ipairs(Players:GetPlayers()) do
-					ProgressService.OnChanged(player)
-				end
-			end
+
 		end
 	end)
 end

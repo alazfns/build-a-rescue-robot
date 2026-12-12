@@ -1,5 +1,8 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [yagiz] · Y6 tezgâh trafiği
+- Güç her saniye artar. HUD geçişte hemen, sabit duruşta normal döngüde iki saniyede bir güncellenir. Tam durum 15 saniyelik yayın yerine ödül eşiğinde gider.
+
 ## 2026-12-12 · [yagiz] · Y5 kayıt sınırları
 - Ekonomi alanları yüklemede sınırlandırıldı. Rebirth tavanı 100 seçildi; 2,2 üzeri 1000 taşar. Derleme çalıştırıldı.
 
