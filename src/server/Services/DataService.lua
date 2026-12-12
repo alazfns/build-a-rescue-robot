@@ -109,12 +109,14 @@ local function defaultData()
 	}
 end
 
-local function safeNumber(v, default)
+local LIMIT = { Cash = 1e15, Power = 1e15, Rebirths = 100, TotalRescued = 1e8, Xp = 1e15, TotalPlaytime = 1e9, Bank = 1e15, Bots = 1e6, Seconds = 86400 }
+
+local function safeNumber(v, default, limit)
 	v = tonumber(v)
 	if v == nil or v ~= v or v == math.huge or v == -math.huge then
 		return default
 	end
-	return math.max(0, math.floor(v))
+	return math.min(limit or math.huge, math.max(0, math.floor(v)))
 end
 
 -- Eksik alanları doldurur, bozuk/uydurma değerleri temizler, eski sürümü taşır.
@@ -124,9 +126,9 @@ local function reconcile(raw)
 		return base
 	end
 	local data = base
-	data.Cash = safeNumber(raw.Cash, base.Cash)
-	data.Xp = safeNumber(raw.Xp, 0)
-	data.TotalRescued = safeNumber(raw.TotalRescued, 0)
+	data.Cash = safeNumber(raw.Cash, base.Cash, LIMIT.Cash)
+	data.Xp = safeNumber(raw.Xp, 0, LIMIT.Xp)
+	data.TotalRescued = safeNumber(raw.TotalRescued, 0, LIMIT.TotalRescued)
 	data.RareRescued = safeNumber(raw.RareRescued, 0)
 	data.FirstPurchaseLogged = raw.FirstPurchaseLogged == true
 	-- Mevcut kayıtlar ilk oturum hunisine yeni oyuncu olarak girmez.
@@ -275,9 +277,9 @@ local function reconcile(raw)
 		data.Starter.Step = #Config.Starter + 1
 	end
 	-- v5: güç, rebirth, tanklar, robotlar, üs, ödüller
-	data.Power = safeNumber(raw.Power, 0)
-	data.Rebirths = safeNumber(raw.Rebirths, 0)
-	data.TotalPlaytime = safeNumber(raw.TotalPlaytime, 0)
+	data.Power = safeNumber(raw.Power, 0, LIMIT.Power)
+	data.Rebirths = safeNumber(raw.Rebirths, 0, LIMIT.Rebirths)
+	data.TotalPlaytime = safeNumber(raw.TotalPlaytime, 0, LIMIT.TotalPlaytime)
 	if type(raw.Tanks) == "table" then
 		if type(raw.Tanks.Owned) == "table" then
 			for id, v in pairs(raw.Tanks.Owned) do
@@ -293,7 +295,7 @@ local function reconcile(raw)
 	if type(raw.Bots) == "table" then
 		for id, n in pairs(raw.Bots) do
 			if Config.Bots[id] then
-				data.Bots[id] = safeNumber(n, 0)
+				data.Bots[id] = safeNumber(n, 0, LIMIT.Bots)
 			end
 		end
 	elseif (tonumber(raw.Version) or 0) < 5 and data.TotalRescued > 0 then
@@ -311,7 +313,7 @@ local function reconcile(raw)
 	end
 	if type(raw.Base) == "table" then
 		data.Base.SlotsBought = math.clamp(safeNumber(raw.Base.SlotsBought, 0), 0, #Config.SlotPrices)
-		data.Base.Bank = safeNumber(raw.Base.Bank, 0)
+		data.Base.Bank = safeNumber(raw.Base.Bank, 0, LIMIT.Bank)
 		data.Base.LastSeen = safeNumber(raw.Base.LastSeen, 0)
 		if type(raw.Base.Placed) == "table" then
 			local used = {}
@@ -336,7 +338,7 @@ local function reconcile(raw)
 	end
 	if type(raw.Playtime) == "table" then
 		data.Playtime.Day = safeNumber(raw.Playtime.Day, 0)
-		data.Playtime.Seconds = safeNumber(raw.Playtime.Seconds, 0)
+		data.Playtime.Seconds = safeNumber(raw.Playtime.Seconds, 0, LIMIT.Seconds)
 		if type(raw.Playtime.Claimed) == "table" then
 			for i = 1, #Config.PlaytimeRewards do
 				if raw.Playtime.Claimed[tostring(i)] == true then

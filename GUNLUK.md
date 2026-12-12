@@ -1,5 +1,8 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [yagiz] · Y5 kayıt sınırları
+- Ekonomi alanları yüklemede sınırlandırıldı. Rebirth tavanı 100 seçildi; 2,2 üzeri 1000 taşar. Derleme çalıştırıldı.
+
 ## 2026-12-12 · [codex] · T3 performans ölçümü ve etiketler
 - `PERFORMANS-T3.md` dosyasına v1.1, T1 öncesi ve T2 sonu için aynı garaj kamerasında alınan 300 karelik örnekler ve Workspace sayımları yazıldı. T2 günlüğündeki 24 FPS tekrarlanmadı. HEAD ilk örnekte 54,0 FPS, tekrarda 60,0 FPS verdi.
 - `WorldService.lua` içinde güç tezgâhı etiketlerini 90 stud ile sınırlayıp 1,5 stud yükselttim. Eğitim başlığı ve alt yazısını 140 stud ile sınırlayıp küçülttüm ve tabela hizasının altına indirdim. Mekân dosyası yeniden derlendi.
