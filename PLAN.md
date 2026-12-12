@@ -1,8 +1,15 @@
 # PLAN: Build a Rescue Robot!
 
-Son güncelleme: 12 Aralık 2026. Sürüm 1.1.0 (commit dd42435).
+Son güncelleme: 12 Aralık 2026 akşamı. Sürüm **2.0.0**, yerelde (commit eac7910), GitHub'a push bekliyor.
+Yeni oturum için devir notu: **`DEVIR.md`**. Önce onu oku.
 
-## Nerede duruyoruz
+## v2.0 (12 Aralık): Major Update yapıldı
+- Codex v1.2'yi bitirdi (nadir kurtarma, ortak kurtarma, 7 günlük seri, ölçüm, dekor). Claude bunu repoya aldı.
+- Ardından Alaz'ın PDF'indeki 13 bölüm uygulandı: Rebirth ve güç tezgâhları, 10 tank, skin ve efekt, VIP/MVP, 3D global panolar, 7 nadirlik ve 21 robot, robot üssü (tycoon), Robot Index, oynama süresi ve haftalık ödüller, kamera yönlü sürüş, veri v5. Ayrıntı `README.md` tablosunda.
+- Sıradaki iş: 2 oyunculu test, telefon görünümü, küçük kusurlar ve denge. Liste `DEVIR.md`'de.
+- Aşağıdaki v1.2 bölümü tarihçe; maddeleri yapıldı (v2.0'da 7 kademeye genişledi).
+
+## Nerede duruyorduk (v1.1, tarihçe)
 - **Oyun sistemleri tamam:**
   - Döngü: kurtar, teslim et, para kazan, parça al, eğitim istasyonunda (AFK) güçlen, yeni görev seviyesi aç.
   - Robotun 6 parametresi var. Görevlerde ✓/✗ ile gösterilen gereksinimler var.
