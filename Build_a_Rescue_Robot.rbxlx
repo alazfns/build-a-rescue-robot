@@ -2724,7 +2724,7 @@ function handlers.Equip(player, partId)
 end
 
 function handlers.StartMission(player, missionId, level)
-	if not Security.IsShortString(missionId, 40) or type(level) ~= "number" then
+	if not Security.IsShortString(missionId, 40) or not Security.IsFiniteInt(level, 1, Config.MaxMissionLevel) then
 		return { ok = false }
 	end
 	local ok, msg, args = MissionService.Start(player, missionId, level)
@@ -2758,14 +2758,14 @@ function handlers.BuySkin(player, id)
 end
 
 function handlers.PlaceBot(player, botId, slot)
-	if not Security.IsShortString(botId, 40) or type(slot) ~= "number" then
+	if not Security.IsShortString(botId, 40) or not Security.IsFiniteInt(slot, 1, Config.BaseMaxSlots) then
 		return { ok = false }
 	end
 	return BaseService.Place(player, botId, slot)
 end
 
 function handlers.RemoveBot(player, slot)
-	if type(slot) ~= "number" then
+	if not Security.IsFiniteInt(slot, 1, Config.BaseMaxSlots) then
 		return { ok = false }
 	end
 	return BaseService.Remove(player, slot)
@@ -2780,7 +2780,7 @@ function handlers.BuySlot(player)
 end
 
 function handlers.VisitBase(player, userId)
-	if userId ~= nil and type(userId) ~= "number" then
+	if userId ~= nil and not Security.IsFiniteInt(userId, 1, 2 ^ 53) then
 		return { ok = false }
 	end
 	if MissionService.GetRun(player) then
@@ -2794,7 +2794,7 @@ function handlers.ListBases()
 end
 
 function handlers.ClaimPlaytime(player, index)
-	if type(index) ~= "number" then
+	if not Security.IsFiniteInt(index, 1, #Config.PlaytimeRewards) then
 		return { ok = false }
 	end
 	return ProgressService.ClaimPlaytime(player, index)
@@ -2805,7 +2805,7 @@ function handlers.ClaimWeekly(player)
 end
 
 function handlers.ClaimIndex(player, pct)
-	if type(pct) ~= "number" then
+	if not Security.IsFiniteInt(pct, 1, 100) then
 		return { ok = false }
 	end
 	return ProgressService.ClaimIndex(player, pct)
@@ -3244,6 +3244,10 @@ function BaseService.Income(player)
 	return rawIncome(player, data) * BaseService.GoldMult(player)
 end
 
+local function bankCap(income)
+	return math.max(1000, income * 3600 * Config.BankCapHours)
+end
+
 local function placedCount(data, botId)
 	local n = 0
 	for _, id in pairs(data.Base.Placed) do
@@ -3362,7 +3366,7 @@ function BaseService.PlayerAdded(player)
 		local secs = math.min(now - data.Base.LastSeen, Config.OfflineCapHours * 3600)
 		local earned = math.floor(rawIncome(player, data) * secs * Config.OfflineRate)
 		if earned > 0 then
-			data.Base.Bank = data.Base.Bank + earned
+			data.Base.Bank = math.min(bankCap(BaseService.Income(player)), data.Base.Bank + earned)
 			task.delay(4, function()
 				if player.Parent then
 					BaseService.OnNotify(player, "offline_earned", { earned })
@@ -3501,8 +3505,7 @@ function BaseService.Start()
 				if data and i then
 					local income = BaseService.Income(player)
 					if income > 0 then
-						local cap = math.max(1000, income * 3600 * Config.BankCapHours)
-						data.Base.Bank = math.min(cap, data.Base.Bank + income)
+						data.Base.Bank = math.min(bankCap(income), data.Base.Bank + income)
 						plots[i].bankLabel.Text = "$" .. short(data.Base.Bank)
 					end
 					data.Base.LastSeen = os.time()
@@ -6608,6 +6611,16 @@ end
 
 function Security.IsShortString(v, maxLen)
 	return type(v) == "string" and #v > 0 and #v <= (maxLen or 64)
+end
+
+function Security.IsFiniteInt(value, min, max)
+	return type(value) == "number"
+		and value == value
+		and value ~= math.huge
+		and value ~= -math.huge
+		and value == math.floor(value)
+		and value >= min
+		and value <= max
 end
 
 function Security.Flag(player, reason)

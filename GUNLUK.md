@@ -1,5 +1,12 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-12 · [codex] · İstemci sayı doğrulaması ve üs banka sınırı
+- Değişen: `Security.lua`, `Main.server.lua`, `BaseService.lua`
+- İstemciden gelen görev seviyesi, üs yuvası, ziyaretçi kimliği ve ödül değerleri sonlu, tam sayı ve Config sınırları içinde doğrulanıyor.
+- Çevrim dışı üs kazancı, saniyelik gelir döngüsüyle aynı banka üst sınırında tutuluyor.
+- Denendi: `python tools/build_rbxlx.py` çağrıldı ancak ortamda `python`, `py` ve `python3` bulunmadığı için derleme başlatılamadı.
+- Denenmedi: Studio Play testi.
+
 Her iş bitince **en üste** yeni girdi ekle. Kısa yaz: ne değişti, hangi dosyalar, ne denendi, ne denenmedi, karşı tarafa istek.
 
 Şablon:

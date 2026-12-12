@@ -25,6 +25,16 @@ function Security.IsShortString(v, maxLen)
 	return type(v) == "string" and #v > 0 and #v <= (maxLen or 64)
 end
 
+function Security.IsFiniteInt(value, min, max)
+	return type(value) == "number"
+		and value == value
+		and value ~= math.huge
+		and value ~= -math.huge
+		and value == math.floor(value)
+		and value >= min
+		and value <= max
+end
+
 function Security.Flag(player, reason)
 	strikes[player] = (strikes[player] or 0) + 1
 	if strikes[player] <= 5 or strikes[player] % 20 == 0 then

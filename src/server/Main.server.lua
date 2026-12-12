@@ -315,7 +315,7 @@ function handlers.Equip(player, partId)
 end
 
 function handlers.StartMission(player, missionId, level)
-	if not Security.IsShortString(missionId, 40) or type(level) ~= "number" then
+	if not Security.IsShortString(missionId, 40) or not Security.IsFiniteInt(level, 1, Config.MaxMissionLevel) then
 		return { ok = false }
 	end
 	local ok, msg, args = MissionService.Start(player, missionId, level)
@@ -349,14 +349,14 @@ function handlers.BuySkin(player, id)
 end
 
 function handlers.PlaceBot(player, botId, slot)
-	if not Security.IsShortString(botId, 40) or type(slot) ~= "number" then
+	if not Security.IsShortString(botId, 40) or not Security.IsFiniteInt(slot, 1, Config.BaseMaxSlots) then
 		return { ok = false }
 	end
 	return BaseService.Place(player, botId, slot)
 end
 
 function handlers.RemoveBot(player, slot)
-	if type(slot) ~= "number" then
+	if not Security.IsFiniteInt(slot, 1, Config.BaseMaxSlots) then
 		return { ok = false }
 	end
 	return BaseService.Remove(player, slot)
@@ -371,7 +371,7 @@ function handlers.BuySlot(player)
 end
 
 function handlers.VisitBase(player, userId)
-	if userId ~= nil and type(userId) ~= "number" then
+	if userId ~= nil and not Security.IsFiniteInt(userId, 1, 2 ^ 53) then
 		return { ok = false }
 	end
 	if MissionService.GetRun(player) then
@@ -385,7 +385,7 @@ function handlers.ListBases()
 end
 
 function handlers.ClaimPlaytime(player, index)
-	if type(index) ~= "number" then
+	if not Security.IsFiniteInt(index, 1, #Config.PlaytimeRewards) then
 		return { ok = false }
 	end
 	return ProgressService.ClaimPlaytime(player, index)
@@ -396,7 +396,7 @@ function handlers.ClaimWeekly(player)
 end
 
 function handlers.ClaimIndex(player, pct)
-	if type(pct) ~= "number" then
+	if not Security.IsFiniteInt(pct, 1, 100) then
 		return { ok = false }
 	end
 	return ProgressService.ClaimIndex(player, pct)

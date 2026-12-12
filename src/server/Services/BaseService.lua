@@ -194,6 +194,10 @@ function BaseService.Income(player)
 	return rawIncome(player, data) * BaseService.GoldMult(player)
 end
 
+local function bankCap(income)
+	return math.max(1000, income * 3600 * Config.BankCapHours)
+end
+
 local function placedCount(data, botId)
 	local n = 0
 	for _, id in pairs(data.Base.Placed) do
@@ -312,7 +316,7 @@ function BaseService.PlayerAdded(player)
 		local secs = math.min(now - data.Base.LastSeen, Config.OfflineCapHours * 3600)
 		local earned = math.floor(rawIncome(player, data) * secs * Config.OfflineRate)
 		if earned > 0 then
-			data.Base.Bank = data.Base.Bank + earned
+			data.Base.Bank = math.min(bankCap(BaseService.Income(player)), data.Base.Bank + earned)
 			task.delay(4, function()
 				if player.Parent then
 					BaseService.OnNotify(player, "offline_earned", { earned })
@@ -451,8 +455,7 @@ function BaseService.Start()
 				if data and i then
 					local income = BaseService.Income(player)
 					if income > 0 then
-						local cap = math.max(1000, income * 3600 * Config.BankCapHours)
-						data.Base.Bank = math.min(cap, data.Base.Bank + income)
+						data.Base.Bank = math.min(bankCap(income), data.Base.Bank + income)
 						plots[i].bankLabel.Text = "$" .. short(data.Base.Bank)
 					end
 					data.Base.LastSeen = os.time()
