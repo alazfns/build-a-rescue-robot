@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000001C"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000006"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000027"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -1256,6 +1256,9 @@ for lng, tbl in pairs(Major) do
 	end
 end
 
+-- Yalnız birim testleri için (src/tests/Cases/Strings_Test): çeviri eksiklerini bulur.
+Strings._tables = T
+
 function Strings.Get(lang, key, ...)
 	local tbl = T[lang] or T.en
 	local s = tbl[key] or T.en[key] or key
@@ -1926,7 +1929,485 @@ function TankModels.Build(tankId, opts, piece)
 end
 
 return TankModels
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000001D"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000016"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX00000007"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000009"><Properties><string name="Name">Vendor</string></Properties><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">CameraShaker</string><ProtectedString name="Source"><![CDATA[-- Camera Shaker
+-- Stephen Leitnick
+-- February 26, 2018
+
+--[[
+	
+	CameraShaker.CameraShakeInstance
+	
+	cameraShaker = CameraShaker.new(renderPriority, callbackFunction)
+	
+	CameraShaker:Start()
+	CameraShaker:Stop()
+	CameraShaker:StopSustained([fadeOutTime])
+	CameraShaker:Shake(shakeInstance)
+	CameraShaker:ShakeSustain(shakeInstance)
+	CameraShaker:ShakeOnce(magnitude, roughness [, fadeInTime, fadeOutTime, posInfluence, rotInfluence])
+	CameraShaker:StartShake(magnitude, roughness [, fadeInTime, posInfluence, rotInfluence])
+	
+	
+	
+	EXAMPLE:
+	
+		local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(shakeCFrame)
+			camera.CFrame = playerCFrame * shakeCFrame
+		end)
+		
+		camShake:Start()
+		
+		-- Explosion shake:
+		camShake:Shake(CameraShaker.Presets.Explosion)
+		
+		wait(1)
+		
+		-- Custom shake:
+		camShake:ShakeOnce(3, 1, 0.2, 1.5)
+
+		-- Sustained shake:
+		camShake:ShakeSustain(CameraShaker.Presets.Earthquake)
+
+		-- Stop all sustained shakes:
+		camShake:StopSustained(1) -- Argument is the fadeout time (defaults to the same as fadein time if not supplied)
+
+		-- Stop only one sustained shake:
+		shakeInstance = camShake:ShakeSustain(CameraShaker.Presets.Earthquake)
+		wait(2)
+		shakeInstance:StartFadeOut(1) -- Argument is the fadeout time
+	
+	
+	NOTE:
+	
+		This was based entirely on the EZ Camera Shake asset for Unity3D. I was given written
+		permission by the developer, Road Turtle Games, to port this to Roblox.
+		
+		Original asset link: https://assetstore.unity.com/packages/tools/camera/ez-camera-shake-33148
+
+		GitHub repository: https://github.com/Sleitnick/RbxCameraShaker
+	
+	
+--]]
+
+
+
+local CameraShaker = {}
+CameraShaker.__index = CameraShaker
+
+local profileBegin = debug.profilebegin
+local profileEnd = debug.profileend
+local profileTag = "CameraShakerUpdate"
+
+local V3 = Vector3.new
+local CF = CFrame.new
+local ANG = CFrame.Angles
+local RAD = math.rad
+local v3Zero = V3()
+
+local CameraShakeInstance = require(script.CameraShakeInstance)
+local CameraShakeState = CameraShakeInstance.CameraShakeState
+
+local defaultPosInfluence = V3(0.15, 0.15, 0.15)
+local defaultRotInfluence = V3(1, 1, 1)
+
+
+CameraShaker.CameraShakeInstance = CameraShakeInstance
+CameraShaker.Presets = require(script.CameraShakePresets)
+
+
+function CameraShaker.new(renderPriority, callback)
+	
+	assert(type(renderPriority) == "number", "RenderPriority must be a number (e.g.: Enum.RenderPriority.Camera.Value)")
+	assert(type(callback) == "function", "Callback must be a function")
+	
+	local self = setmetatable({
+		_running = false;
+		_renderName = "CameraShaker";
+		_renderPriority = renderPriority;
+		_posAddShake = v3Zero;
+		_rotAddShake = v3Zero;
+		_camShakeInstances = {};
+		_removeInstances = {};
+		_callback = callback;
+	}, CameraShaker)
+	
+	return self
+	
+end
+
+
+function CameraShaker:Start()
+	if (self._running) then return end
+	self._running = true
+	local callback = self._callback
+	game:GetService("RunService"):BindToRenderStep(self._renderName, self._renderPriority, function(dt)
+		profileBegin(profileTag)
+		local cf = self:Update(dt)
+		profileEnd()
+		callback(cf)
+	end)
+end
+
+
+function CameraShaker:Stop()
+	if (not self._running) then return end
+	game:GetService("RunService"):UnbindFromRenderStep(self._renderName)
+	self._running = false
+end
+
+
+function CameraShaker:StopSustained(duration)
+	for _,c in pairs(self._camShakeInstances) do
+		if (c.fadeOutDuration == 0) then
+			c:StartFadeOut(duration or c.fadeInDuration)
+		end
+	end
+end
+
+
+function CameraShaker:Update(dt)
+	
+	local posAddShake = v3Zero
+	local rotAddShake = v3Zero
+	
+	local instances = self._camShakeInstances
+	
+	-- Update all instances:
+	for i = 1,#instances do
+		
+		local c = instances[i]
+		local state = c:GetState()
+		
+		if (state == CameraShakeState.Inactive and c.DeleteOnInactive) then
+			self._removeInstances[#self._removeInstances + 1] = i
+		elseif (state ~= CameraShakeState.Inactive) then
+			local shake = c:UpdateShake(dt)
+			posAddShake = posAddShake + (shake * c.PositionInfluence)
+			rotAddShake = rotAddShake + (shake * c.RotationInfluence)
+		end
+		
+	end
+	
+	-- Remove dead instances:
+	for i = #self._removeInstances,1,-1 do
+		local instIndex = self._removeInstances[i]
+		table.remove(instances, instIndex)
+		self._removeInstances[i] = nil
+	end
+	
+	return CF(posAddShake) *
+			ANG(0, RAD(rotAddShake.Y), 0) *
+			ANG(RAD(rotAddShake.X), 0, RAD(rotAddShake.Z))
+	
+end
+
+
+function CameraShaker:Shake(shakeInstance)
+	assert(type(shakeInstance) == "table" and shakeInstance._camShakeInstance, "ShakeInstance must be of type CameraShakeInstance")
+	self._camShakeInstances[#self._camShakeInstances + 1] = shakeInstance
+	return shakeInstance
+end
+
+
+function CameraShaker:ShakeSustain(shakeInstance)
+	assert(type(shakeInstance) == "table" and shakeInstance._camShakeInstance, "ShakeInstance must be of type CameraShakeInstance")
+	self._camShakeInstances[#self._camShakeInstances + 1] = shakeInstance
+	shakeInstance:StartFadeIn(shakeInstance.fadeInDuration)
+	return shakeInstance
+end
+
+
+function CameraShaker:ShakeOnce(magnitude, roughness, fadeInTime, fadeOutTime, posInfluence, rotInfluence)
+	local shakeInstance = CameraShakeInstance.new(magnitude, roughness, fadeInTime, fadeOutTime)
+	shakeInstance.PositionInfluence = (typeof(posInfluence) == "Vector3" and posInfluence or defaultPosInfluence)
+	shakeInstance.RotationInfluence = (typeof(rotInfluence) == "Vector3" and rotInfluence or defaultRotInfluence)
+	self._camShakeInstances[#self._camShakeInstances + 1] = shakeInstance
+	return shakeInstance
+end
+
+
+function CameraShaker:StartShake(magnitude, roughness, fadeInTime, posInfluence, rotInfluence)
+	local shakeInstance = CameraShakeInstance.new(magnitude, roughness, fadeInTime)
+	shakeInstance.PositionInfluence = (typeof(posInfluence) == "Vector3" and posInfluence or defaultPosInfluence)
+	shakeInstance.RotationInfluence = (typeof(rotInfluence) == "Vector3" and rotInfluence or defaultRotInfluence)
+	shakeInstance:StartFadeIn(fadeInTime)
+	self._camShakeInstances[#self._camShakeInstances + 1] = shakeInstance
+	return shakeInstance
+end
+
+
+return CameraShaker]]></ProtectedString></Properties><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">CameraShakeInstance</string><ProtectedString name="Source"><![CDATA[-- Camera Shake Instance
+-- Stephen Leitnick
+-- February 26, 2018
+
+--[[
+	
+	cameraShakeInstance = CameraShakeInstance.new(magnitude, roughness, fadeInTime, fadeOutTime)
+	
+--]]
+
+
+
+local CameraShakeInstance = {}
+CameraShakeInstance.__index = CameraShakeInstance
+
+local V3 = Vector3.new
+local NOISE = math.noise
+
+
+CameraShakeInstance.CameraShakeState = {
+	FadingIn = 0;
+	FadingOut = 1;
+	Sustained = 2;
+	Inactive = 3;
+}
+
+
+function CameraShakeInstance.new(magnitude, roughness, fadeInTime, fadeOutTime)
+	
+	if (fadeInTime == nil) then fadeInTime = 0 end
+	if (fadeOutTime == nil) then fadeOutTime = 0 end
+	
+	assert(type(magnitude) == "number", "Magnitude must be a number")
+	assert(type(roughness) == "number", "Roughness must be a number")
+	assert(type(fadeInTime) == "number", "FadeInTime must be a number")
+	assert(type(fadeOutTime) == "number", "FadeOutTime must be a number")
+	
+	local self = setmetatable({
+		Magnitude = magnitude;
+		Roughness = roughness;
+		PositionInfluence = V3();
+		RotationInfluence = V3();
+		DeleteOnInactive = true;
+		roughMod = 1;
+		magnMod = 1;
+		fadeOutDuration = fadeOutTime;
+		fadeInDuration = fadeInTime;
+		sustain = (fadeInTime > 0);
+		currentFadeTime = (fadeInTime > 0 and 0 or 1);
+		tick = Random.new():NextNumber(-100, 100);
+		_camShakeInstance = true;
+	}, CameraShakeInstance)
+	
+	return self
+	
+end
+
+
+function CameraShakeInstance:UpdateShake(dt)
+	
+	local _tick = self.tick
+	local currentFadeTime = self.currentFadeTime
+	
+	local offset = V3(
+		NOISE(_tick, 0) * 0.5,
+		NOISE(0, _tick) * 0.5,
+		NOISE(_tick, _tick) * 0.5
+	)
+	
+	if (self.fadeInDuration > 0 and self.sustain) then
+		if (currentFadeTime < 1) then
+			currentFadeTime = currentFadeTime + (dt / self.fadeInDuration)
+		elseif (self.fadeOutDuration > 0) then
+			self.sustain = false
+		end
+	end
+	
+	if (not self.sustain) then
+		currentFadeTime = currentFadeTime - (dt / self.fadeOutDuration)
+	end
+	
+	if (self.sustain) then
+		self.tick = _tick + (dt * self.Roughness * self.roughMod)
+	else
+		self.tick = _tick + (dt * self.Roughness * self.roughMod * currentFadeTime)
+	end
+	
+	self.currentFadeTime = currentFadeTime
+	
+	return offset * self.Magnitude * self.magnMod * currentFadeTime
+	
+end
+
+
+function CameraShakeInstance:StartFadeOut(fadeOutTime)
+	if (fadeOutTime == 0) then
+		self.currentFadeTime = 0
+	end
+	self.fadeOutDuration = fadeOutTime
+	self.fadeInDuration = 0
+	self.sustain = false
+end
+
+
+function CameraShakeInstance:StartFadeIn(fadeInTime)
+	if (fadeInTime == 0) then
+		self.currentFadeTime = 1
+	end
+	self.fadeInDuration = fadeInTime or self.fadeInDuration
+	self.fadeOutDuration = 0
+	self.sustain = true
+end
+
+
+function CameraShakeInstance:GetScaleRoughness()
+	return self.roughMod
+end
+
+
+function CameraShakeInstance:SetScaleRoughness(v)
+	self.roughMod = v
+end
+
+
+function CameraShakeInstance:GetScaleMagnitude()
+	return self.magnMod
+end
+
+
+function CameraShakeInstance:SetScaleMagnitude(v)
+	self.magnMod = v
+end
+
+
+function CameraShakeInstance:GetNormalizedFadeTime()
+	return self.currentFadeTime
+end
+
+
+function CameraShakeInstance:IsShaking()
+	return (self.currentFadeTime > 0 or self.sustain)
+end
+
+
+function CameraShakeInstance:IsFadingOut()
+	return ((not self.sustain) and self.currentFadeTime > 0)
+end
+
+
+function CameraShakeInstance:IsFadingIn()
+	return (self.currentFadeTime < 1 and self.sustain and self.fadeInDuration > 0)
+end
+
+
+function CameraShakeInstance:GetState()
+	if (self:IsFadingIn()) then
+		return CameraShakeInstance.CameraShakeState.FadingIn
+	elseif (self:IsFadingOut()) then
+		return CameraShakeInstance.CameraShakeState.FadingOut
+	elseif (self:IsShaking()) then
+		return CameraShakeInstance.CameraShakeState.Sustained
+	else
+		return CameraShakeInstance.CameraShakeState.Inactive
+	end
+end
+
+
+return CameraShakeInstance]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">CameraShakePresets</string><ProtectedString name="Source"><![CDATA[-- Camera Shake Presets
+-- Stephen Leitnick
+-- February 26, 2018
+
+--[[
+	
+	CameraShakePresets.Bump
+	CameraShakePresets.Explosion
+	CameraShakePresets.Earthquake
+	CameraShakePresets.BadTrip
+	CameraShakePresets.HandheldCamera
+	CameraShakePresets.Vibration
+	CameraShakePresets.RoughDriving
+	
+--]]
+
+
+
+local CameraShakeInstance = require(script.Parent.CameraShakeInstance)
+
+local CameraShakePresets = {
+	
+	
+	-- A high-magnitude, short, yet smooth shake.
+	-- Should happen once.
+	Bump = function()
+		local c = CameraShakeInstance.new(2.5, 4, 0.1, 0.75)
+		c.PositionInfluence = Vector3.new(0.15, 0.15, 0.15)
+		c.RotationInfluence = Vector3.new(1, 1, 1)
+		return c
+	end;
+	
+	
+	-- An intense and rough shake.
+	-- Should happen once.
+	Explosion = function()
+		local c = CameraShakeInstance.new(5, 10, 0, 1.5)
+		c.PositionInfluence = Vector3.new(0.25, 0.25, 0.25)
+		c.RotationInfluence = Vector3.new(4, 1, 1)
+		return c
+	end;
+	
+	
+	-- A continuous, rough shake
+	-- Sustained.
+	Earthquake = function()
+		local c = CameraShakeInstance.new(0.6, 3.5, 2, 10)
+		c.PositionInfluence = Vector3.new(0.25, 0.25, 0.25)
+		c.RotationInfluence = Vector3.new(1, 1, 4)
+		return c
+	end;
+	
+	
+	-- A bizarre shake with a very high magnitude and low roughness.
+	-- Sustained.
+	BadTrip = function()
+		local c = CameraShakeInstance.new(10, 0.15, 5, 10)
+		c.PositionInfluence = Vector3.new(0, 0, 0.15)
+		c.RotationInfluence = Vector3.new(2, 1, 4)
+		return c
+	end;
+	
+	
+	-- A subtle, slow shake.
+	-- Sustained.
+	HandheldCamera = function()
+		local c = CameraShakeInstance.new(1, 0.25, 5, 10)
+		c.PositionInfluence = Vector3.new(0, 0, 0)
+		c.RotationInfluence = Vector3.new(1, 0.5, 0.5)
+		return c
+	end;
+	
+	
+	-- A very rough, yet low magnitude shake.
+	-- Sustained.
+	Vibration = function()
+		local c = CameraShakeInstance.new(0.4, 20, 2, 2)
+		c.PositionInfluence = Vector3.new(0, 0.15, 0)
+		c.RotationInfluence = Vector3.new(1.25, 0, 4)
+		return c
+	end;
+	
+	
+	-- A slightly rough, medium magnitude shake.
+	-- Sustained.
+	RoughDriving = function()
+		local c = CameraShakeInstance.new(1, 2, 1, 1)
+		c.PositionInfluence = Vector3.new(0, 0, 0)
+		c.RotationInfluence = Vector3.new(1, 1, 1)
+		return c
+	end;
+	
+	
+}
+
+
+return setmetatable({}, {
+	__index = function(t, i)
+		local f = CameraShakePresets[i]
+		if (type(f) == "function") then
+			return f()
+		end
+		error("No preset found with index \"" .. i .. "\"")
+	end;
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000028"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001A"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2567,7 +3048,7 @@ if game:GetService("RunService"):IsStudio() then
 end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000015"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve pasif Gold geliri.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000019"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve pasif Gold geliri.
 --  * Sunucuda 8 arsa; oyuncu girince boş bir arsa alır, çıkınca arsa boşalır.
 --  * Kurtarılan robotlar envanterde durur; üsse yerleştirilenler saniyelik Gold üretir.
 --  * Gold arsadaki toplayıcıda birikir (üst sınırlı), oyuncu TOPLA ile alır.
@@ -3032,7 +3513,7 @@ function BaseService.Start()
 end
 
 return BaseService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">CommunityService</string><ProtectedString name="Source"><![CDATA[-- Ortak kurtarma etkinliğinin sayaçları yalnız bu sunucuda yaşar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">CommunityService</string><ProtectedString name="Source"><![CDATA[-- Ortak kurtarma etkinliğinin sayaçları yalnız bu sunucuda yaşar.
 local Players = game:GetService("Players")
 local Data = require(script.Parent.DataService)
 local Config = require(game.ReplicatedStorage.Shared.Config)
@@ -3099,7 +3580,7 @@ function Community.Start(notify, changed)
 end
 
 return Community
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- DataService: oyuncu verisini yükler, doğrular, kaydeder.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- DataService: oyuncu verisini yükler, doğrular, kaydeder.
 -- UpdateAsync + oturum kilidi + tekrar deneme. Yükleme başarısızsa kayıt KAPALI kalır,
 -- böylece boş veri gerçek verinin üstüne asla yazılmaz.
 
@@ -3625,7 +4106,7 @@ function DataService.Start()
 end
 
 return DataService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">LeaderboardService</string><ProtectedString name="Source"><![CDATA[-- LeaderboardService (v2.0): ana alanda herkesin gördüğü 5 fiziksel 3D liderlik panosu.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">LeaderboardService</string><ProtectedString name="Source"><![CDATA[-- LeaderboardService (v2.0): ana alanda herkesin gördüğü 5 fiziksel 3D liderlik panosu.
 -- Top Gold / Power / Rebirths / Rescued / Playtime. Veriler bütün sunuculardan (OrderedDataStore).
 -- Mağaza okunamazsa (Studio'da API kapalı) panoda "SUNUCU" yazar ve bu sunucudaki oyuncular gösterilir.
 
@@ -3836,7 +4317,7 @@ function LeaderboardService.Start(dataService)
 end
 
 return LeaderboardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">MissionService</string><ProtectedString name="Source"><![CDATA[-- MissionService: görev başlatma (seviyeli), kurtarma, enkaz temizleme, teslim, batarya, bitiş.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">MissionService</string><ProtectedString name="Source"><![CDATA[-- MissionService: görev başlatma (seviyeli), kurtarma, enkaz temizleme, teslim, batarya, bitiş.
 -- Bütün ödül, mesafe, görüş hattı ve güç kararları sunucuda verilir.
 
 local Players = game:GetService("Players")
@@ -4427,7 +4908,7 @@ function MissionService.Start_Loop()
 end
 
 return MissionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">ProgressService</string><ProtectedString name="Source"><![CDATA[-- ProgressService (v2.0 Major Update)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">ProgressService</string><ProtectedString name="Source"><![CDATA[-- ProgressService (v2.0 Major Update)
 --  * Güç (Power): yalnız GÜÇ TEZGÂHLARI'nda kazanılır; görev Gold'una çarpan verir.
 --  * Rebirth: güç sıfırlanır, kalıcı güç çarpanı + yeni tezgâhlar. Tank/skin/robot/premium kalır.
 --  * Günlük oynama süresi ödülleri (12 ödül / 120 dk, her gün sıfırlanır, çıkıp girince kaybolmaz).
@@ -5034,7 +5515,7 @@ function ProgressService.State(player)
 end
 
 return ProgressService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
 --  1) Çaylak görev zinciri: her an görünür tek bir "sıradaki hedef", küçük ödüller, sonda Keşif Dronu.
 --  2) Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar (çıkınca sıfırlanır).
 --  3) Seri: görev bitince kısa sürede yenisini başlatana ek para.
@@ -5278,7 +5759,7 @@ function RetentionService.Start(getPlayers)
 end
 
 return RetentionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
 -- Bütün kararlar sunucuda. İstemci yalnız istek gönderir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -5673,7 +6154,7 @@ function RewardService.State(player)
 end
 
 return RewardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000010"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
 -- low poly robot gövdesini HumanoidRootPart'a kaynaklar.
 -- Hareket Humanoid ile yapılır (kinematik, kontrollü çarpışma). Bu tam fizik
 -- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
@@ -6102,7 +6583,7 @@ function RobotService.ApplyClimb(humanoid, degrees)
 end
 
 return RobotService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000011"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
 -- İstemciden gelen her şey güvenilmez kabul edilir.
 
 local Security = {}
@@ -6142,7 +6623,7 @@ function Security.Cleanup(player)
 end
 
 return Security
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
 -- Config.GamePasses / Config.Products içindeki Id 0 ise ürün kapalıdır (mağazada görünmez).
 -- Gerçek ID'ler Creator Dashboard'da ürün açıldıktan sonra Config'e yazılır; burada uydurma ID yok.
 -- ProcessReceipt: aynı fiş iki kez işlenmez (oyuncu kaydındaki Receipts listesi).
@@ -6313,7 +6794,7 @@ function ShopService.Start()
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: AFK eğitim istasyonları (robot istasyonun üstünde durdukça o özellik XP toplar).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: AFK eğitim istasyonları (robot istasyonun üstünde durdukça o özellik XP toplar).
 -- v2.0: eski "oturum hediyeleri", "işçi robot maaşı" ve "günlük para serisi" kaldırıldı.
 --  * Oturum hediyeleri → günlük oynama süresi ödülleri (ProgressService, gün boyu kalıcı).
 --  * İşçi robot maaşı → robot üssü pasif geliri (BaseService).
@@ -6412,7 +6893,7 @@ function TrainingService.Start()
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -7283,7 +7764,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000001F"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000001E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX0000001B"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000017"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000002A"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000029"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000001B"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -7618,16 +8099,27 @@ closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -14, 0, 10)
 closeBtn.TextColor3 = TH.text
 
+-- Aynı düğmeye ikinci tıklama paneli kapatır.
+-- (Eski hali `x and nil or y` idi; bu her zaman y döndüğü için panel hiç kapanmıyordu.
+-- luau-analyze MisleadingAndOr uyarısıyla bulundu, 12 Aralık.)
+local function togglePanel(name)
+	if openName == name then
+		openPanel(nil)
+	else
+		openPanel(name)
+	end
+end
+
 local dailyBtn = button(menu, L("m_daily"), TH.yellow, UDim2.fromOffset(200, 48), function()
-	openPanel(openName == "daily" and nil or "daily")
+	togglePanel("daily")
 end)
 local dailyDot = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
 corner(dailyDot, 9)
 button(menu, L("m_collection"), TH.purple, UDim2.fromOffset(200, 48), function()
-	openPanel(openName == "collection" and nil or "collection")
+	togglePanel("collection")
 end)
 local shopBtn = button(menu, L("m_shop"), TH.green, UDim2.fromOffset(200, 48), function()
-	openPanel(openName == "shop" and nil or "shop")
+	togglePanel("shop")
 end)
 
 ---------------------------------------------------------------- GÜNLÜK
@@ -8412,7 +8904,132 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000018"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001C"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
+-- Kütüphane: Sleitnick/RbxCameraShaker (MIT), src/shared/Vendor/CameraShaker.
+-- Yalnız istemcide, yalnız kamerayı oynatır; oyun durumuna dokunmaz.
+--
+-- Ne zaman sarsılır:
+--   * Görev başarıyla bitti (MissionEnded, reason = "complete"): kısa, hafif.
+--   * Enkaz temizlendi (debris_cleared): çok hafif.
+--   * Epik ve üstü robot kurtarıldı (x_bot): nadirlik arttıkça güçlü.
+--   * Rebirth yapıldı (leaderstats.Rebirths arttı): en güçlü.
+-- Kapatma: sistemde "hareketi azalt" açıksa sarsıntı yok. Performans modunda (telefon) yarı güç.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local CameraShaker = require(Shared:WaitForChild("Vendor"):WaitForChild("CameraShaker"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local SCALE = UserInputService.TouchEnabled and 0.6 or 1
+
+local function reducedMotion()
+	local ok, v = pcall(function()
+		return GuiService.ReducedMotionEnabled
+	end)
+	return ok and v == true
+end
+
+-- Sarsıntı varsayılan kameranın hemen ardından eklenir (Camera + 1).
+-- Varsayılan kamera bir sonraki karede yeni açısını mevcut CFrame'den hesapladığı için,
+-- eklenen sarsıntı o çalışmadan önce (Camera - 1) geri alınır. Geri alınmazsa birikir:
+-- Studio ölçümünde kamera rebirth sarsıntısından sonra 77° kaymış kalmıştı (12 Aralık).
+local applied = CFrame.identity
+RunService:BindToRenderStep("FeelUnshake", Enum.RenderPriority.Camera.Value - 1, function()
+	local cam = workspace.CurrentCamera
+	if cam and applied ~= CFrame.identity then
+		cam.CFrame = cam.CFrame * applied:Inverse()
+	end
+	applied = CFrame.identity
+end)
+local shaker = CameraShaker.new(Enum.RenderPriority.Camera.Value + 1, function(shakeCf)
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.CFrame = cam.CFrame * shakeCf
+		applied = shakeCf
+	end
+end)
+shaker:Start()
+
+-- magnitude, roughness, fadeIn, fadeOut
+local function shake(mag, rough, fadeIn, fadeOut)
+	if reducedMotion() then
+		return
+	end
+	shaker:ShakeOnce(mag * SCALE, rough, fadeIn, fadeOut)
+end
+
+-- Test kancası (Studio'da execute_luau ile): player:SetAttribute("FeelTest", "rebirth")
+local PRESET = {
+	complete = function()
+		shake(1.6, 8, 0.05, 0.5)
+	end,
+	debris = function()
+		shake(0.8, 10, 0.03, 0.3)
+	end,
+	rebirth = function()
+		shake(4, 9, 0.1, 1.4)
+	end,
+}
+local RARE = { epic = 1.5, legendary = 2.4, mythic = 3.2, secret = 4.2 }
+local function rarityShake(rarity)
+	local mag = RARE[rarity]
+	if mag then
+		shake(mag, 7, 0.08, 0.9)
+	end
+end
+
+Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
+	if type(s) == "table" and s.reason == "complete" then
+		PRESET.complete()
+	end
+end)
+
+Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
+	if key == "debris_cleared" then
+		PRESET.debris()
+	elseif key == "x_bot" and type(args) == "table" then
+		local def = Config.Bots[args[1]]
+		rarityShake(args[2] or (def and def.Rarity))
+	end
+end)
+
+task.spawn(function()
+	local ls = player:WaitForChild("leaderstats", 60)
+	local rb = ls and ls:WaitForChild("Rebirths", 60)
+	if not rb then
+		return
+	end
+	-- Kayıt yüklenince değer 0'dan gerçek sayıya atlar; bu ilk atlama rebirth değildir.
+	-- Bu yüzden ilk 8 saniyedeki artışlar sarsıntı yapmaz.
+	local armedAt = os.clock() + 8
+	local last = rb.Value
+	rb.Changed:Connect(function(v)
+		if v > last and os.clock() >= armedAt then
+			PRESET.rebirth()
+		end
+		last = v
+	end)
+end)
+
+player:GetAttributeChangedSignal("FeelTest"):Connect(function()
+	if not RunService:IsStudio() then
+		return
+	end
+	local v = player:GetAttribute("FeelTest")
+	if PRESET[v] then
+		PRESET[v]()
+	elseif RARE[v] then
+		rarityShake(v)
+	end
+end)
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001D"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
@@ -8558,7 +9175,7 @@ end
 workspace:GetAttributeChangedSignal("RescueCount"):Connect(updateEvent)
 workspace:GetAttributeChangedSignal("RescueGoal"):Connect(updateEvent)
 updateEvent()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000019"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -9599,7 +10216,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001A"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001F"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
 -- nadir robot duyuruları, kutu açılış kartı, tezgâh etiketleri + HUD, sohbet etiketleri, başlık çevirisi.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve state.major'ı gösterir.
 
@@ -11451,4 +12068,580 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX0000002B"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000026"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000024"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+-- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
+-- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
+return function(t)
+	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+	local expect = t.expect
+
+	local function keys(tbl)
+		local out = {}
+		for k in pairs(tbl) do
+			table.insert(out, k)
+		end
+		table.sort(out)
+		return out
+	end
+
+	---------------------------------------------------------------- nadirlik
+	-- Yedi nadirliğin çıkma olasılıkları toplamı 1'dir.
+	t.test("rarity chances sum to 1", function()
+		local sum = 0
+		for _, r in pairs(Config.Rarities) do
+			sum = sum + r.Chance
+		end
+		expect.near(sum, 1, 1e-6)
+	end)
+
+	-- Nadirlik sırası 1..7, boşluksuz ve tekrarsız.
+	t.test("rarity orders are 1..N without gaps", function()
+		local seen, n = {}, 0
+		for _, r in pairs(Config.Rarities) do
+			n = n + 1
+			expect.falsy(seen[r.Order])
+			seen[r.Order] = true
+		end
+		for i = 1, n do
+			expect.truthy(seen[i], "missing rarity order " .. i)
+		end
+	end)
+
+	-- Daha nadir robot daha çok gelir getirir ve görevde daha çok çarpar.
+	t.test("rarer means more income and mission mult", function()
+		local list = {}
+		for id, r in pairs(Config.Rarities) do
+			table.insert(list, { id = id, r = r })
+		end
+		table.sort(list, function(a, b)
+			return a.r.Order < b.r.Order
+		end)
+		local bad = {}
+		for i = 2, #list do
+			local a, b = list[i - 1].r, list[i].r
+			if not (b.Income > a.Income and b.MissionMult > a.MissionMult and b.Chance < a.Chance) then
+				table.insert(bad, list[i].id)
+			end
+		end
+		expect.empty(bad, "rarity not strictly better than previous")
+	end)
+
+	---------------------------------------------------------------- robotlar (Index)
+	-- BotOrder ile Bots aynı robotları içerir, her robotun nadirliği tanımlı.
+	t.test("BotOrder and Bots match, rarities valid", function()
+		local bad, inOrder = {}, {}
+		for _, id in ipairs(Config.BotOrder) do
+			inOrder[id] = true
+			local b = Config.Bots[id]
+			if not b then
+				table.insert(bad, id .. ":missing")
+			elseif not Config.Rarities[b.Rarity] then
+				table.insert(bad, id .. ":rarity " .. tostring(b.Rarity))
+			end
+		end
+		for id in pairs(Config.Bots) do
+			if not inOrder[id] then
+				table.insert(bad, id .. ":not in BotOrder")
+			end
+		end
+		expect.empty(bad, "bot list problems")
+	end)
+
+	-- Her nadirlikte en az bir robot var (yoksa kurtarma zarı boşa düşer).
+	t.test("every rarity has at least one bot", function()
+		local bad = {}
+		for _, id in ipairs(keys(Config.Rarities)) do
+			if #Config.BotsOfRarity(id) == 0 then
+				table.insert(bad, id)
+			end
+		end
+		expect.empty(bad, "rarity without bots")
+	end)
+
+	-- Robot geliri = BaseIncome x nadirlik geliri; bilinmeyen robot 0.
+	t.test("BotIncome follows rarity, unknown bot gives 0", function()
+		local b = Config.Bots[Config.BotOrder[1]]
+		expect.near(Config.BotIncome(Config.BotOrder[1]), Config.BaseIncome * Config.Rarities[b.Rarity].Income)
+		expect.equal(Config.BotIncome("no_such_bot"), 0)
+	end)
+
+	---------------------------------------------------------------- tanklar
+	-- TankOrder ile Tanks aynı tankları içerir.
+	t.test("TankOrder and Tanks match", function()
+		local bad, inOrder = {}, {}
+		for _, id in ipairs(Config.TankOrder) do
+			inOrder[id] = true
+			if not Config.Tanks[id] then
+				table.insert(bad, id .. ":missing")
+			end
+		end
+		for id in pairs(Config.Tanks) do
+			if not inOrder[id] then
+				table.insert(bad, id .. ":not in TankOrder")
+			end
+		end
+		expect.empty(bad, "tank list problems")
+	end)
+
+	-- Kural (Config yorumu): Robux tankı bedava tanklardan güçlü değildir.
+	t.test("robux tank is not stronger than the best free tank", function()
+		local best = { Speed = 0, PowerMult = 0, Capacity = 0, Durability = 0, RescueSpeed = math.huge }
+		for _, tk in pairs(Config.Tanks) do
+			if not tk.Robux then
+				best.Speed = math.max(best.Speed, tk.Speed)
+				best.PowerMult = math.max(best.PowerMult, tk.PowerMult)
+				best.Capacity = math.max(best.Capacity, tk.Capacity)
+				best.Durability = math.max(best.Durability, tk.Durability)
+				best.RescueSpeed = math.min(best.RescueSpeed, tk.RescueSpeed)
+			end
+		end
+		local bad = {}
+		for id, tk in pairs(Config.Tanks) do
+			if tk.Robux then
+				for _, k in ipairs({ "Speed", "PowerMult", "Capacity", "Durability" }) do
+					if tk[k] > best[k] then
+						table.insert(bad, id .. "." .. k)
+					end
+				end
+				if tk.RescueSpeed < best.RescueSpeed then
+					table.insert(bad, id .. ".RescueSpeed")
+				end
+				if not Config.Products[tk.Robux] then
+					table.insert(bad, id .. ": product " .. tk.Robux .. " missing")
+				end
+			end
+		end
+		expect.empty(bad, "robux tank beats free tanks")
+	end)
+
+	-- Bedava tankların fiyatı ve rebirth şartı sırayla artar (azalmaz).
+	t.test("free tanks get pricier along TankOrder", function()
+		local bad, lastPrice, lastRb = {}, -1, -1
+		for _, id in ipairs(Config.TankOrder) do
+			local tk = Config.Tanks[id]
+			if not tk.Robux then
+				if tk.Price < lastPrice or tk.Rebirths < lastRb then
+					table.insert(bad, id)
+				end
+				lastPrice, lastRb = tk.Price, tk.Rebirths
+			end
+		end
+		expect.empty(bad, "tank out of order")
+	end)
+
+	---------------------------------------------------------------- rebirth ve güç
+	-- İlk rebirth RebirthBase'e mal olur; maliyet her rebirth'te kesin artar.
+	t.test("rebirth cost starts at base and strictly increases", function()
+		expect.equal(Config.RebirthCost(0), Config.RebirthBase)
+		for i = 1, 30 do
+			expect.truthy(Config.RebirthCost(i) > Config.RebirthCost(i - 1), "cost not increasing at " .. i)
+		end
+	end)
+
+	-- Rebirth çarpanı 0 rebirth'te 1, sonra artar; nil 0 sayılır.
+	t.test("rebirth mult is 1 at zero and grows", function()
+		expect.equal(Config.RebirthMult(0), 1)
+		expect.equal(Config.RebirthMult(nil), 1)
+		expect.truthy(Config.RebirthMult(5) > Config.RebirthMult(4))
+	end)
+
+	-- Config yorumu: 1.000 güç +%75, 1.000.000 güç +%150; eksi ya da nil güç çarpanı 1.
+	t.test("power cash mult matches documented points", function()
+		expect.near(Config.PowerCashMult(1000), 1.75, 0.001)
+		expect.near(Config.PowerCashMult(1000000), 2.5, 0.001)
+		expect.equal(Config.PowerCashMult(-50), 1)
+		expect.equal(Config.PowerCashMult(nil), 1)
+	end)
+
+	-- Hiç rebirth yokken en az bir tezgâh açık; açık tezgâh sayısı rebirth'le azalmaz.
+	t.test("benches unlock monotonically", function()
+		expect.truthy(#Config.BenchesUnlockedAt(0) >= 1)
+		for i = 1, 20 do
+			expect.truthy(#Config.BenchesUnlockedAt(i) >= #Config.BenchesUnlockedAt(i - 1))
+		end
+	end)
+
+	---------------------------------------------------------------- kozmetik, kutular
+	-- Config yorumu: "Crate = kutudan çıkabilir". Kutudan çıkan her şeyin nadirliğinin o kutuda olasılığı > 0 olmalı.
+	t.test("every crate cosmetic can actually drop", function()
+		local bad = {}
+		for id, c in pairs(Config.Cosmetics) do
+			if c.Crate then
+				local odds = (c.Kind == "Effect") and Config.EffectCrateOdds or Config.SkinCrateOdds
+				if not odds[c.Rarity] or odds[c.Rarity] <= 0 then
+					table.insert(bad, id .. "(" .. tostring(c.Rarity) .. ")")
+				end
+			end
+		end
+		table.sort(bad)
+		expect.empty(bad, "crate item with zero drop chance")
+	end)
+
+	-- Kutu olasılıklarındaki nadirlikler tanımlı; her nadirliğin kopya parası var.
+	t.test("crate odds and duplicate cash use valid rarities", function()
+		local bad = {}
+		for _, odds in ipairs({ Config.SkinCrateOdds, Config.EffectCrateOdds, Config.DuplicateCash }) do
+			for r in pairs(odds) do
+				if not Config.Rarities[r] then
+					table.insert(bad, r)
+				end
+			end
+		end
+		for r in pairs(Config.Rarities) do
+			if not Config.DuplicateCash[r] then
+				table.insert(bad, "DuplicateCash." .. r)
+			end
+		end
+		expect.empty(bad, "bad rarity ids")
+	end)
+
+	-- Gold ile satılan skinler ve ürünlerdeki kozmetikler gerçekten var.
+	t.test("referenced cosmetics exist", function()
+		local bad = {}
+		for id in pairs(Config.SkinPrices) do
+			if not Config.Cosmetics[id] then
+				table.insert(bad, "SkinPrices." .. id)
+			end
+		end
+		for id, p in pairs(Config.Products) do
+			if p.Cosmetic and not Config.Cosmetics[p.Cosmetic] then
+				table.insert(bad, "Products." .. id)
+			end
+			if p.Tank and not Config.Tanks[p.Tank] then
+				table.insert(bad, "Products." .. id .. ".Tank")
+			end
+		end
+		for id, p in pairs(Config.Premium) do
+			if not Config.GamePasses[id] then
+				table.insert(bad, "Premium." .. id .. " has no game pass")
+			end
+			if not Config.Cosmetics[p.Skin] then
+				table.insert(bad, "Premium." .. id .. ".Skin")
+			end
+			if not Config.Cosmetics[p.Effect] then
+				table.insert(bad, "Premium." .. id .. ".Effect")
+			end
+		end
+		for _, b in ipairs(Config.Benches) do
+			if b.Pass and not Config.GamePasses[b.Pass] then
+				table.insert(bad, "Bench pass " .. b.Pass)
+			end
+		end
+		expect.empty(bad, "dangling references")
+	end)
+
+	-- Robux ürünü olarak rastgele kutu satılmaz (proje kuralı: loot box yok).
+	t.test("no product sells a random crate", function()
+		local bad = {}
+		for id, p in pairs(Config.Products) do
+			if p.Kind == "crate" or string.find(id, "crate", 1, true) then
+				table.insert(bad, id)
+			end
+		end
+		expect.empty(bad, "crate sold for robux")
+	end)
+
+	---------------------------------------------------------------- ödüller
+	-- Config yorumu: 4x3 ızgara (12 ödül), 120 dakika; dakikalar kesin artar.
+	t.test("playtime rewards are 12, ascending, ending at 120 min", function()
+		local list = Config.PlaytimeRewards
+		expect.equal(#list, 12)
+		for i = 2, #list do
+			expect.truthy(list[i].Minutes > list[i - 1].Minutes, "minutes not ascending at " .. i)
+		end
+		expect.equal(list[#list].Minutes, 120)
+	end)
+
+	-- Haftalık giriş 7 gün; 7. günün kozmetiği var.
+	t.test("weekly rewards are 7 days with a real day-7 cosmetic", function()
+		expect.equal(#Config.WeeklyRewards, 7)
+		local last = Config.WeeklyRewards[7]
+		expect.truthy(last.Cosmetic and Config.Cosmetics[last.Cosmetic], "day 7 cosmetic missing")
+	end)
+
+	-- Ödül türleri, ProgressService'in tanıdığı türlerden biri.
+	t.test("reward kinds are known", function()
+		local known = { cash = true, power = true, boost_power = true, boost_cash = true, skin_crate = true,
+			effect_crate = true, special_crate = true, bot_crate = true, weekly_special = true }
+		local bad = {}
+		for i, r in ipairs(Config.PlaytimeRewards) do
+			if not known[r.Kind] then
+				table.insert(bad, "playtime " .. i .. ":" .. tostring(r.Kind))
+			end
+		end
+		for i, r in ipairs(Config.WeeklyRewards) do
+			if not known[r.Kind] then
+				table.insert(bad, "weekly " .. i .. ":" .. tostring(r.Kind))
+			end
+		end
+		expect.empty(bad, "unknown reward kind")
+	end)
+
+	-- Ödül ölçeği 0 rebirth'te 1.
+	t.test("reward scale is 1 at zero rebirths", function()
+		expect.equal(Config.RewardScale(0), 1)
+		expect.equal(Config.RewardScale(nil), 1)
+	end)
+
+	---------------------------------------------------------------- üs
+	-- Bütün yer kaynakları (başlangıç + Gold + rebirth + en iyi premium) üst sınırı aşmaz.
+	t.test("base slots never exceed the max", function()
+		local bestPrem = 0
+		for _, p in pairs(Config.Premium) do
+			bestPrem = math.max(bestPrem, p.Slots)
+		end
+		local total = Config.BaseStartSlots + #Config.SlotPrices + #Config.RebirthSlots + bestPrem
+		expect.truthy(total <= Config.BaseMaxSlots, "total slots " .. total .. " > max " .. Config.BaseMaxSlots)
+	end)
+
+	-- 8 arsa: 2 sıra x 4 sütun.
+	t.test("plot grid is 8 plots", function()
+		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
+	end)
+end
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000022"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+-- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
+return function(t)
+	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
+	local ProgressService = require(game:GetService("ServerScriptService").Server.Services.ProgressService)
+	local expect = t.expect
+	local N = 20000
+
+	-- Zorlanan nadirlik aynen döner ve robot o nadirlikten olur.
+	t.test("forced rarity is respected", function()
+		local r = Random.new(1)
+		for _, rar in ipairs(Config.RarityOrder) do
+			local id, got = ProgressService.RollBot(r, rar)
+			expect.equal(got, rar)
+			expect.equal(Config.Bots[id].Rarity, rar)
+		end
+	end)
+
+	-- Kutu alt sınırı (rare) altında robot hiç çıkmaz.
+	t.test("min rarity filters lower tiers", function()
+		local r = Random.new(2)
+		local minOrder = Config.Rarities[Config.BotCrateMinRarity].Order
+		for _ = 1, 3000 do
+			local id, got = ProgressService.RollBot(r, nil, Config.BotCrateMinRarity)
+			expect.truthy(Config.Rarities[got].Order >= minOrder, "got " .. got)
+			expect.equal(Config.Bots[id].Rarity, got)
+		end
+	end)
+
+	-- 20.000 zarda Sıradan oranı Chance'e yakın (±%2), Gizli çok seyrek.
+	t.test("distribution follows Chance", function()
+		local r = Random.new(3)
+		local count = {}
+		for _ = 1, N do
+			local _, got = ProgressService.RollBot(r)
+			count[got] = (count[got] or 0) + 1
+		end
+		expect.near((count.common or 0) / N, Config.Rarities.common.Chance, 0.02)
+		expect.near((count.rare or 0) / N, Config.Rarities.rare.Chance, 0.02)
+		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
+	end)
+end
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000023"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+-- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
+-- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
+return function(t)
+	local Shared = game:GetService("ReplicatedStorage").Shared
+	local Strings = require(Shared.Strings)
+	local Config = require(Shared.Config)
+	local expect = t.expect
+	local T = Strings._tables
+
+	local function specs(s)
+		local out = {}
+		-- %% kaçışını at, sonra biçim belirteçlerini sırayla topla.
+		-- Boşluk bayrağı ("% s") sayılmaz: "+4% speed" gibi argümansız metinler yanlış alarm veriyordu.
+		s = string.gsub(s, "%%%%", "")
+		for spec in string.gmatch(s, "%%[%-%+#0]*%d*%.?%d*([diouxXeEfgGqsc])") do
+			local norm = spec
+			if spec == "i" or spec == "u" then
+				norm = "d"
+			end
+			table.insert(out, norm)
+		end
+		return table.concat(out, ",")
+	end
+
+	-- Her İngilizce anahtarın Türkçesi var.
+	t.test("every en key has a tr translation", function()
+		local missing = {}
+		for k in pairs(T.en) do
+			if T.tr[k] == nil then
+				table.insert(missing, k)
+			end
+		end
+		table.sort(missing)
+		expect.empty(missing, "keys missing in tr")
+	end)
+
+	-- Türkçede olup İngilizcede olmayan anahtar yok (yazım hatası belirtisi).
+	t.test("no tr-only keys", function()
+		local extra = {}
+		for k in pairs(T.tr) do
+			if T.en[k] == nil then
+				table.insert(extra, k)
+			end
+		end
+		table.sort(extra)
+		expect.empty(extra, "keys only in tr")
+	end)
+
+	-- Biçim belirteçleri iki dilde aynı sayıda ve sırada.
+	t.test("format specifiers match between en and tr", function()
+		local bad = {}
+		for k, en in pairs(T.en) do
+			local tr = T.tr[k]
+			if type(en) == "string" and type(tr) == "string" and specs(en) ~= specs(tr) then
+				table.insert(bad, k .. " [" .. specs(en) .. " / " .. specs(tr) .. "]")
+			end
+		end
+		table.sort(bad)
+		expect.empty(bad, "format mismatch")
+	end)
+
+	-- Bilinmeyen dil İngilizceye düşer, bilinmeyen anahtar kendini döndürür.
+	t.test("Get falls back to en and to the key", function()
+		local anyKey = next(T.en)
+		expect.equal(Strings.Get("xx", anyKey), T.en[anyKey])
+		expect.equal(Strings.Get("tr", "__no_such_key__"), "__no_such_key__")
+	end)
+
+	-- Config'teki her ad tablosu (robot, tank, kozmetik, nadirlik, pano) iki dilde dolu.
+	t.test("config names have en and tr", function()
+		local bad = {}
+		local groups = {
+			Bots = Config.Bots, Tanks = Config.Tanks, Cosmetics = Config.Cosmetics, Rarities = Config.Rarities,
+			GamePasses = Config.GamePasses, Products = Config.Products,
+		}
+		for gname, g in pairs(groups) do
+			for id, def in pairs(g) do
+				local n = def.Name
+				if type(n) ~= "table" or type(n.en) ~= "string" or type(n.tr) ~= "string" or n.en == "" or n.tr == "" then
+					table.insert(bad, gname .. "." .. id)
+				end
+			end
+		end
+		for id, b in pairs(Config.Boards) do
+			if type(b.Title) ~= "table" or not b.Title.en or not b.Title.tr then
+				table.insert(bad, "Boards." .. id)
+			end
+		end
+		table.sort(bad)
+		expect.empty(bad, "missing names")
+	end)
+end
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000025"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+-- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
+-- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
+-- Kullanım (Play sırasında, sunucuda):
+--   require(game.ServerStorage.UnitTest.RunUnitTest)(filtre, zamanAsimi)
+local ServerStorage = game:GetService("ServerStorage")
+
+local function fmt(v)
+	if type(v) == "string" then
+		return string.format("%q", v)
+	end
+	return tostring(v)
+end
+
+local expect = {}
+function expect.equal(actual, expected)
+	if actual ~= expected then
+		error(string.format("expected %s, got %s", fmt(expected), fmt(actual)), 2)
+	end
+end
+function expect.truthy(value, msg)
+	if not value then
+		error(msg or string.format("expected truthy, got %s", fmt(value)), 2)
+	end
+end
+function expect.falsy(value)
+	if value then
+		error(string.format("expected falsy, got %s", fmt(value)), 2)
+	end
+end
+function expect.near(actual, expected, tolerance)
+	tolerance = tolerance or 1e-6
+	if type(actual) ~= "number" or math.abs(actual - expected) > tolerance then
+		error(string.format("expected %s within %s of %s", fmt(actual), fmt(tolerance), fmt(expected)), 2)
+	end
+end
+function expect.throws(fn)
+	local ok, err = pcall(fn)
+	if ok then
+		error("expected the function to throw, but it returned normally", 2)
+	end
+	return err
+end
+-- Liste boş olmalı; değilse içindekileri yazar (veri bütünlüğü testleri için).
+function expect.empty(list, what)
+	if #list > 0 then
+		error(string.format("%s (%d): %s", what or "expected empty list", #list, table.concat(list, ", ")), 2)
+	end
+end
+
+local function runOne(fn, timeout)
+	local done, ok, err = false, false, nil
+	local cpuStart = os.clock()
+	task.spawn(function()
+		ok, err = pcall(fn)
+		done = true
+	end)
+	local waited = 0
+	while not done and waited < timeout do
+		waited = waited + task.wait()
+	end
+	local elapsed = waited > 0 and waited or (os.clock() - cpuStart)
+	if not done then
+		return "timeout", elapsed, string.format("exceeded %.1fs", timeout)
+	elseif ok then
+		return "pass", elapsed, nil
+	else
+		return "fail", elapsed, tostring(err)
+	end
+end
+
+return function(filter, timeout)
+	timeout = timeout or 5
+	local totals = { run = 0, passed = 0, failed = 0, failures = {} }
+	local sessionStart = os.clock()
+
+	for _, module in ipairs(ServerStorage.UnitTest.Cases:GetDescendants()) do
+		if module:IsA("ModuleScript") and (filter == nil or string.find(module.Name, filter, 1, true)) then
+			local okRequire, caseFn = pcall(require, module)
+			if not okRequire or type(caseFn) ~= "function" then
+				totals.run = totals.run + 1
+				totals.failed = totals.failed + 1
+				warn(string.format("[FAIL] %s | case did not return a function: %s", module.Name, tostring(caseFn)))
+			else
+				local t = { expect = expect }
+				function t.test(name, fn)
+					totals.run = totals.run + 1
+					local status, elapsed, message = runOne(fn, timeout)
+					if status == "pass" then
+						totals.passed = totals.passed + 1
+						print(string.format("[PASS] %s > %s (%.3fs)", module.Name, name, elapsed))
+					else
+						totals.failed = totals.failed + 1
+						table.insert(totals.failures, module.Name .. " > " .. name .. " | " .. tostring(message))
+						warn(string.format("[%s] %s > %s (%.3fs) | %s", string.upper(status), module.Name, name, elapsed, message))
+					end
+				end
+				local okRun, runErr = pcall(caseFn, t)
+				if not okRun then
+					totals.run = totals.run + 1
+					totals.failed = totals.failed + 1
+					warn(string.format("[FAIL] %s | error while building cases: %s", module.Name, tostring(runErr)))
+				end
+			end
+		end
+	end
+
+	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
+	return totals
+end
+]]></ProtectedString></Properties></Item></Item></Item></roblox>

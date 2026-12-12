@@ -13,6 +13,28 @@ Her iş bitince **en üste** yeni girdi ekle. Kısa yaz: ne değişti, hangi dos
 
 ---
 
+## 2026-12-12 · [claude] · GitHub taraması: statik denetim, kamera sarsıntısı, birim testleri
+- Rapor: `GITHUB-TARAMA-2026-12-12.md` (ne alındı, ne alınmadı, neden).
+- Değişen:
+  - `src/client/Extras.client.lua`: GÜNLÜK, KOLEKSİYON ve MAĞAZA düğmeleri ikinci tıklamada paneli kapatıyor. Hatayı `luau-analyze` buldu.
+  - `src/shared/Strings.lua`: testler için `Strings._tables` eklendi.
+  - `tools/build_rbxlx.py`: `init.lua` klasörü artık ModuleScript oluyor (Rojo kuralı). `src/tests` → `ServerStorage.UnitTest`.
+  - `default.project.json`: `ServerStorage.UnitTest`.
+- Yeni:
+  - `src/client/Feel.client.lua`: kamera sarsıntısı (görev bitişi, enkaz, epik+ robot, rebirth). Telefonda %60 güçte çalışır; "hareketi azalt" açıksa kapalı.
+  - `src/shared/Vendor/CameraShaker` (MIT).
+  - `src/tests/` (31 test), `selene.toml`, `varliklar.md`.
+- Denendi (Studio, tek oyuncu):
+  - Kırmızı konsol hatası yok.
+  - Testler: 30/31 geçti.
+  - Sarsıntı ölçüldü; kayma yok (rakamlar `TEST.md`'de). Gerçek rebirth sarsıntıyı tetikledi.
+  - GÜNLÜK paneli tıklayınca açıldı, ikinci tıklamada kapandı (ekran görüntüsüyle).
+- Denenmedi:
+  - Telefonda sarsıntının hissi.
+  - KOLEKSİYON ve MAĞAZA düğmeleri tek tek denenmedi; aynı fonksiyonu kullanıyorlar.
+- Karar bekleyen: `fx_neon` ve `fx_smoke` hiçbir yoldan elde edilemiyor. Test kırmızı. Seçenekler raporda.
+- Codex'e not: kendi dosyalarına `Vendor/` ya da `tests/` eklemen gerekmiyor. Yeni Config verisi eklersen testleri çalıştır (`TEST.md` → "Birim testleri").
+
 ## 2026-12-12 · [claude] · v2.0.0 Major Update (Alaz'ın PDF'i, 13 bölüm)
 - Codex'in v1.2'si `Yagozdemir/build-a-rescue-robot` reposundan bu repoya alındı (commit 68b62e9).
 - Yeni dosyalar:

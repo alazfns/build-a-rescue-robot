@@ -45,8 +45,14 @@ def folder_item(path, name):
         full = os.path.join(path, entry)
         if os.path.isdir(full):
             children.append(folder_item(full, entry))
-        elif entry.endswith(".lua"):
+        elif entry.endswith(".lua") and entry != "init.lua":
             children.append(script_item(full))
+    # Rojo kuralı: içinde init.lua olan klasör, o kaynağı taşıyan bir ModuleScript olur
+    # (diğer dosyalar onun çocukları). Vendor kütüphaneleri böyle gelir.
+    init = os.path.join(path, "init.lua")
+    if os.path.isfile(init):
+        with open(init, "r", encoding="utf-8") as f:
+            return item("ModuleScript", name, "".join(children), source=f.read())
     return item("Folder", name, "".join(children))
 
 
@@ -55,11 +61,14 @@ def main():
     shared = folder_item(os.path.join(src, "shared"), "Shared")
     server = folder_item(os.path.join(src, "server"), "Server")
     client = folder_item(os.path.join(src, "client"), "Client")
+    # Birim testleri (yalnız ServerStorage: oyuncuya kopyalanmaz). Çalıştırma: TEST.md "Birim testleri"
+    tests = folder_item(os.path.join(src, "tests"), "UnitTest")
 
     body = "".join([
         item("ReplicatedStorage", "ReplicatedStorage", shared),
         item("ServerScriptService", "ServerScriptService", server),
         item("StarterPlayer", "StarterPlayer", item("StarterPlayerScripts", "StarterPlayerScripts", client)),
+        item("ServerStorage", "ServerStorage", tests),
     ])
     xml = (
         '<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" '

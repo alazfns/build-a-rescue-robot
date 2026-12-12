@@ -333,16 +333,27 @@ closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -14, 0, 10)
 closeBtn.TextColor3 = TH.text
 
+-- Aynı düğmeye ikinci tıklama paneli kapatır.
+-- (Eski hali `x and nil or y` idi; bu her zaman y döndüğü için panel hiç kapanmıyordu.
+-- luau-analyze MisleadingAndOr uyarısıyla bulundu, 12 Aralık.)
+local function togglePanel(name)
+	if openName == name then
+		openPanel(nil)
+	else
+		openPanel(name)
+	end
+end
+
 local dailyBtn = button(menu, L("m_daily"), TH.yellow, UDim2.fromOffset(200, 48), function()
-	openPanel(openName == "daily" and nil or "daily")
+	togglePanel("daily")
 end)
 local dailyDot = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
 corner(dailyDot, 9)
 button(menu, L("m_collection"), TH.purple, UDim2.fromOffset(200, 48), function()
-	openPanel(openName == "collection" and nil or "collection")
+	togglePanel("collection")
 end)
 local shopBtn = button(menu, L("m_shop"), TH.green, UDim2.fromOffset(200, 48), function()
-	openPanel(openName == "shop" and nil or "shop")
+	togglePanel("shop")
 end)
 
 ---------------------------------------------------------------- GÜNLÜK

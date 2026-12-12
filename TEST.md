@@ -88,3 +88,30 @@ robotlar arası geçiş için komut satırından ışınlama kullanıldı; kurta
 ## Mobil ve çok oyunculu
 - [ ] Studio > Test > Cihaz: telefon görünümünde düğmeler okunuyor ve basılıyor mu
 - [ ] Test > Sunucu + 2 oyuncu: herkes kendi alanına gidiyor mu, alanlar karışmıyor mu
+
+## Birim testleri (12 Aralık 2026)
+- Yer: `src/tests/` → Studio'da `ServerStorage.UnitTest`. Oyuncuya kopyalanmaz.
+- Çalıştırma: Play'e bas, sunucu komut satırında `require(game.ServerStorage.UnitTest.RunUnitTest)()`. Sonuç Output'ta `[PASS]`/`[FAIL]` ve `[SUMMARY]` satırlarıyla çıkar.
+- Kapsam (31 test):
+  - `Config_Test`: nadirlik olasılıkları, robot ve tank listeleri, "Robux tankı bedava tanktan güçlü değil", rebirth ve güç formülleri, kutu olasılıkları, ödül listeleri, üs yeri sınırı, "Robux ile kutu satılmaz".
+  - `Strings_Test`: her İngilizce metnin Türkçesi var mı, `%d`/`%s` iki dilde aynı mı, Config adları iki dilde dolu mu.
+  - `ProgressService_Test`: robot zarı. Tohumlu, 20.000 atışla dağılım ve kutu alt sınırı kontrol ediliyor.
+- Config'e robot, tank, kozmetik ya da ödül eklenince testleri çalıştır.
+- 12 Aralık sonucu: 30/31 geçti. Kırmızı olan test gerçek bir sorun gösteriyor: `fx_neon` ve `fx_smoke` elde edilemiyor. Ayrıntı `GITHUB-TARAMA-2026-12-12.md`'de.
+
+## Statik denetim (Studio açmadan)
+Araçlar projeye kurulu değil. Gerektiğinde geçici bir klasöre indirilir (Alaz onayıyla, resmî GitHub sürümleri):
+```
+gh release download --repo luau-lang/luau -p luau-windows.zip
+gh release download --repo Kampfkarren/selene -p "selene-*-windows.zip"
+```
+- `luau-analyze --formatter=plain <src dosyaları>`: Roblox tip tanımları olmadan çalışır. "Unknown global" ve "Unknown type" satırları beklenen gürültü; geri kalan satırlara bak. Özellikle `MisleadingAndOr` gerçek hata demektir.
+- `selene src`: proje kökündeki `selene.toml` (`std = "roblox"`) kullanılır. İlk çalıştırmadan önce `selene generate-roblox-std` gerekir.
+
+## Kamera sarsıntısı (Feel.client.lua)
+- Studio test kancası (istemci komut satırı): `game.Players.LocalPlayer:SetAttribute("FeelTest", "rebirth")`. Değerler: `complete`, `debris`, `rebirth`, `epic`, `legendary`, `mythic`, `secret`.
+- 12 Aralık ölçümü (masaüstü):
+  - Sarsıntı sırasında en büyük açı: rebirth 1,1°, efsanevi 1,0°, görev bitişi 0,5°.
+  - Bittikten sonra kalan kayma: 0,3°'nin altında; konum kayması 0.
+  - Gerçek rebirth (`RRDebug` ile) sarsıntıyı tetikledi (1,2°).
+- İlk sürümde sarsıntı birikiyordu ve kamera 77° kaymış kalıyordu. Düzeltildi: önceki sarsıntı, varsayılan kamera çalışmadan önce geri alınıyor.

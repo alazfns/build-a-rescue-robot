@@ -224,6 +224,9 @@ for lng, tbl in pairs(Major) do
 	end
 end
 
+-- Yalnız birim testleri için (src/tests/Cases/Strings_Test): çeviri eksiklerini bulur.
+Strings._tables = T
+
 function Strings.Get(lang, key, ...)
 	local tbl = T[lang] or T.en
 	local s = tbl[key] or T.en[key] or key

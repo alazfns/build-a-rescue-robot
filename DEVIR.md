@@ -75,6 +75,13 @@ Yerel commit'ler (`origin/master` hâlâ `cd4266a`):
 - Sürüş: yalnız W ile tank 90° dönüp kamera yönüne gitti.
 - Ekran görüntüsüyle bakılanlar: 10 tank, üs, panolar, tezgâhlar, 7 panel.
 
+## 12 Aralık gecesi eki: GitHub taraması
+- Rapor: `GITHUB-TARAMA-2026-12-12.md`. Ayrıntı ve rakamlar `GUNLUK.md` ve `TEST.md`'de.
+- Panel kapanma hatası düzeltildi.
+- Kamera sarsıntısı eklendi (`Feel.client.lua` + MIT CameraShaker).
+- Birim testleri eklendi: `src/tests`, 31 test.
+- **Karar bekleyen:** `fx_neon` ve `fx_smoke` efektleri elde edilemiyor. Test kasıtlı olarak kırmızı.
+
 ## Denenmedi / açık işler (öncelik sırasıyla)
 1. **2 oyunculu Studio testi** (Test → Clients 2): x_rare duyurusu iki ekranda, üs ziyareti, ortak kurtarma, sohbet [VIP]/[MVP] etiketi.
 2. Efektlerin görüntüsü (yalnız sayıları kontrol edildi). Telefon görünümü (Device Simulator) ve dokunmatik sürüş.
