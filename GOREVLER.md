@@ -18,7 +18,7 @@ Kurallar `AGENTS.md`'de. Her görev ayrı commit; bitince `GUNLUK.md`'ye not ve 
 - [ ] **Y7.** Ekonomi denge raporu (Python simülasyonu, kod değişikliği yok).
 
 ## Codex-Y (Yağız): görsel paket (BEKLEMEDE: önce T1 tuğla tarzı bitecek, sonra bu tarza göre)
-- [ ] **Y1. Robot üsleri.** Arsalar düz zemin ve duvar. Tycoon hissi ver: çit ya da alçak duvar, giriş kapısı, pad'lerin altında şarj ünitesi, toplayıcıya kasa görünümü. Pad konumları ve boyutları değişmez. Arsa başına en fazla 40 yeni parça, hepsi çarpışmasız dekor.
+- [~] **Y1. Robot üsleri.** → Codex-A T4 olarak yapıyor. Arsalar düz zemin ve duvar. Tycoon hissi ver: çit ya da alçak duvar, giriş kapısı, pad'lerin altında şarj ünitesi, toplayıcıya kasa görünümü. Pad konumları ve boyutları değişmez. Arsa başına en fazla 40 yeni parça, hepsi çarpışmasız dekor.
 - [ ] **Y2. Güç tezgâhları sırası.** Halter, ağırlık rafı, zemin çizgileri, kademe arttıkça daha gösterişli. Tezgâh bölgeleri (`benchZones`) ve konumlar değişmez.
 - [ ] **Y3. Eğitim istasyonları.** `PLAN.md` → "Codex: görsel" 2. madde: her istasyona kendi kimliği. Konumlar değişmez.
 - [ ] **Y4. Liderlik panoları çevresi.** Podyum, spot ışığı, zemin. Pano yüzeyine dokunma.
@@ -26,7 +26,8 @@ Kurallar `AGENTS.md`'de. Her görev ayrı commit; bitince `GUNLUK.md`'ye not ve 
 
 ## Codex-A (Alaz, Claude üzerinden)
 - [x] A1 inceleme + düzeltme, A2 Türkçe, A3 küçük kusurlar, A4 görseller (12 Aralık)
-- [ ] **T1. Oyuncak tuğla görsel dönüşümü** (çalışıyor; `WorldService` görselleri)
+- [x] T1 tuğla dönüşümü, T2 garaj + eğitim alanı, T3 performans (masaüstü 60 FPS) + yazı kalabalığı
+- [ ] **T4. Robot üsleri tuğla tarzında** (çalışıyor; eski Y1 buraya alındı)
 - [ ] **A1. v2.0 kod incelemesi.** `cd4266a..HEAD` farkını incele: hata, açık (RemoteFunction doğrulaması, veri çoğaltma), performans. Yalnız rapor, düzeltme yok.
 - [ ] **A2. Türkçe eksikleri.** Haritadaki robot etiketleri (`BaseService` pad yazıları), "…'S BASE" tabelası ve pano "SERVER/GLOBAL" yazısı İngilizce. İstemci tarafında çeviri (LocLabel düzeni) ile çöz.
 - [ ] **A3. Küçük arayüz kusurları.** Index ödül düğmesinde kutu çıkan emoji; Roblox sohbet penceresi sol menünün üstüne açılıyor.
