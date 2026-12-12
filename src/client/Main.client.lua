@@ -139,7 +139,7 @@ local function updateScale()
 	local vp = cam.ViewportSize
 	local s = math.min(vp.X / 1280, vp.Y / 720)
 	local minScale = UserInputService.TouchEnabled and 0.62 or 0.5
-	uiScale.Scale = math.clamp(s, minScale, 1.25)
+	uiScale.Scale = math.min(vp.X / 820, math.clamp(s, minScale, 1.25))
 end
 updateScale()
 if workspace.CurrentCamera then
@@ -172,7 +172,7 @@ local rescuedLabel = pill(TH.cyan, 190)
 -- Sol menü
 local menu = make("Frame", {
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 16, 0.56, 0), -- sol üstteki Roblox sohbet kutusunun altında
+	Position = UDim2.new(0, 16, 0.52, -12), -- Kısa ekranlarda alt hedef kartına yer bırakır.
 	Size = UDim2.fromOffset(190, 300),
 	BackgroundTransparency = 1,
 }, gui)

@@ -1,9 +1,9 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000014"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000003"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config: oyunun bütün denge değerleri tek yerde.
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000016"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX00000003"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">Config</string><ProtectedString name="Source"><![CDATA[-- Config: oyunun bütün denge değerleri tek yerde.
 -- Sunucu ve istemci ikisi de okur; para/ödül kararını yalnız sunucu verir.
 
 local Config = {}
 
-Config.Version = "1.1.0"
+Config.Version = "1.2.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -192,7 +192,12 @@ Config.EventFirst = 150
 Config.EventEvery = 240
 Config.EventWindow = 90
 Config.EventMult = 2
-Config.DailyRewards = { 150, 250, 400, 600, 800, 1000, 2000 }
+Config.DailyRewards = { 200, 250, 400, 600, 800, 1000, 2000 }
+Config.Community = { Interval = 480, Duration = 240, Goal = 30, BasePay = 200, PerRobot = 15 }
+Config.Rarity = {
+	{ Id = "legend", Chance = 0.005, Mult = 20, Color = Color3.fromRGB(193, 126, 255) },
+	{ Id = "gold", Chance = 0.03, Mult = 5, Color = Color3.fromRGB(255, 200, 60) },
+}
 
 ---------------------------------------------------------------- v0.3: ödüller
 -- Robot seviyesi kilometre taşları. Listede olmayan seviyede SV x $100 verilir.
@@ -219,6 +224,8 @@ Config.Titles = {
 
 -- Kozmetikler. Kind: Paint (gövde), Claw (alet), PetSkin. Source bilgi amaçlı.
 Config.Cosmetics = {
+	paint_legend = { Kind = "Paint", Order = 20, Color = Color3.fromRGB(171, 95, 230), Material = Enum.Material.Metal, Source = "rescue", Name = { en = "Amethyst", tr = "Ametist" } },
+	petskin_dawn = { Kind = "PetSkin", Order = 20, Color = Color3.fromRGB(255, 157, 95), Material = Enum.Material.Neon, Source = "daily", Name = { en = "Dawn", tr = "Şafak" } },
 	paint_default = { Kind = "Paint", Order = 1, Color = Color3.fromRGB(255, 146, 38), Source = "default", Name = { en = "Rescue Orange", tr = "Kurtarma Turuncusu" } },
 	paint_red = { Kind = "Paint", Order = 2, Color = Color3.fromRGB(220, 50, 50), Source = "milestone", Name = { en = "Fire Red", tr = "Ateş Kırmızısı" } },
 	paint_blue = { Kind = "Paint", Order = 3, Color = Color3.fromRGB(40, 120, 235), Source = "milestone", Name = { en = "Ocean Blue", tr = "Okyanus Mavisi" } },
@@ -446,6 +453,10 @@ local Strings = {}
 
 local T = {
 	en = {
+		rare_count = "%d rare", rare_gold = "%s rescued a GOLD robot!", rare_legend = "%s rescued a LEGENDARY robot!",
+		community_paid = "Team rescue complete! +$%d", community_goal = "Team rescue %d/%d",
+		streak_title = "Daily streak", streak_hint = "Day %d of 7 · Claim the daily gift", dawn_skin = "Dawn drone skin",
+		src_daily = "Seven-day streak", src_rescue = "Legendary rescue", graphics = "Graphics", auto = "Auto", low = "Performance", high = "Detail",
 		tut_1 = "👉 Start here: press MISSIONS on the left and launch RUBBLE RUN!",
 		tut_2 = "💪 Make your robot stronger: drive into a TRAINING YARD station and wait (works AFK)",
 		battery_refill = "⚡ REFILL BATTERY",
@@ -461,7 +472,7 @@ local T = {
 		daily_tip = "3 new quests every day. Finish all 3 to open the free chest.",
 		chest_title = "Daily Chest", chest_tip = "%d/3 quests done. Cash inside, sometimes a rare skin!",
 		chest_open = "OPEN!", chest_claimed = "Opened", chest_locked = "Finish all 3 daily quests first", chest_already = "You already opened today's chest. Come back tomorrow!",
-		quest_done = "Quest complete! +$%d",
+		quest_done = "Daily quest complete! +$%d",
 		tab_Paint = "Paint", tab_Claw = "Claw", tab_Pets = "Drones", tab_PetSkin = "Drone Skin",
 		unequip = "Remove", pet_milestone_lock = "Robot LV5", pet_slots = "Slots %d/%d",
 		pet_milestone = "Unlocks at robot level 5", pet_slots_full = "All drone slots are full",
@@ -548,6 +559,10 @@ local T = {
 		afk_here = "AFK HERE TO LEVEL UP", deep_water = "DEEP WATER - FLOATS ONLY",
 	},
 	tr = {
+		rare_count = "%d nadir", rare_gold = "%s ALTIN robot kurtardı!", rare_legend = "%s EFSANE robot kurtardı!",
+		community_paid = "Ortak kurtarma tamam! +$%d", community_goal = "Ortak kurtarma %d/%d",
+		streak_title = "Günlük seri", streak_hint = "7 günün %d. günü · Günlük hediyeni al", dawn_skin = "Şafak dron kaplaması",
+		src_daily = "7 günlük seri", src_rescue = "Efsane robot kurtarma", graphics = "Grafik", auto = "Otomatik", low = "Performans", high = "Detay",
 		tut_1 = "👉 Buradan başla: soldaki GÖREVLER'e bas, RUBBLE RUN'ı başlat!",
 		tut_2 = "💪 Robotunu güçlendir: EĞİTİM ALANI'ndaki bir istasyona gir ve bekle (AFK olur)",
 		battery_refill = "⚡ BATARYA DOLDUR",
@@ -563,7 +578,7 @@ local T = {
 		daily_tip = "Her gün 3 yeni görev. Üçünü de bitir, bedava sandık açılsın.",
 		chest_title = "Günlük Sandık", chest_tip = "%d/3 görev bitti. İçinde para, bazen nadir bir boya!",
 		chest_open = "AÇ!", chest_claimed = "Açıldı", chest_locked = "Önce 3 günlük görevi bitir", chest_already = "Bugünün sandığını açtın. Yarın yine gel!",
-		quest_done = "Görev tamam! +$%d",
+		quest_done = "Günlük görev tamam! +$%d",
 		tab_Paint = "Boya", tab_Claw = "Maşa", tab_Pets = "Dronlar", tab_PetSkin = "Dron Kaplaması",
 		unequip = "Çıkar", pet_milestone_lock = "Robot SV5", pet_slots = "Yuva %d/%d",
 		pet_milestone = "Robot seviye 5'te açılır", pet_slots_full = "Bütün dron yuvaları dolu",
@@ -661,7 +676,7 @@ function Strings.Get(lang, key, ...)
 end
 
 return Strings
-]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000015"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX00000004"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+]]></ProtectedString></Properties></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000017"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000011"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX00000004"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -713,6 +728,8 @@ local function notify(player, key, args)
 	end
 end
 
+local Community = require(Services.CommunityService)
+
 local function buildState(player)
 	local data = DataService.Get(player)
 	if not data then
@@ -723,6 +740,7 @@ local function buildState(player)
 		xp = data.Xp,
 		level = Config.LevelFromXp(data.Xp),
 		totalRescued = data.TotalRescued,
+		rareRescued = data.RareRescued,
 		missionsCompleted = data.MissionsCompleted,
 		owned = data.Owned,
 		equipped = data.Equipped,
@@ -815,6 +833,7 @@ MissionService.ModifyStats = function(player, stats)
 	stats.Range = stats.Range + RewardService.RangeBonus(player)
 end
 MissionService.OnRescueDelivered = function(player, count)
+	Community.Deliver(player, count)
 	RewardService.Progress(player, "rescue", count)
 	RetentionService.Event(player, "rescue", count)
 end
@@ -832,7 +851,7 @@ MissionService.OnCompleted = function(player, run, elapsed)
 	return stars
 end
 TrainingService.GetMult = function(player)
-	return RewardService.TrainMult(player) * RetentionService.TrainMult(player)
+	return RewardService.TrainMult(player) * RetentionService.TrainMult(player) * Community.TrainingMultiplier()
 end
 -- oyunda tutma (RetentionService)
 RetentionService.OnChanged = pushState
@@ -913,6 +932,7 @@ function handlers.Buy(player, partId)
 	end
 	data.Cash = data.Cash - part.Price
 	data.Owned[partId] = true
+	RetentionService.FirstPurchase(player, data)
 	RetentionService.Event(player, "buy")
 	pushState(player)
 	return { ok = true, msg = "bought", args = { part.Name } }
@@ -1061,6 +1081,7 @@ Players.PlayerRemoving:Connect(function(player)
 	DataService.Release(player)
 end)
 
+Community.Start(notify, pushState)
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
@@ -1089,6 +1110,10 @@ if game:GetService("RunService"):IsStudio() then
 			RewardService.CheckMilestones(pl)
 		elseif cmd == "cash" then
 			d.Cash = d.Cash + a
+		elseif cmd == "community" then
+			Community.Begin()
+		elseif cmd == "rare" and (a == "gold" or a == "legend") then
+			return MissionService.Start(pl, "rubble_run", 1, a)
 		elseif cmd == "start" then
 			local ok, msg = MissionService.Start(pl, a, b)
 			return tostring(ok) .. " " .. tostring(msg)
@@ -1147,7 +1172,74 @@ if game:GetService("RunService"):IsStudio() then
 end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000000F"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- DataService: oyuncu verisini yükler, doğrular, kaydeder.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000010"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX00000005"><Properties><string name="Name">CommunityService</string><ProtectedString name="Source"><![CDATA[-- Ortak kurtarma etkinliğinin sayaçları yalnız bu sunucuda yaşar.
+local Players = game:GetService("Players")
+local Data = require(script.Parent.DataService)
+local Config = require(game.ReplicatedStorage.Shared.Config)
+local settings = Config.Community
+local Community = {}
+local deadline = os.clock() + settings.Interval
+local active, count, boostUntil = false, 0, 0
+local shares = {}
+
+local function broadcast()
+	workspace:SetAttribute("RescueGoal", active and settings.Goal or 0)
+	workspace:SetAttribute("RescueCount", count)
+end
+
+function Community.Begin()
+	active, count, shares = true, 0, {}
+	deadline = os.clock() + settings.Duration
+	broadcast()
+end
+
+function Community.TrainingMultiplier()
+	return os.clock() < boostUntil and 1.5 or 1
+end
+
+function Community.Deliver(player, amount)
+	if not active or os.clock() >= deadline then return end
+	count = count + amount
+	shares[player.UserId] = (shares[player.UserId] or 0) + amount
+	if count >= settings.Goal then
+		active = false
+		boostUntil = os.clock() + 600
+		deadline = os.clock() + settings.Interval
+		for _, member in ipairs(Players:GetPlayers()) do
+			local data = Data.Get(member)
+			local contribution = shares[member.UserId]
+			if data and contribution then
+				local reward = settings.BasePay + contribution * settings.PerRobot
+				data.Cash = data.Cash + reward
+				Community.Notify(member, "community_paid", {reward})
+				Community.Changed(member)
+			end
+		end
+	end
+	broadcast()
+end
+
+function Community.Start(notify, changed)
+	Community.Notify, Community.Changed = notify, changed
+	broadcast()
+	task.spawn(function()
+		while true do
+			task.wait(math.clamp(deadline - os.clock(), 0.2, 1))
+			if os.clock() >= deadline then
+				if active then
+					active = false
+					deadline = os.clock() + settings.Interval
+					broadcast()
+				else
+					Community.Begin()
+				end
+			end
+		end
+	end)
+end
+
+return Community
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">DataService</string><ProtectedString name="Source"><![CDATA[-- DataService: oyuncu verisini yükler, doğrular, kaydeder.
 -- UpdateAsync + oturum kilidi + tekrar deneme. Yükleme başarısızsa kayıt KAPALI kalır,
 -- böylece boş veri gerçek verinin üstüne asla yazılmaz.
 
@@ -1216,6 +1308,7 @@ local function defaultData()
 		Cash = Config.StartingCash,
 		Xp = 0,
 		TotalRescued = 0,
+		RareRescued = 0,
 		MissionsCompleted = 0,
 		Owned = owned,
 		Equipped = deepCopy(Config.DefaultEquipped),
@@ -1243,6 +1336,10 @@ local function reconcile(raw)
 	data.Cash = safeNumber(raw.Cash, base.Cash)
 	data.Xp = safeNumber(raw.Xp, 0)
 	data.TotalRescued = safeNumber(raw.TotalRescued, 0)
+	data.RareRescued = safeNumber(raw.RareRescued, 0)
+	data.FirstPurchaseLogged = raw.FirstPurchaseLogged == true
+	-- Mevcut kayıtlar ilk oturum hunisine yeni oyuncu olarak girmez.
+	data.FirstVisitLogged = true
 	data.MissionsCompleted = safeNumber(raw.MissionsCompleted, 0)
 
 	if type(raw.Owned) == "table" then
@@ -1555,7 +1652,7 @@ function DataService.Start()
 end
 
 return DataService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000006"><Properties><string name="Name">LeaderboardService</string><ProtectedString name="Source"><![CDATA[-- LeaderboardService: en çok robot kurtaranlar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">LeaderboardService</string><ProtectedString name="Source"><![CDATA[-- LeaderboardService: en çok robot kurtaranlar.
 -- OrderedDataStore okunamazsa sunucu içi listeye düşer ve bunu açıkça belirtir.
 
 local Players = game:GetService("Players")
@@ -1639,7 +1736,7 @@ function LeaderboardService.Start(dataService)
 end
 
 return LeaderboardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000007"><Properties><string name="Name">MissionService</string><ProtectedString name="Source"><![CDATA[-- MissionService: görev başlatma (seviyeli), kurtarma, enkaz temizleme, teslim, batarya, bitiş.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">MissionService</string><ProtectedString name="Source"><![CDATA[-- MissionService: görev başlatma (seviyeli), kurtarma, enkaz temizleme, teslim, batarya, bitiş.
 -- Bütün ödül, mesafe, görüş hattı ve güç kararları sunucuda verilir.
 
 local Players = game:GetService("Players")
@@ -1785,7 +1882,17 @@ local function hasLineOfSight(char, hrp, target)
 	return hit == nil
 end
 
-function MissionService.Start(player, missionId, level)
+local function rollRarity(rng, forced)
+	local roll = rng:NextNumber()
+	for _, rarity in ipairs(Config.Rarity) do
+		if forced == rarity.Id or (not forced and roll < rarity.Chance) then
+			return rarity
+		end
+		roll = roll - rarity.Chance
+	end
+end
+
+function MissionService.Start(player, missionId, level, forcedRarity)
 	local data = DataService.Get(player)
 	if not data then
 		return false, "no_character"
@@ -1840,6 +1947,29 @@ function MissionService.Start(player, missionId, level)
 
 	for i, spot in ipairs(arena.spots) do
 		local model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
+		local rarity = rollRarity(arena.rng, i == 1 and forcedRarity or nil)
+		if rarity then
+			model:SetAttribute("RescueRarity", rarity.Id)
+			body.Color = rarity.Color
+			body.Material = Enum.Material.Metal
+			model.Visor.Color = rarity.Color
+			model.Beacon.Color = rarity.Color
+			model.Beacon.PointLight.Color = rarity.Color
+			body.Tag.Label.Text = rarity.Id == "gold" and "★ SOS" or "★★ SOS"
+			body.Tag.Label.TextColor3 = rarity.Color
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, 13, 0)
+			top.Parent = body
+			local base = Instance.new("Attachment")
+			base.Parent = body
+			local beam = Instance.new("Beam")
+			beam.Attachment0, beam.Attachment1 = base, top
+			beam.Width0, beam.Width1 = 1.1, 0.3
+			beam.FaceCamera = true
+			beam.Color = ColorSequence.new(rarity.Color)
+			beam.Transparency = NumberSequence.new(0.45)
+			beam.Parent = body
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Rescue"
 		prompt.ObjectText = "SOS Robot"
@@ -1851,7 +1981,7 @@ function MissionService.Start(player, missionId, level)
 		prompt:SetAttribute("ObjectKey", "p_sos")
 		prompt.Parent = body
 		body:SetAttribute("SOSOwner", player.UserId) -- istemcideki rehber dron bunu arar
-		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind }
+		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind, rarity = rarity }
 		table.insert(run.connections, prompt.Triggered:Connect(function(who)
 			if who == player then
 				MissionService.Rescue(player, i)
@@ -2073,7 +2203,14 @@ function MissionService.Deliver(player)
 			r.model:PivotTo(CFrame.new(run.arena.padCenter + Vector3.new(-12.5 + col * 5, 1.3, 3 - row * 4)))
 			setLabel(r, "SAVED!", Color3.fromRGB(70, 225, 125))
 
-			local pay = math.floor(spec.reward * (run.cashMult or 1))
+			local pay = math.floor(spec.reward * (run.cashMult or 1) * (r.rarity and r.rarity.Mult or 1))
+			if r.rarity then
+				data.RareRescued = data.RareRescued + 1
+				if r.rarity.Id == "legend" then data.Cosmetics.Owned.paint_legend = true end
+				for _, member in ipairs(game.Players:GetPlayers()) do
+					MissionService.OnNotify(member, "rare_" .. r.rarity.Id, { player.DisplayName })
+				end
+			end
 			data.Cash = data.Cash + pay
 			data.Xp = data.Xp + spec.xpPerRobot
 			data.TotalRescued = data.TotalRescued + 1
@@ -2190,7 +2327,7 @@ function MissionService.Start_Loop()
 end
 
 return MissionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000008"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
 --  1) Çaylak görev zinciri: her an görünür tek bir "sıradaki hedef", küçük ödüller, sonda Keşif Dronu.
 --  2) Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar (çıkınca sıfırlanır).
 --  3) Seri: görev bitince kısa sürede yenisini başlatana ek para.
@@ -2217,14 +2354,38 @@ RetentionService.GetGiftMinutes = function()
 	return 0
 end -- alınmış en büyük oyun-süresi hediyesinin dakikası
 
-local session = {} -- [player] = { start, combo, lastEnd, lastEndComplete, eventStart, eventAnnounced }
+local session = {}
+local analytics = game:GetService("AnalyticsService")
+local live = not game:GetService("RunService"):IsStudio() and game.PlaceId ~= 0
+local function metric(method, ...)
+	if live then task.spawn(pcall, method, analytics, ...) end
+end
+
+function RetentionService.FirstPurchase(player, data)
+	if data.FirstPurchaseLogged then return end
+	data.FirstPurchaseLogged = true
+	metric(analytics.LogCustomEvent, player, "FirstPartPurchase", 1)
+end
 
 local function now()
 	return os.clock()
 end
 
 function RetentionService.PlayerAdded(player)
-	session[player] = { start = now(), combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
+	local record = { start = now(), combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
+	session[player] = record
+	local data = DataService.Get(player)
+	if not data.FirstVisitLogged then
+		data.FirstVisitLogged = true
+		metric(analytics.LogOnboardingFunnelStepEvent, player, 1, "Joined")
+		for _, minutes in ipairs({ 2, 5, 10 }) do
+			task.delay(minutes * 60, function()
+				if session[player] == record then
+					metric(analytics.LogCustomEvent, player, "FirstSessionMinute" .. minutes, 1)
+				end
+			end)
+		end
+	end
 end
 
 -- Yalnız Studio testi: oturumu saniye kadar ileri sarar
@@ -2310,6 +2471,7 @@ local function advance(player, data)
 		RetentionService.GivePet(player, step.Pet)
 		table.insert(gained, { kind = "pet", id = step.Pet })
 	end
+	metric(analytics.LogOnboardingFunnelStepEvent, player, data.Starter.Step + 1, step.Id)
 	data.Starter.Step = data.Starter.Step + 1
 	data.Starter.Progress = 0
 	if data.Starter.Step > #Config.Starter then
@@ -2409,7 +2571,7 @@ function RetentionService.Start(getPlayers)
 end
 
 return RetentionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000009"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
 -- Bütün kararlar sunucuda. İstemci yalnız istek gönderir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2797,7 +2959,7 @@ function RewardService.State(player)
 end
 
 return RewardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000A"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
 -- low poly robot gövdesini HumanoidRootPart'a kaynaklar.
 -- Hareket Humanoid ile yapılır (kinematik, kontrollü çarpışma). Bu tam fizik
 -- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
@@ -3107,7 +3269,7 @@ function RobotService.ApplyClimb(humanoid, degrees)
 end
 
 return RobotService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000B"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
 -- İstemciden gelen her şey güvenilmez kabul edilir.
 
 local Security = {}
@@ -3147,7 +3309,7 @@ function Security.Cleanup(player)
 end
 
 return Security
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
 -- Config.GamePasses / Config.Products içindeki Id 0 ise ürün kapalıdır (mağazada görünmez).
 -- Gerçek ID'ler Creator Dashboard'da ürün açıldıktan sonra Config'e yazılır; burada uydurma ID yok.
 -- ProcessReceipt: aynı fiş iki kez işlenmez (oyuncu kaydındaki Receipts listesi).
@@ -3304,7 +3466,7 @@ function ShopService.Start()
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000D"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: oyuncuyu oyunda tutan AFK sistemleri.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: oyuncuyu oyunda tutan AFK sistemleri.
 --  * Eğitim istasyonları: robot istasyonun üstünde durdukça o özellik XP toplar, seviye atlar.
 --  * İşçi robotlar: kurtarılan her robot oyundayken dakikada para getirir (üst sınırlı).
 --  * Oyunda kalma hediyeleri: oturumun 5/10/20/30/45/60. dakikasında.
@@ -3427,6 +3589,9 @@ function TrainingService.ClaimDaily(player)
 	local cash = Config.DailyRewards[streak] * TrainingService.DailyMult(player)
 	data.Daily.Day = today()
 	data.Daily.Streak = streak
+	if streak == #Config.DailyRewards then
+		data.Cosmetics.Owned.petskin_dawn = true
+	end
 	data.Cash = data.Cash + cash
 	TrainingService.OnChanged(player)
 	task.spawn(DataService.Save, player, false)
@@ -3522,7 +3687,7 @@ function TrainingService.Start()
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000E"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -3673,17 +3838,25 @@ local function billboard(adornee, text, color, offsetY, size, key, arg)
 end
 
 function WorldService.SetupLighting()
-	Lighting.ClockTime = 14.5
+	Lighting.ClockTime = 16
 	Lighting.Brightness = 2.5
 	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 140)
+	Lighting.OutdoorAmbient = Color3.fromRGB(138, 143, 157)
 	Lighting.Ambient = Color3.fromRGB(70, 70, 85)
 	if not Lighting:FindFirstChildOfClass("Atmosphere") then
 		local atm = Instance.new("Atmosphere")
-		atm.Density = 0.28
-		atm.Haze = 1
+		atm.Density = 0.24
+		atm.Haze = 0.9
+		atm.Decay = Color3.fromRGB(221, 176, 138)
 		atm.Color = Color3.fromRGB(200, 210, 230)
 		atm.Parent = Lighting
+	end
+	if not Lighting:FindFirstChildOfClass("BloomEffect") then
+		local bloom = Instance.new("BloomEffect")
+		bloom.Intensity = 0.12
+		bloom.Size = 16
+		bloom.Threshold = 1.5
+		bloom.Parent = Lighting
 	end
 end
 
@@ -3771,6 +3944,21 @@ local function buildStation(hub, def)
 	end
 
 	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(def.x, 9, z), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	-- Giriş plakaları istasyonun kendi rengini ve simgesini zeminde tekrarlar.
+	local symbols = { Engine = "»", Handling = "S", Grip = "∪", Battery = "+", Suspension = "≈", Power = "↓" }
+	local plate = decor(folder, "ApproachPlate", Vector3.new(8, 0.12, 5), CFrame.new(def.x, 0.3, z - 13), C.dark, Enum.Material.Metal)
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Top
+	face.CanvasSize = Vector2.new(240, 150)
+	face.Parent = plate
+	local icon = Instance.new("TextLabel")
+	icon.Size = UDim2.fromScale(1, 1)
+	icon.BackgroundTransparency = 1
+	icon.Font = Enum.Font.GothamBlack
+	icon.TextScaled = true
+	icon.TextColor3 = color
+	icon.Text = symbols[def.stat]
+	icon.Parent = face
 	billboard(anchor, def.title, color, 0, UDim2.fromOffset(240, 40), "station_" .. def.stat)
 	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -1.6, UDim2.fromOffset(220, 26), "afk_here")
 	sub.Name = "Sub"
@@ -3823,6 +4011,28 @@ function WorldService.BuildHub()
 	end
 
 	sign(hub, "BUILD A RESCUE ROBOT!", Vector3.new(56, 7, 0.6), CFrame.new(0, 18, -49.6), Enum.NormalId.Back)
+
+	-- Girişten görülen montaj tezgâhı: askıda robot şasisi ve maşa.
+	decor(hub, "AssemblyBench", Vector3.new(19, 1, 7), CFrame.new(0, 3, -44), C.steel, Enum.Material.DiamondPlate)
+	for _, x in ipairs({ -7, 7 }) do
+		decor(hub, "BenchFoot", Vector3.new(2, 2.5, 5), CFrame.new(x, 1.25, -44), C.dark, Enum.Material.Metal)
+	end
+	decor(hub, "PrototypeBody", Vector3.new(8, 3.2, 4), CFrame.new(0, 6, -44), C.orange, Enum.Material.Metal)
+	decor(hub, "PrototypeVisor", Vector3.new(5, 0.65, 0.25), CFrame.new(0, 6.6, -41.9), C.cyan, Enum.Material.Neon)
+	decor(hub, "HoistCable", Vector3.new(0.25, 12, 0.25), CFrame.new(0, 18, -46), C.steel, Enum.Material.Metal)
+	decor(hub, "HoistBar", Vector3.new(9, 0.8, 1), CFrame.new(0, 12, -46), C.yellow, Enum.Material.Metal)
+	for _, x in ipairs({ -4, 4 }) do
+		decor(hub, "HoistJaw", Vector3.new(0.8, 4, 1), CFrame.new(x, 10, -46), C.yellow, Enum.Material.Metal)
+	end
+	for _, x in ipairs({ -22, 22 }) do
+		local lamp = decor(hub, "TaskLight", Vector3.new(14, 0.4, 1), CFrame.new(x, 24.5, -32), Color3.fromRGB(255, 220, 165), Enum.Material.Neon)
+		local light = Instance.new("SurfaceLight")
+		light.Face = Enum.NormalId.Bottom
+		light.Color = lamp.Color
+		light.Range = 30
+		light.Brightness = 1.4
+		light.Parent = lamp
+	end
 
 	for _, x in ipairs({ -24, 24 }) do
 		local screen = decor(hub, "HoloScreen", Vector3.new(14, 7, 0.2), CFrame.new(x, 8, -49.8), C.cyan, Enum.Material.Neon, { Transparency = 0.45 })
@@ -4038,6 +4248,44 @@ local function buildIsland(folder, center, zones, origin)
 end
 
 ---------------------------------------------------------------- Görev haritaları
+-- Silüetler sınır duvarının dışındadır. Arena klasörü silindiğinde dekor da kaldırılır.
+local function ruinedSkyline(folder, origin)
+	local back = -Config.ArenaHalf - 10
+	for i, floors in ipairs({ 3, 5, 2, 4 }) do
+		local x = (i - 2.5) * 54
+		local height = floors * 6
+		local frame = CFrame.new(origin + Vector3.new(x, 0, back))
+		for _, side in ipairs({ -11, 11 }) do
+			local top = height + (side < 0 and 7 or 2)
+			decor(folder, "BrokenPier", Vector3.new(2, top, 6), frame * CFrame.new(side, top / 2, 0), C.concrete, Enum.Material.Concrete)
+		end
+		for floor = 1, floors do
+			decor(folder, "ExposedFloor", Vector3.new(24, 1.2, 8), frame * CFrame.new(0, floor * 6, 0), C.steel, Enum.Material.Concrete)
+		end
+		decor(folder, "TwistedGirder", Vector3.new(16, 1, 1), frame * CFrame.new(-3, height + 4, 0) * CFrame.Angles(0, 0, -0.28), C.rubble, Enum.Material.CorrodedMetal)
+	end
+end
+
+local function floodLandmarks(folder, origin)
+	local frame = CFrame.new(origin + Vector3.new(-54, 0, -Config.ArenaHalf - 12))
+	local blue = Color3.fromRGB(70, 133, 151)
+	for _, x in ipairs({ -5, 5 }) do
+		for _, z in ipairs({ -5, 5 }) do
+			decor(folder, "TowerLeg", Vector3.new(1, 28, 1), frame * CFrame.new(x, 14, z), C.steel, Enum.Material.Metal)
+		end
+	end
+	local upright = CFrame.Angles(0, 0, math.pi / 2)
+	decor(folder, "Reservoir", Vector3.new(13, 18, 18), frame * CFrame.new(0, 33, 0) * upright, blue, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	decor(folder, "TankRim", Vector3.new(1, 19, 19), frame * CFrame.new(0, 40, 0) * upright, C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	for _, x in ipairs({ -94, 94 }) do
+		local gauge = CFrame.new(origin + Vector3.new(x, 0, 46))
+		decor(folder, "FloodGauge", Vector3.new(2, 9, 0.6), gauge * CFrame.new(0, 4.5, 0), C.yellow, Enum.Material.Metal)
+		for tick = 1, 4 do
+			decor(folder, "DepthMark", Vector3.new(1.3, 0.32, 0.1), gauge * CFrame.new(-0.3, tick * 2, 0.35), C.navy, Enum.Material.SmoothPlastic)
+		end
+	end
+end
+
 -- Hücreler yakından uzağa sıralı; zor robotlar uzak hücrelere düşer.
 local LAYOUTS = {
 	rubble_run = {
@@ -4049,6 +4297,7 @@ local LAYOUTS = {
 		},
 		build = function(folder, origin, rng, zones)
 			addRubbleBed(folder, origin, 0, 78, 250, 10, rng, zones, 40)
+			ruinedSkyline(folder, origin)
 			-- makineler ve kolonlar: katı, robot gövdesi çarpar
 			local machines = {
 				{ -37, 10, 9, 7, 8 }, { 37, 10, 9, 7, 8 }, { -37, -50, 9, 7, 8 }, { 37, -50, 9, 7, 8 },
@@ -4076,6 +4325,7 @@ local LAYOUTS = {
 		},
 		build = function(folder, origin, rng, zones)
 			-- sığ su bütün sokakları kaplar (girişteki yol kuru)
+			floodLandmarks(folder, origin)
 			decor(folder, "Water", Vector3.new(256, 1.2, 178), CFrame.new(origin + Vector3.new(0, 0.5, -38)), C.water, Enum.Material.Glass, { Transparency = 0.4 })
 			addZone(zones, "Water", origin, 0, -38, 256, 178)
 			local houseColors = {
@@ -4219,7 +4469,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000017"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000016"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000013"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000011"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000019"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000018"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000015"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -4385,7 +4635,15 @@ for _, d in ipairs(pg:GetDescendants()) do
 end
 pg.DescendantAdded:Connect(hookButton)
 
+game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt)
+	local model = prompt.Parent and prompt.Parent.Parent
+	local rarity = model and model:GetAttribute("RescueRarity")
+	if rarity then chime(rarity == "legend" and CHIME_BIG or CHIME_SMALL, 0.45) end
+end)
+
 local SOUND_FOR = {
+	rare_gold = function() chime(CHIME_SMALL) end,
+	rare_legend = function() chime(CHIME_BIG) end,
 	pickup = function()
 		play("thud", 0.7, 1.3)
 	end,
@@ -4455,7 +4713,7 @@ local function updateScale()
 	local cam = workspace.CurrentCamera
 	if cam then
 		local v = cam.ViewportSize
-		uiScale.Scale = math.clamp(math.min(v.X / 1280, v.Y / 720), 0.55, 1.2)
+		uiScale.Scale = math.min(v.X / 820, math.clamp(math.min(v.X / 1280, v.Y / 720), 0.55, 1.2))
 	end
 end
 updateScale()
@@ -4589,6 +4847,7 @@ renderers.collection = function()
 	if not r then
 		return
 	end
+	panelTitle.Text = panelTitle.Text .. " · " .. L("rare_count", state.rareRescued or 0)
 	local tabs = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, content)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, tabs)
 	for _, t in ipairs({ "Paint", "Claw", "Pets", "PetSkin" }) do
@@ -5087,6 +5346,10 @@ local function goalLine()
 		return L("starter_head", st.index, st.total), N(def.Text), "+$" .. st.cash .. (st.pet and " 🛸" or ""), st.progress / st.goal, st.progress .. "/" .. st.goal
 	end
 	-- zincir bittiyse: en yakın günlük görev, yoksa sıradaki robot seviyesi ödülü
+	if state and state.daily and state.rewards and not state.rewards.cosmetics.Owned.petskin_dawn then
+		local day = state.daily.day or 1
+		return L("streak_title"), L("streak_hint", day), L("dawn_skin"), day / 7, nil
+	end
 	local q = state and state.rewards and state.rewards.quests
 	if q then
 		for _, item in ipairs(q.list) do
@@ -5297,7 +5560,109 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000012"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000013"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local Input = game:GetService("UserInputService")
+local Strings = require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Strings"))
+local locale = game:GetService("LocalizationService").RobloxLocaleId:lower():sub(1, 2)
+local function label(key, ...)
+	return Strings.Get(locale, key, ...)
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "RescuePreferences"
+gui.ResetOnSpawn = false
+gui.DisplayOrder = 1
+gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+local function rounded(box)
+	local corners = Instance.new("UICorner")
+	corners.CornerRadius = UDim.new(0, 9)
+	corners.Parent = box
+end
+
+local button = Instance.new("TextButton")
+button.Name = "GraphicsMode"
+button.Position = UDim2.fromOffset(8, 4)
+button.Size = UDim2.fromOffset(122, 44)
+button.BackgroundColor3 = Color3.fromRGB(27, 37, 57)
+button.TextColor3 = Color3.fromRGB(240, 244, 255)
+button.TextSize = 13
+button.Font = Enum.Font.GothamBold
+button.Parent = gui
+rounded(button)
+
+local modes = { "auto", "low", "high" }
+local index = 1
+local lean = Input.TouchEnabled
+local bloom = Lighting:WaitForChild("Bloom", 5) or Lighting:FindFirstChildOfClass("BloomEffect")
+local function apply()
+	local mode = modes[index]
+	local reduced = mode == "low" or (mode == "auto" and lean)
+	Lighting.GlobalShadows = not reduced
+	if bloom then bloom.Enabled = not reduced end
+	button.Text = label("graphics") .. " · " .. label(mode)
+end
+apply()
+
+local seconds, frames, slowWindows, fastWindows = 0, 0, 0, 0
+button.Activated:Connect(function()
+	index = index % #modes + 1
+	seconds, frames, slowWindows, fastWindows = 0, 0, 0, 0
+	apply()
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	if index ~= 1 or dt > 0.5 then return end
+	seconds, frames = seconds + dt, frames + 1
+	if seconds < 2 then return end
+	local fps = frames / seconds
+	slowWindows = fps < 48 and slowWindows + 1 or 0
+	fastWindows = fps >= 58 and fastWindows + 1 or 0
+	if not lean and slowWindows >= 2 then
+		lean = true
+		apply()
+	elseif lean and not Input.TouchEnabled and fastWindows >= 8 then
+		lean = false
+		fastWindows = 0
+		apply()
+	end
+	seconds, frames = 0, 0
+end)
+
+local event = Instance.new("Frame")
+event.Name = "CommunityProgress"
+event.Position = UDim2.fromOffset(8, 52)
+event.Size = UDim2.fromOffset(160, 30)
+event.BackgroundColor3 = button.BackgroundColor3
+event.Parent = gui
+rounded(event)
+local fill = Instance.new("Frame")
+fill.BorderSizePixel = 0
+fill.BackgroundColor3 = Color3.fromRGB(37, 123, 103)
+fill.Parent = event
+rounded(fill)
+local caption = Instance.new("TextLabel")
+caption.Size = UDim2.fromScale(1, 1)
+caption.BackgroundTransparency = 1
+caption.TextColor3 = button.TextColor3
+caption.Font = button.Font
+caption.TextSize = 13
+caption.Parent = event
+local function updateEvent()
+	local goal = workspace:GetAttribute("RescueGoal") or 0
+	local count = workspace:GetAttribute("RescueCount") or 0
+	event.Visible = goal > 0
+	if goal > 0 then
+		fill.Size = UDim2.fromScale(math.clamp(count / goal, 0, 1), 1)
+		caption.Text = label("community_goal", count, goal)
+	end
+end
+workspace:GetAttributeChangedSignal("RescueCount"):Connect(updateEvent)
+workspace:GetAttributeChangedSignal("RescueGoal"):Connect(updateEvent)
+updateEvent()
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000014"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -5438,7 +5803,7 @@ local function updateScale()
 	local vp = cam.ViewportSize
 	local s = math.min(vp.X / 1280, vp.Y / 720)
 	local minScale = UserInputService.TouchEnabled and 0.62 or 0.5
-	uiScale.Scale = math.clamp(s, minScale, 1.25)
+	uiScale.Scale = math.min(vp.X / 820, math.clamp(s, minScale, 1.25))
 end
 updateScale()
 if workspace.CurrentCamera then
@@ -5471,7 +5836,7 @@ local rescuedLabel = pill(TH.cyan, 190)
 -- Sol menü
 local menu = make("Frame", {
 	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 16, 0.56, 0), -- sol üstteki Roblox sohbet kutusunun altında
+	Position = UDim2.new(0, 16, 0.52, -12), -- Kısa ekranlarda alt hedef kartına yer bırakır.
 	Size = UDim2.fromOffset(190, 300),
 	BackgroundTransparency = 1,
 }, gui)

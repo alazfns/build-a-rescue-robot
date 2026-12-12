@@ -144,7 +144,17 @@ local function hasLineOfSight(char, hrp, target)
 	return hit == nil
 end
 
-function MissionService.Start(player, missionId, level)
+local function rollRarity(rng, forced)
+	local roll = rng:NextNumber()
+	for _, rarity in ipairs(Config.Rarity) do
+		if forced == rarity.Id or (not forced and roll < rarity.Chance) then
+			return rarity
+		end
+		roll = roll - rarity.Chance
+	end
+end
+
+function MissionService.Start(player, missionId, level, forcedRarity)
 	local data = DataService.Get(player)
 	if not data then
 		return false, "no_character"
@@ -199,6 +209,29 @@ function MissionService.Start(player, missionId, level)
 
 	for i, spot in ipairs(arena.spots) do
 		local model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
+		local rarity = rollRarity(arena.rng, i == 1 and forcedRarity or nil)
+		if rarity then
+			model:SetAttribute("RescueRarity", rarity.Id)
+			body.Color = rarity.Color
+			body.Material = Enum.Material.Metal
+			model.Visor.Color = rarity.Color
+			model.Beacon.Color = rarity.Color
+			model.Beacon.PointLight.Color = rarity.Color
+			body.Tag.Label.Text = rarity.Id == "gold" and "★ SOS" or "★★ SOS"
+			body.Tag.Label.TextColor3 = rarity.Color
+			local top = Instance.new("Attachment")
+			top.Position = Vector3.new(0, 13, 0)
+			top.Parent = body
+			local base = Instance.new("Attachment")
+			base.Parent = body
+			local beam = Instance.new("Beam")
+			beam.Attachment0, beam.Attachment1 = base, top
+			beam.Width0, beam.Width1 = 1.1, 0.3
+			beam.FaceCamera = true
+			beam.Color = ColorSequence.new(rarity.Color)
+			beam.Transparency = NumberSequence.new(0.45)
+			beam.Parent = body
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Rescue"
 		prompt.ObjectText = "SOS Robot"
@@ -210,7 +243,7 @@ function MissionService.Start(player, missionId, level)
 		prompt:SetAttribute("ObjectKey", "p_sos")
 		prompt.Parent = body
 		body:SetAttribute("SOSOwner", player.UserId) -- istemcideki rehber dron bunu arar
-		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind }
+		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind, rarity = rarity }
 		table.insert(run.connections, prompt.Triggered:Connect(function(who)
 			if who == player then
 				MissionService.Rescue(player, i)
@@ -432,7 +465,14 @@ function MissionService.Deliver(player)
 			r.model:PivotTo(CFrame.new(run.arena.padCenter + Vector3.new(-12.5 + col * 5, 1.3, 3 - row * 4)))
 			setLabel(r, "SAVED!", Color3.fromRGB(70, 225, 125))
 
-			local pay = math.floor(spec.reward * (run.cashMult or 1))
+			local pay = math.floor(spec.reward * (run.cashMult or 1) * (r.rarity and r.rarity.Mult or 1))
+			if r.rarity then
+				data.RareRescued = data.RareRescued + 1
+				if r.rarity.Id == "legend" then data.Cosmetics.Owned.paint_legend = true end
+				for _, member in ipairs(game.Players:GetPlayers()) do
+					MissionService.OnNotify(member, "rare_" .. r.rarity.Id, { player.DisplayName })
+				end
+			end
 			data.Cash = data.Cash + pay
 			data.Xp = data.Xp + spec.xpPerRobot
 			data.TotalRescued = data.TotalRescued + 1

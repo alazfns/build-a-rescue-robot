@@ -67,6 +67,7 @@ local function defaultData()
 		Cash = Config.StartingCash,
 		Xp = 0,
 		TotalRescued = 0,
+		RareRescued = 0,
 		MissionsCompleted = 0,
 		Owned = owned,
 		Equipped = deepCopy(Config.DefaultEquipped),
@@ -94,6 +95,10 @@ local function reconcile(raw)
 	data.Cash = safeNumber(raw.Cash, base.Cash)
 	data.Xp = safeNumber(raw.Xp, 0)
 	data.TotalRescued = safeNumber(raw.TotalRescued, 0)
+	data.RareRescued = safeNumber(raw.RareRescued, 0)
+	data.FirstPurchaseLogged = raw.FirstPurchaseLogged == true
+	-- Mevcut kayıtlar ilk oturum hunisine yeni oyuncu olarak girmez.
+	data.FirstVisitLogged = true
 	data.MissionsCompleted = safeNumber(raw.MissionsCompleted, 0)
 
 	if type(raw.Owned) == "table" then

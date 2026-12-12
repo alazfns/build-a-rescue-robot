@@ -5,6 +5,10 @@ local Strings = {}
 
 local T = {
 	en = {
+		rare_count = "%d rare", rare_gold = "%s rescued a GOLD robot!", rare_legend = "%s rescued a LEGENDARY robot!",
+		community_paid = "Team rescue complete! +$%d", community_goal = "Team rescue %d/%d",
+		streak_title = "Daily streak", streak_hint = "Day %d of 7 · Claim the daily gift", dawn_skin = "Dawn drone skin",
+		src_daily = "Seven-day streak", src_rescue = "Legendary rescue", graphics = "Graphics", auto = "Auto", low = "Performance", high = "Detail",
 		tut_1 = "👉 Start here: press MISSIONS on the left and launch RUBBLE RUN!",
 		tut_2 = "💪 Make your robot stronger: drive into a TRAINING YARD station and wait (works AFK)",
 		battery_refill = "⚡ REFILL BATTERY",
@@ -20,7 +24,7 @@ local T = {
 		daily_tip = "3 new quests every day. Finish all 3 to open the free chest.",
 		chest_title = "Daily Chest", chest_tip = "%d/3 quests done. Cash inside, sometimes a rare skin!",
 		chest_open = "OPEN!", chest_claimed = "Opened", chest_locked = "Finish all 3 daily quests first", chest_already = "You already opened today's chest. Come back tomorrow!",
-		quest_done = "Quest complete! +$%d",
+		quest_done = "Daily quest complete! +$%d",
 		tab_Paint = "Paint", tab_Claw = "Claw", tab_Pets = "Drones", tab_PetSkin = "Drone Skin",
 		unequip = "Remove", pet_milestone_lock = "Robot LV5", pet_slots = "Slots %d/%d",
 		pet_milestone = "Unlocks at robot level 5", pet_slots_full = "All drone slots are full",
@@ -107,6 +111,10 @@ local T = {
 		afk_here = "AFK HERE TO LEVEL UP", deep_water = "DEEP WATER - FLOATS ONLY",
 	},
 	tr = {
+		rare_count = "%d nadir", rare_gold = "%s ALTIN robot kurtardı!", rare_legend = "%s EFSANE robot kurtardı!",
+		community_paid = "Ortak kurtarma tamam! +$%d", community_goal = "Ortak kurtarma %d/%d",
+		streak_title = "Günlük seri", streak_hint = "7 günün %d. günü · Günlük hediyeni al", dawn_skin = "Şafak dron kaplaması",
+		src_daily = "7 günlük seri", src_rescue = "Efsane robot kurtarma", graphics = "Grafik", auto = "Otomatik", low = "Performans", high = "Detay",
 		tut_1 = "👉 Buradan başla: soldaki GÖREVLER'e bas, RUBBLE RUN'ı başlat!",
 		tut_2 = "💪 Robotunu güçlendir: EĞİTİM ALANI'ndaki bir istasyona gir ve bekle (AFK olur)",
 		battery_refill = "⚡ BATARYA DOLDUR",
@@ -122,7 +130,7 @@ local T = {
 		daily_tip = "Her gün 3 yeni görev. Üçünü de bitir, bedava sandık açılsın.",
 		chest_title = "Günlük Sandık", chest_tip = "%d/3 görev bitti. İçinde para, bazen nadir bir boya!",
 		chest_open = "AÇ!", chest_claimed = "Açıldı", chest_locked = "Önce 3 günlük görevi bitir", chest_already = "Bugünün sandığını açtın. Yarın yine gel!",
-		quest_done = "Görev tamam! +$%d",
+		quest_done = "Günlük görev tamam! +$%d",
 		tab_Paint = "Boya", tab_Claw = "Maşa", tab_Pets = "Dronlar", tab_PetSkin = "Dron Kaplaması",
 		unequip = "Çıkar", pet_milestone_lock = "Robot SV5", pet_slots = "Yuva %d/%d",
 		pet_milestone = "Robot seviye 5'te açılır", pet_slots_full = "Bütün dron yuvaları dolu",

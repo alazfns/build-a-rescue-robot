@@ -121,6 +121,9 @@ function TrainingService.ClaimDaily(player)
 	local cash = Config.DailyRewards[streak] * TrainingService.DailyMult(player)
 	data.Daily.Day = today()
 	data.Daily.Streak = streak
+	if streak == #Config.DailyRewards then
+		data.Cosmetics.Owned.petskin_dawn = true
+	end
 	data.Cash = data.Cash + cash
 	TrainingService.OnChanged(player)
 	task.spawn(DataService.Save, player, false)

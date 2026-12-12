@@ -50,6 +50,8 @@ local function notify(player, key, args)
 	end
 end
 
+local Community = require(Services.CommunityService)
+
 local function buildState(player)
 	local data = DataService.Get(player)
 	if not data then
@@ -60,6 +62,7 @@ local function buildState(player)
 		xp = data.Xp,
 		level = Config.LevelFromXp(data.Xp),
 		totalRescued = data.TotalRescued,
+		rareRescued = data.RareRescued,
 		missionsCompleted = data.MissionsCompleted,
 		owned = data.Owned,
 		equipped = data.Equipped,
@@ -152,6 +155,7 @@ MissionService.ModifyStats = function(player, stats)
 	stats.Range = stats.Range + RewardService.RangeBonus(player)
 end
 MissionService.OnRescueDelivered = function(player, count)
+	Community.Deliver(player, count)
 	RewardService.Progress(player, "rescue", count)
 	RetentionService.Event(player, "rescue", count)
 end
@@ -169,7 +173,7 @@ MissionService.OnCompleted = function(player, run, elapsed)
 	return stars
 end
 TrainingService.GetMult = function(player)
-	return RewardService.TrainMult(player) * RetentionService.TrainMult(player)
+	return RewardService.TrainMult(player) * RetentionService.TrainMult(player) * Community.TrainingMultiplier()
 end
 -- oyunda tutma (RetentionService)
 RetentionService.OnChanged = pushState
@@ -250,6 +254,7 @@ function handlers.Buy(player, partId)
 	end
 	data.Cash = data.Cash - part.Price
 	data.Owned[partId] = true
+	RetentionService.FirstPurchase(player, data)
 	RetentionService.Event(player, "buy")
 	pushState(player)
 	return { ok = true, msg = "bought", args = { part.Name } }
@@ -398,6 +403,7 @@ Players.PlayerRemoving:Connect(function(player)
 	DataService.Release(player)
 end)
 
+Community.Start(notify, pushState)
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
@@ -426,6 +432,10 @@ if game:GetService("RunService"):IsStudio() then
 			RewardService.CheckMilestones(pl)
 		elseif cmd == "cash" then
 			d.Cash = d.Cash + a
+		elseif cmd == "community" then
+			Community.Begin()
+		elseif cmd == "rare" and (a == "gold" or a == "legend") then
+			return MissionService.Start(pl, "rubble_run", 1, a)
 		elseif cmd == "start" then
 			local ok, msg = MissionService.Start(pl, a, b)
 			return tostring(ok) .. " " .. tostring(msg)

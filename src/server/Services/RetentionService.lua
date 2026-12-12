@@ -25,14 +25,38 @@ RetentionService.GetGiftMinutes = function()
 	return 0
 end -- alınmış en büyük oyun-süresi hediyesinin dakikası
 
-local session = {} -- [player] = { start, combo, lastEnd, lastEndComplete, eventStart, eventAnnounced }
+local session = {}
+local analytics = game:GetService("AnalyticsService")
+local live = not game:GetService("RunService"):IsStudio() and game.PlaceId ~= 0
+local function metric(method, ...)
+	if live then task.spawn(pcall, method, analytics, ...) end
+end
+
+function RetentionService.FirstPurchase(player, data)
+	if data.FirstPurchaseLogged then return end
+	data.FirstPurchaseLogged = true
+	metric(analytics.LogCustomEvent, player, "FirstPartPurchase", 1)
+end
 
 local function now()
 	return os.clock()
 end
 
 function RetentionService.PlayerAdded(player)
-	session[player] = { start = now(), combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
+	local record = { start = now(), combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
+	session[player] = record
+	local data = DataService.Get(player)
+	if not data.FirstVisitLogged then
+		data.FirstVisitLogged = true
+		metric(analytics.LogOnboardingFunnelStepEvent, player, 1, "Joined")
+		for _, minutes in ipairs({ 2, 5, 10 }) do
+			task.delay(minutes * 60, function()
+				if session[player] == record then
+					metric(analytics.LogCustomEvent, player, "FirstSessionMinute" .. minutes, 1)
+				end
+			end)
+		end
+	end
 end
 
 -- Yalnız Studio testi: oturumu saniye kadar ileri sarar
@@ -118,6 +142,7 @@ local function advance(player, data)
 		RetentionService.GivePet(player, step.Pet)
 		table.insert(gained, { kind = "pet", id = step.Pet })
 	end
+	metric(analytics.LogOnboardingFunnelStepEvent, player, data.Starter.Step + 1, step.Id)
 	data.Starter.Step = data.Starter.Step + 1
 	data.Starter.Progress = 0
 	if data.Starter.Step > #Config.Starter then

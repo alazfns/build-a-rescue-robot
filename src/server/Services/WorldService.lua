@@ -149,17 +149,25 @@ local function billboard(adornee, text, color, offsetY, size, key, arg)
 end
 
 function WorldService.SetupLighting()
-	Lighting.ClockTime = 14.5
+	Lighting.ClockTime = 16
 	Lighting.Brightness = 2.5
 	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 140)
+	Lighting.OutdoorAmbient = Color3.fromRGB(138, 143, 157)
 	Lighting.Ambient = Color3.fromRGB(70, 70, 85)
 	if not Lighting:FindFirstChildOfClass("Atmosphere") then
 		local atm = Instance.new("Atmosphere")
-		atm.Density = 0.28
-		atm.Haze = 1
+		atm.Density = 0.24
+		atm.Haze = 0.9
+		atm.Decay = Color3.fromRGB(221, 176, 138)
 		atm.Color = Color3.fromRGB(200, 210, 230)
 		atm.Parent = Lighting
+	end
+	if not Lighting:FindFirstChildOfClass("BloomEffect") then
+		local bloom = Instance.new("BloomEffect")
+		bloom.Intensity = 0.12
+		bloom.Size = 16
+		bloom.Threshold = 1.5
+		bloom.Parent = Lighting
 	end
 end
 
@@ -247,6 +255,21 @@ local function buildStation(hub, def)
 	end
 
 	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(def.x, 9, z), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
+	-- Giriş plakaları istasyonun kendi rengini ve simgesini zeminde tekrarlar.
+	local symbols = { Engine = "»", Handling = "S", Grip = "∪", Battery = "+", Suspension = "≈", Power = "↓" }
+	local plate = decor(folder, "ApproachPlate", Vector3.new(8, 0.12, 5), CFrame.new(def.x, 0.3, z - 13), C.dark, Enum.Material.Metal)
+	local face = Instance.new("SurfaceGui")
+	face.Face = Enum.NormalId.Top
+	face.CanvasSize = Vector2.new(240, 150)
+	face.Parent = plate
+	local icon = Instance.new("TextLabel")
+	icon.Size = UDim2.fromScale(1, 1)
+	icon.BackgroundTransparency = 1
+	icon.Font = Enum.Font.GothamBlack
+	icon.TextScaled = true
+	icon.TextColor3 = color
+	icon.Text = symbols[def.stat]
+	icon.Parent = face
 	billboard(anchor, def.title, color, 0, UDim2.fromOffset(240, 40), "station_" .. def.stat)
 	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -1.6, UDim2.fromOffset(220, 26), "afk_here")
 	sub.Name = "Sub"
@@ -299,6 +322,28 @@ function WorldService.BuildHub()
 	end
 
 	sign(hub, "BUILD A RESCUE ROBOT!", Vector3.new(56, 7, 0.6), CFrame.new(0, 18, -49.6), Enum.NormalId.Back)
+
+	-- Girişten görülen montaj tezgâhı: askıda robot şasisi ve maşa.
+	decor(hub, "AssemblyBench", Vector3.new(19, 1, 7), CFrame.new(0, 3, -44), C.steel, Enum.Material.DiamondPlate)
+	for _, x in ipairs({ -7, 7 }) do
+		decor(hub, "BenchFoot", Vector3.new(2, 2.5, 5), CFrame.new(x, 1.25, -44), C.dark, Enum.Material.Metal)
+	end
+	decor(hub, "PrototypeBody", Vector3.new(8, 3.2, 4), CFrame.new(0, 6, -44), C.orange, Enum.Material.Metal)
+	decor(hub, "PrototypeVisor", Vector3.new(5, 0.65, 0.25), CFrame.new(0, 6.6, -41.9), C.cyan, Enum.Material.Neon)
+	decor(hub, "HoistCable", Vector3.new(0.25, 12, 0.25), CFrame.new(0, 18, -46), C.steel, Enum.Material.Metal)
+	decor(hub, "HoistBar", Vector3.new(9, 0.8, 1), CFrame.new(0, 12, -46), C.yellow, Enum.Material.Metal)
+	for _, x in ipairs({ -4, 4 }) do
+		decor(hub, "HoistJaw", Vector3.new(0.8, 4, 1), CFrame.new(x, 10, -46), C.yellow, Enum.Material.Metal)
+	end
+	for _, x in ipairs({ -22, 22 }) do
+		local lamp = decor(hub, "TaskLight", Vector3.new(14, 0.4, 1), CFrame.new(x, 24.5, -32), Color3.fromRGB(255, 220, 165), Enum.Material.Neon)
+		local light = Instance.new("SurfaceLight")
+		light.Face = Enum.NormalId.Bottom
+		light.Color = lamp.Color
+		light.Range = 30
+		light.Brightness = 1.4
+		light.Parent = lamp
+	end
 
 	for _, x in ipairs({ -24, 24 }) do
 		local screen = decor(hub, "HoloScreen", Vector3.new(14, 7, 0.2), CFrame.new(x, 8, -49.8), C.cyan, Enum.Material.Neon, { Transparency = 0.45 })
@@ -514,6 +559,44 @@ local function buildIsland(folder, center, zones, origin)
 end
 
 ---------------------------------------------------------------- Görev haritaları
+-- Silüetler sınır duvarının dışındadır. Arena klasörü silindiğinde dekor da kaldırılır.
+local function ruinedSkyline(folder, origin)
+	local back = -Config.ArenaHalf - 10
+	for i, floors in ipairs({ 3, 5, 2, 4 }) do
+		local x = (i - 2.5) * 54
+		local height = floors * 6
+		local frame = CFrame.new(origin + Vector3.new(x, 0, back))
+		for _, side in ipairs({ -11, 11 }) do
+			local top = height + (side < 0 and 7 or 2)
+			decor(folder, "BrokenPier", Vector3.new(2, top, 6), frame * CFrame.new(side, top / 2, 0), C.concrete, Enum.Material.Concrete)
+		end
+		for floor = 1, floors do
+			decor(folder, "ExposedFloor", Vector3.new(24, 1.2, 8), frame * CFrame.new(0, floor * 6, 0), C.steel, Enum.Material.Concrete)
+		end
+		decor(folder, "TwistedGirder", Vector3.new(16, 1, 1), frame * CFrame.new(-3, height + 4, 0) * CFrame.Angles(0, 0, -0.28), C.rubble, Enum.Material.CorrodedMetal)
+	end
+end
+
+local function floodLandmarks(folder, origin)
+	local frame = CFrame.new(origin + Vector3.new(-54, 0, -Config.ArenaHalf - 12))
+	local blue = Color3.fromRGB(70, 133, 151)
+	for _, x in ipairs({ -5, 5 }) do
+		for _, z in ipairs({ -5, 5 }) do
+			decor(folder, "TowerLeg", Vector3.new(1, 28, 1), frame * CFrame.new(x, 14, z), C.steel, Enum.Material.Metal)
+		end
+	end
+	local upright = CFrame.Angles(0, 0, math.pi / 2)
+	decor(folder, "Reservoir", Vector3.new(13, 18, 18), frame * CFrame.new(0, 33, 0) * upright, blue, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	decor(folder, "TankRim", Vector3.new(1, 19, 19), frame * CFrame.new(0, 40, 0) * upright, C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
+	for _, x in ipairs({ -94, 94 }) do
+		local gauge = CFrame.new(origin + Vector3.new(x, 0, 46))
+		decor(folder, "FloodGauge", Vector3.new(2, 9, 0.6), gauge * CFrame.new(0, 4.5, 0), C.yellow, Enum.Material.Metal)
+		for tick = 1, 4 do
+			decor(folder, "DepthMark", Vector3.new(1.3, 0.32, 0.1), gauge * CFrame.new(-0.3, tick * 2, 0.35), C.navy, Enum.Material.SmoothPlastic)
+		end
+	end
+end
+
 -- Hücreler yakından uzağa sıralı; zor robotlar uzak hücrelere düşer.
 local LAYOUTS = {
 	rubble_run = {
@@ -525,6 +608,7 @@ local LAYOUTS = {
 		},
 		build = function(folder, origin, rng, zones)
 			addRubbleBed(folder, origin, 0, 78, 250, 10, rng, zones, 40)
+			ruinedSkyline(folder, origin)
 			-- makineler ve kolonlar: katı, robot gövdesi çarpar
 			local machines = {
 				{ -37, 10, 9, 7, 8 }, { 37, 10, 9, 7, 8 }, { -37, -50, 9, 7, 8 }, { 37, -50, 9, 7, 8 },
@@ -552,6 +636,7 @@ local LAYOUTS = {
 		},
 		build = function(folder, origin, rng, zones)
 			-- sığ su bütün sokakları kaplar (girişteki yol kuru)
+			floodLandmarks(folder, origin)
 			decor(folder, "Water", Vector3.new(256, 1.2, 178), CFrame.new(origin + Vector3.new(0, 0.5, -38)), C.water, Enum.Material.Glass, { Transparency = 0.4 })
 			addZone(zones, "Water", origin, 0, -38, 256, 178)
 			local houseColors = {

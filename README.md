@@ -1,4 +1,6 @@
-# BUILD A RESCUE ROBOT! (v0.2)
+# Build a Rescue Robot! (v1.2.0)
+
+Altın ve Efsane robotlar, sunucu çapında ortak kurtarma ve yedinci gün dron kaplaması v1.2 ile eklendi. Grafik profilini ekrandaki **Grafik** düğmesine basarak değiştirebilirsin. **Otomatik** profili kare hızını izler. **Performans** gölgeleri ve bloom efektini kapatır. **Detay** ikisini de açar. Değişiklikler ve cihaz testlerinin sonuçları için [ortak günlüğe](GUNLUK.md) bak.
 
 Garajda robotunu parça parça kur, felaket bölgelerinde mahsur kalan küçük robotları kurtar,
 para kazan, daha iyi parçalar al. Roblox / Luau.

@@ -164,7 +164,15 @@ for _, d in ipairs(pg:GetDescendants()) do
 end
 pg.DescendantAdded:Connect(hookButton)
 
+game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt)
+	local model = prompt.Parent and prompt.Parent.Parent
+	local rarity = model and model:GetAttribute("RescueRarity")
+	if rarity then chime(rarity == "legend" and CHIME_BIG or CHIME_SMALL, 0.45) end
+end)
+
 local SOUND_FOR = {
+	rare_gold = function() chime(CHIME_SMALL) end,
+	rare_legend = function() chime(CHIME_BIG) end,
 	pickup = function()
 		play("thud", 0.7, 1.3)
 	end,
@@ -234,7 +242,7 @@ local function updateScale()
 	local cam = workspace.CurrentCamera
 	if cam then
 		local v = cam.ViewportSize
-		uiScale.Scale = math.clamp(math.min(v.X / 1280, v.Y / 720), 0.55, 1.2)
+		uiScale.Scale = math.min(v.X / 820, math.clamp(math.min(v.X / 1280, v.Y / 720), 0.55, 1.2))
 	end
 end
 updateScale()
@@ -368,6 +376,7 @@ renderers.collection = function()
 	if not r then
 		return
 	end
+	panelTitle.Text = panelTitle.Text .. " · " .. L("rare_count", state.rareRescued or 0)
 	local tabs = make("Frame", { Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, content)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8) }, tabs)
 	for _, t in ipairs({ "Paint", "Claw", "Pets", "PetSkin" }) do
@@ -866,6 +875,10 @@ local function goalLine()
 		return L("starter_head", st.index, st.total), N(def.Text), "+$" .. st.cash .. (st.pet and " 🛸" or ""), st.progress / st.goal, st.progress .. "/" .. st.goal
 	end
 	-- zincir bittiyse: en yakın günlük görev, yoksa sıradaki robot seviyesi ödülü
+	if state and state.daily and state.rewards and not state.rewards.cosmetics.Owned.petskin_dawn then
+		local day = state.daily.day or 1
+		return L("streak_title"), L("streak_hint", day), L("dawn_skin"), day / 7, nil
+	end
 	local q = state and state.rewards and state.rewards.quests
 	if q then
 		for _, item in ipairs(q.list) do

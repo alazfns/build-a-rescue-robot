@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "1.1.0"
+Config.Version = "1.2.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
@@ -192,7 +192,12 @@ Config.EventFirst = 150
 Config.EventEvery = 240
 Config.EventWindow = 90
 Config.EventMult = 2
-Config.DailyRewards = { 150, 250, 400, 600, 800, 1000, 2000 }
+Config.DailyRewards = { 200, 250, 400, 600, 800, 1000, 2000 }
+Config.Community = { Interval = 480, Duration = 240, Goal = 30, BasePay = 200, PerRobot = 15 }
+Config.Rarity = {
+	{ Id = "legend", Chance = 0.005, Mult = 20, Color = Color3.fromRGB(193, 126, 255) },
+	{ Id = "gold", Chance = 0.03, Mult = 5, Color = Color3.fromRGB(255, 200, 60) },
+}
 
 ---------------------------------------------------------------- v0.3: ödüller
 -- Robot seviyesi kilometre taşları. Listede olmayan seviyede SV x $100 verilir.
@@ -219,6 +224,8 @@ Config.Titles = {
 
 -- Kozmetikler. Kind: Paint (gövde), Claw (alet), PetSkin. Source bilgi amaçlı.
 Config.Cosmetics = {
+	paint_legend = { Kind = "Paint", Order = 20, Color = Color3.fromRGB(171, 95, 230), Material = Enum.Material.Metal, Source = "rescue", Name = { en = "Amethyst", tr = "Ametist" } },
+	petskin_dawn = { Kind = "PetSkin", Order = 20, Color = Color3.fromRGB(255, 157, 95), Material = Enum.Material.Neon, Source = "daily", Name = { en = "Dawn", tr = "Şafak" } },
 	paint_default = { Kind = "Paint", Order = 1, Color = Color3.fromRGB(255, 146, 38), Source = "default", Name = { en = "Rescue Orange", tr = "Kurtarma Turuncusu" } },
 	paint_red = { Kind = "Paint", Order = 2, Color = Color3.fromRGB(220, 50, 50), Source = "milestone", Name = { en = "Fire Red", tr = "Ateş Kırmızısı" } },
 	paint_blue = { Kind = "Paint", Order = 3, Color = Color3.fromRGB(40, 120, 235), Source = "milestone", Name = { en = "Ocean Blue", tr = "Okyanus Mavisi" } },
