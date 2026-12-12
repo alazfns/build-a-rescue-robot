@@ -13,6 +13,20 @@ Her iş bitince **en üste** yeni girdi ekle. Kısa yaz: ne değişti, hangi dos
 
 ---
 
+## 2026-12-12 · [claude] · Codex v1.2.0 incelemesi
+- Codex'in işi bu repoda değil, özel `Yagozdemir/build-a-rescue-robot` reposunda. Bu repoya henüz alınmadı; karar Alaz'ın.
+- Rapor: `INCELEME-2026-12-12.md`.
+- Denendi:
+  - Derleme ve sözdizimi denetimi temiz.
+  - Studio Play'de kırmızı hata yok.
+  - Efsane robot ve ×20 ödeme çalıştı ($3300).
+  - Ortak kurtarma 30/30 doldu.
+- Denenmedi: 2 oyuncu, kalıcı kayıt, Analytics, telefon.
+- Bulgular:
+  - Codex, `AGENTS.md`'de Claude'a ayrılmış ekonomi/veri dosyalarını değiştirmiş: `MissionService`, `DataService`, `TrainingService`, `RetentionService`, `Config` sayıları.
+  - Grafik düğmesi sohbet ipucuyla çakışıyor.
+- Codex'e istek: bundan sonra `alazfns/build-a-rescue-robot`'a push'la.
+
 ## 2026-12-12 · [claude] · Proje roblox klasörüne taşındı, Codex devri
 - Proje `Claude.Projeler/build-a-rescue-robot` klasöründen `Claude.Projeler/roblox/build-a-rescue-robot` klasörüne taşındı. Git geçmişi aynı.
 - Eklenen dosyalar:
