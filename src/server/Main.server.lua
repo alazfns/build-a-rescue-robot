@@ -5,6 +5,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Services = script.Parent:WaitForChild("Services")
+local ReleaseFlags = require(Services.ReleaseFlags)
+ReleaseFlags.Configure(Config.ReleaseFlags)
+
 local DataService = require(Services.DataService)
 local WorldService = require(Services.WorldService)
 local RobotService = require(Services.RobotService)

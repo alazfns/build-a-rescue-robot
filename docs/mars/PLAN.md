@@ -4,7 +4,7 @@
 
 İlk denemede tek rotada 90 saniyelik oynanabilir bir kurtarma ve sergileme akışı kurun. Ardından Mars yüzeyini tamamlayın. 16 rakibin incelemesi ve yeni ekonomi hesabı, kişisel keşfi, görünür bir üs ve aktif Rebirth'i birlikte sınamayı destekliyor. Günde 60 dk örneğinde ilk R 26,7 aktif dakikada ve son Mars R'si 146,7 dakikada. Bu yüzden Mars kapalı pilot, Ay genel yayın öncesi ikinci içerik hedefi. On gezegeni aynı anda inşa etmeyin.
 
-Bu dizin araştırma ve uygulama şartnamesidir. Oyun uygulaması başlamadı. Bütün geliştirme kutuları açıktır. Mevcut kök PLAN ve AGENTS ile otomatik birleştirilmez. Görsel ve sistem sahiplikleri [çalışma kurallarında](AGENTS.md).
+Bu dizin araştırma ve uygulama şartnamesidir. Uygulama durumu aşağıdaki sıralı işlerde, başlangıç kanıtı [BASELINE](BASELINE.md) belgesinde tutulur. Görsel ve sistem sahiplikleri [çalışma kurallarında](AGENTS.md).
 
 ## Okuma sırası
 
@@ -29,8 +29,8 @@ P0 güvenlik ve ana oynanış, P1 pilot, P2 genişletme ve gelir, P3 sonraki iç
 
 ### A · Çalışan sürümü koru
 
-- [ ] **01 · P0 · Sürüm ve sorumluluklar.** Bağımlılık yok. Kök AGENTS, GOREVLER, GUNLUK, PLAN, TEST ve son master farkını incele. Yeni belge `docs/mars/BASELINE.md`. T4 dahil paralel sahiplik ve bilinen hatalar kayıtlı, tek Studio tabanı T01–02 alınmış olmalı.
-- [ ] **02 · P0 · Özellik anahtarları.** 01 sonrası. `src/server/Main.server.lua` ve `K/Config.lua`, yeni `S/ReleaseFlags.lua`. Açık dünya, v6 yazımı, mağaza ve çevrimdışı deney bağımsız ve başlangıçta kapalı. Eski akış T01 ile değişmeden çalışır. Kapalı ürün istemi yok.
+- [x] **01 · P0 · Sürüm ve sorumluluklar.** Bağımlılık yok. Kök AGENTS, GOREVLER, GUNLUK, PLAN, TEST ve son master farkını incele. Yeni belge `docs/mars/BASELINE.md`. T4 dahil paralel sahiplik ve bilinen hatalar kayıtlı, tek Studio tabanı T01–02 alınmış olmalı.
+- [x] **02 · P0 · Özellik anahtarları.** 01 sonrası. `src/server/Main.server.lua` ve `K/Config.lua`, yeni `S/ReleaseFlags.lua`. Açık dünya, v6 yazımı, mağaza ve çevrimdışı deney bağımsız ve başlangıçta kapalı. Eski akış T01 ile değişmeden çalışır. Kapalı ürün istemi yok.
 - [ ] **03 · P0 · Kayıt kilidi.** 02 sonrası. `S/DataService.lua`, yeni `T/Session_Test.lua`. Tek yazma kuyruğu, kilit nesli, revision, doğrulanmış yazma ve zaman payı. T20 ile yabancı yazma başarı sayılamaz. T30 kısa kesinti deneyi geçer.
 - [ ] **04 · P0 · Makbuz güvenliği.** 03 sonrası. `S/ShopService.lua` ve DataService, yeni `S/ReceiptService.lua` ile `T/Receipt_Test.lua`. Kayıtsızken ticaret kapalı. T18–19'da kalıcı teslim bir kez. Eski ürün eşlemesi korunur.
 - [ ] **05 · P0 · Sayısal sözleşme.** 02 sonrası. `K/Config.lua`, yeni `K/EconomyConfig.lua`, `K/RobotCatalog.lua`, `K/PlanetCatalog.lua`, `T/Economy_Test.lua`. 21 mevcut anahtar, tüm bedeller ve 7 sınıf tanımlı. T09–10, T13, T16–17 ve formül denetimi geçer. Eski modda fiyatlar değişmez.

@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000028"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000029"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000A"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -360,6 +360,14 @@ local Config = {}
 Config.Version = "2.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
+
+-- Mars anahtarları farklı yayın adımlarını kontrol eder. Sunucu açılışta bunları okur.
+Config.ReleaseFlags = {
+	MarsOpenWorld = false,
+	MarsV6Writes = false,
+	MarsShop = false,
+	MarsOfflineExperiment = false,
+}
 
 Config.Slots = { "Drive", "Motor", "Tool", "Battery", "Utility" }
 
@@ -2413,13 +2421,16 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000029"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001A"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000002A"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001B"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Services = script.Parent:WaitForChild("Services")
+local ReleaseFlags = require(Services.ReleaseFlags)
+ReleaseFlags.Configure(Config.ReleaseFlags)
+
 local DataService = require(Services.DataService)
 local WorldService = require(Services.WorldService)
 local RobotService = require(Services.RobotService)
@@ -3054,7 +3065,7 @@ if game:GetService("RunService"):IsStudio() then
 end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX00000019"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve pasif Gold geliri.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000001A"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000C"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve pasif Gold geliri.
 --  * Sunucuda 8 arsa; oyuncu girince boş bir arsa alır, çıkınca arsa boşalır.
 --  * Kurtarılan robotlar envanterde durur; üsse yerleştirilenler saniyelik Gold üretir.
 --  * Gold arsadaki toplayıcıda birikir (üst sınırlı), oyuncu TOPLA ile alır.
@@ -5658,7 +5669,26 @@ function ProgressService.State(player)
 end
 
 return ProgressService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000012"><Properties><string name="Name">ReleaseFlags</string><ProtectedString name="Source"><![CDATA[-- Mars özellikleri için karar sunucudaki başlangıç ayarından alınır.
+local ReleaseFlags = {}
+local enabled = {}
+
+function ReleaseFlags.Configure(defaults)
+	local snapshot = {}
+	for name, value in pairs(defaults or {}) do
+		if value == true then
+			snapshot[name] = true
+		end
+	end
+	enabled = snapshot
+end
+
+function ReleaseFlags.IsEnabled(name)
+	return enabled[name] == true
+end
+
+return ReleaseFlags
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
 --  1) Çaylak görev zinciri: her an görünür tek bir "sıradaki hedef", küçük ödüller, sonda Keşif Dronu.
 --  2) Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar (çıkınca sıfırlanır).
 --  3) Seri: görev bitince kısa sürede yenisini başlatana ek para.
@@ -5902,7 +5932,7 @@ function RetentionService.Start(getPlayers)
 end
 
 return RetentionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000013"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
 -- Bütün kararlar sunucuda. İstemci yalnız istek gönderir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6297,7 +6327,7 @@ function RewardService.State(player)
 end
 
 return RewardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
 -- low poly robot gövdesini HumanoidRootPart'a kaynaklar.
 -- Hareket Humanoid ile yapılır (kinematik, kontrollü çarpışma). Bu tam fizik
 -- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
@@ -6726,7 +6756,7 @@ function RobotService.ApplyClimb(humanoid, degrees)
 end
 
 return RobotService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
 -- İstemciden gelen her şey güvenilmez kabul edilir.
 
 local Security = {}
@@ -6776,7 +6806,7 @@ function Security.Cleanup(player)
 end
 
 return Security
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
 -- Config.GamePasses / Config.Products içindeki Id 0 ise ürün kapalıdır (mağazada görünmez).
 -- Gerçek ID'ler Creator Dashboard'da ürün açıldıktan sonra Config'e yazılır; burada uydurma ID yok.
 -- ProcessReceipt: aynı fiş iki kez işlenmez (oyuncu kaydındaki Receipts listesi).
@@ -6964,7 +6994,7 @@ function ShopService.Start(marketplace, players, products)
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: AFK eğitim istasyonları (robot istasyonun üstünde durdukça o özellik XP toplar).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- TrainingService: AFK eğitim istasyonları (robot istasyonun üstünde durdukça o özellik XP toplar).
 -- v2.0: eski "oturum hediyeleri", "işçi robot maaşı" ve "günlük para serisi" kaldırıldı.
 --  * Oturum hediyeleri → günlük oynama süresi ödülleri (ProgressService, gün boyu kalıcı).
 --  * İşçi robot maaşı → robot üssü pasif geliri (BaseService).
@@ -7063,7 +7093,7 @@ function TrainingService.Start()
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000019"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -8075,7 +8105,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000002B"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000002A"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000001B"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000002C"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX0000002B"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000021"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000001C"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -9215,7 +9245,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001C"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001D"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
 -- Kütüphane: Sleitnick/RbxCameraShaker (MIT), src/shared/Vendor/CameraShaker.
 -- Yalnız istemcide, yalnız kamerayı oynatır; oyun durumuna dokunmaz.
 --
@@ -9340,7 +9370,7 @@ player:GetAttributeChangedSignal("FeelTest"):Connect(function()
 		rarityShake(v)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001D"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001E"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
@@ -9486,7 +9516,7 @@ end
 workspace:GetAttributeChangedSignal("RescueCount"):Connect(updateEvent)
 workspace:GetAttributeChangedSignal("RescueGoal"):Connect(updateEvent)
 updateEvent()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -10527,7 +10557,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000001F"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000020"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
 -- nadir robot duyuruları, kutu açılış kartı, tezgâh etiketleri + HUD, sohbet etiketleri, başlık çevirisi.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve state.major'ı gösterir.
 
@@ -12466,7 +12496,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX0000002C"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000027"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000025"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000021"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX0000002D"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000028"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000026"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000022"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -12797,7 +12827,7 @@ return function(t)
 		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000022"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000023"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
 -- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
 return function(t)
 	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -12839,7 +12869,7 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000023"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000024"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
 return function(t)
 	local services = game:GetService("ServerScriptService").Server.Services
 	local dataModule = services.DataService:Clone()
@@ -12944,7 +12974,7 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000024"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000025"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -13037,7 +13067,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000026"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000027"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -13147,4 +13177,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX0000002F"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX0000002D"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX0000002E"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX00000030"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX0000002E"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX0000002F"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>

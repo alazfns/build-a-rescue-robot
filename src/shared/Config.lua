@@ -7,6 +7,14 @@ Config.Version = "2.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
+-- Mars anahtarları farklı yayın adımlarını kontrol eder. Sunucu açılışta bunları okur.
+Config.ReleaseFlags = {
+	MarsOpenWorld = false,
+	MarsV6Writes = false,
+	MarsShop = false,
+	MarsOfflineExperiment = false,
+}
+
 Config.Slots = { "Drive", "Motor", "Tool", "Battery", "Utility" }
 
 Config.DefaultEquipped = {

@@ -1,5 +1,15 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [codex] · Mars 02 özellik anahtarları
+- `Config.lua`, `ReleaseFlags.lua` ve `Main.server.lua` ile Mars açık dünya, v6 yazımı, mağaza ve çevrimdışı deney için dört bağımsız, kapalı sunucu anahtarı tanımlandı. Yer dosyası yeniden derlendi.
+- T01–T02. Başlangıç, Rubble Run SV1, 3 teslim, Gold ödülü ve mağaza görünümü kapalı anahtarlarla tabanla eşleşti. Dördü tek tek bağımsız açıldı. Python ve Rojo’da 33 betik eşleşti. UnitTest 33/34, EN/TR 5/5. Yalnız bilinen efekt testi kırmızı. [Karşılaştırma ve geri dönüş](docs/mars/BASELINE.md).
+- Denenmedi. Canlı kayıt, Robux ve çok oyunculu oturum. Geri dönüş için ilgili değer `false` olarak yeniden derlenir.
+
+## 2026-12-13 · [codex] · Mars 01 sürüm ve sorumluluklar
+- Güncel `5c90a95` tabanı, T4 sahipliği, bilinen efekt hatası ve G1 sonrasında açık kalan işler [BASELINE.md](docs/mars/BASELINE.md) içinde.
+- T01. Python derlemesi geçti. Tek oyunculu masaüstü Studio Play’de Rubble Run SV1 tamamlandı, 3 robot teslim edildi ve çalışma zamanı hatası görülmedi. UnitTest 33/34, EN/TR 5/5. Tek kırmızı, önceden bilinen iki efektin düşme testi.
+- T02. Rojo ve Python’da 32 betik, tek Main, test yerleşimi ve okunan Workspace ayarları eşleşti. Aydınlatma ve lisans varlığı farkları tabana yazıldı. Telefon, çok oyunculu oturum ve canlı servisler denenmedi. Sürüm tabanı `5c90a95` üzerinden yeniden derlenebilir.
+
 ## 2026-12-13 · [codex] · G1 kayıt ve Robux fişleri
 - `DataService.lua` yabancı oturum kilidi yazımı iptal ederse `false` döner ve global panoları atlar. `ShopService.lua` fişi ve ürünü aynı profil kaydında yazar. Kayıt başarısızsa oturum verisi korunur ve fiş yeniden işlenebilir. Kayıt kapalıyken teslim oturumda yapılır.
 - Denendi. Derleme ve sözdizimi denetimi geçti. Studio Play’de üç yeni mock testi geçti. Tüm pakette 33/34 test geçti. `fx_neon` ve `fx_smoke` düşme ihtimaliyle ilgili önceden belgelenen `Config_Test` hatası tekrarlandı. Sunucu ve istemci günlüğünde çalışma zamanı hatası görülmedi.
