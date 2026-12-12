@@ -1,5 +1,11 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [codex] · T4 robot üslerinde oyuncak tuğla görünümü
+- `BaseService.lua` içindeki `buildPlot` görsellerine mavi ve turkuaz zemin plakaları, sarı çizgili giriş koridoru, alçak tuğla çit, mavi-turuncu sütunlu kemer ve ikişer çıkıntılı 16 şarj tabanı eklendi. Toplayıcı, mevcut istemi ve tutar etiketiyle girişin sağına alındı ve kasa görünümü kazandı. Kilitli yuvalar mevcut soluk kenar rengini kullanıyor.
+- Denendi. `python tools/build_rbxlx.py` ve `git diff --check` geçti. Studio Play’de sekiz arsanın her birinde 60 yeni, etkileşim bayrakları kapalı dekor parçası sayıldı (toplam 480). Pad ve rim ölçüleri ile konumları, BackWall ve Sign geometrisi, Solid grubu ve nadirlik renkleri doğrulandı. Son derlemede Plot1’e RRDebug ile Nebula ve Atlas yerleştirildi. `gorseller/test-T4-yukaridan.png` ve `gorseller/test-T4-giristen.png` alındı. İstemci ve sunucuda kırmızı hata çıkmadı. Yerel veri kaydı uyarısı görüldü. Play durduruldu, Studio’da mekân kaydedilmedi.
+- T3 garaj açısı, 1452 × 804 görünüm ve 70° görüş alanı. 10 saniye ısınmanın ardından 300 `RenderStepped` karesinde **59,99 FPS**. Medyan 16,71 ms, p95 17,99 ms, en uzun kare 18,93 ms. Gölgeler ve bloom açıktı.
+- Denenmedi. Telefon performansı, çok oyunculu oturum, robot kaldırma ve toplayıcıdan elle Gold alma.
+
 ## 2026-12-13 · [claude] · Denge: Secret geliri 75, çevrim dışı oran %25
 - Yağız'ın Y5 (kayıt sınırları) ve Y6 (seyrek bildirim) farkı denetlendi, sorun yok.
 - Y7 raporundaki öneriler uygulandı (Alaz onayıyla):

@@ -89,29 +89,132 @@ end
 ---------------------------------------------------------------- arsa kurulumu
 local function buildPlot(index, cf)
 	local folder = make("Model", { Name = "Plot" .. index }, workspace:FindFirstChild("Bases"))
-	part(folder, "Floor", Vector3.new(76, 0.4, 62), cf * CFrame.new(0, 0.2, 0), Color3.fromRGB(44, 52, 70), Enum.Material.Concrete)
-	part(folder, "Border", Vector3.new(78, 0.2, 64), cf * CFrame.new(0, 0.05, 0), Color3.fromRGB(255, 146, 38), Enum.Material.Neon, false)
+	local decor = make("Folder", { Name = "BrickDecor" }, folder)
+	local navy = Color3.fromRGB(25, 49, 80)
+	local blue = Color3.fromRGB(35, 111, 191)
+	local teal = Color3.fromRGB(24, 140, 151)
+	local orange = Color3.fromRGB(244, 124, 37)
+	local yellow = Color3.fromRGB(255, 204, 52)
+	local function brick(name, size, localCF, color)
+		return part(decor, name, size, cf * localCF, color, Enum.Material.SmoothPlastic, false)
+	end
+	local function surface(parent, face)
+		return make("SurfaceGui", {
+			Name = "BrickPattern", Face = face, LightInfluence = 1, MaxDistance = 170,
+		}, parent)
+	end
+	local function tile(parent, x, y, width, height, color)
+		make("Frame", {
+			Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(width, height),
+			BackgroundColor3 = color, BorderSizePixel = 0,
+		}, parent)
+	end
+	local wallColors = { blue, teal, Color3.fromRGB(49, 83, 144) }
+	local function brickWall(parent, face, columns)
+		local gui = surface(parent, face)
+		local sideFace = face == Enum.NormalId.Left or face == Enum.NormalId.Right
+		local width = sideFace and parent.Size.Z or parent.Size.X
+		local joint = 0.18 * columns / width
+		for row = 0, 1 do
+			for col = 0, columns do
+				local left = math.max(0, col - row * 0.5) + joint
+				local right = math.min(columns, col + 1 - row * 0.5) - joint
+				if right > left then
+					tile(gui, left / columns, row * 0.5 + 0.02, (right - left) / columns, 0.46,
+						wallColors[(col + row) % #wallColors + 1])
+				end
+			end
+		end
+	end
+
+	-- Tabanın çarpışma yüzeyi aynı, desen alttaki dekor yüzünde; pad kenarları açık kalır.
+	local floor = part(folder, "Floor", Vector3.new(76, 0.4, 62), cf * CFrame.new(0, 0.2, 0), navy)
+	floor.Transparency = 1
+	local floorFrame = cf * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, math.pi / 2, 0)
+	local border = part(folder, "Border", Vector3.new(64, 0.2, 78), floorFrame, navy, nil, false)
+	local floorPattern = surface(border, Enum.NormalId.Top)
+	local floorColors = { Color3.fromRGB(43, 99, 147), Color3.fromRGB(36, 112, 131), Color3.fromRGB(48, 83, 131) }
+	for row = 0, 3 do
+		for col = 0, 3 do
+			local x = 0.015 + col * 0.22 + math.floor(col / 2) * 0.09
+			tile(floorPattern, x + 0.004, 0.015 + row * 0.243, 0.212, 0.236, floorColors[(col + row * 2) % #floorColors + 1])
+		end
+	end
+	tile(floorPattern, 0.455, 0.015, 0.09, 0.965, Color3.fromRGB(47, 65, 92))
+	for _, x in ipairs({ 0.458, 0.532 }) do
+		for row = 0, 4 do
+			tile(floorPattern, x, 0.035 + row * 0.19, 0.01, 0.13, yellow)
+		end
+	end
+
 	-- arka duvar ve tabela (katı)
-	local back = part(folder, "BackWall", Vector3.new(76, 10, 1.4), cf * CFrame.new(0, 5, -31), Color3.fromRGB(24, 31, 54))
+	local back = part(folder, "BackWall", Vector3.new(76, 10, 1.4), cf * CFrame.new(0, 5, -31), navy)
 	back.CollisionGroup = "Solid"
-	local sign = part(folder, "Sign", Vector3.new(34, 7, 0.6), cf * CFrame.new(0, 13, -31), Color3.fromRGB(24, 31, 54))
+	brickWall(back, Enum.NormalId.Back, 6)
+	local sign = part(folder, "Sign", Vector3.new(34, 7, 0.6), cf * CFrame.new(0, 13, -31), navy)
 	sign.CollisionGroup = "Solid"
 	local sg = make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 30, LightInfluence = 0 }, sign)
-	local nameLabel = label(sg, { TextColor3 = Color3.fromRGB(255, 204, 52), Text = "EMPTY BASE" })
+	tile(sg, 0, 0.04, 1, 0.045, orange)
+	tile(sg, 0, 0.915, 1, 0.045, orange)
+	local nameLabel = label(sg, {
+		Position = UDim2.fromScale(0.05, 0.11), Size = UDim2.fromScale(0.9, 0.78),
+		TextColor3 = yellow, Text = "EMPTY BASE",
+	})
 	nameLabel:SetAttribute("Base", "empty")
 
+	-- Alçak çevre tuğlaları +Z yönünde kemere bağlanır.
+	for _, side in ipairs({ -1, 1 }) do
+		local sideWall = brick("SideBrickWall", Vector3.new(1.8, 2.6, 61), CFrame.new(side * 37.1, 1.45, 0), navy)
+		brickWall(sideWall, Enum.NormalId.Left, 5)
+		brickWall(sideWall, Enum.NormalId.Right, 5)
+		local frontWall = brick("FrontBrickWall", Vector3.new(21, 2.6, 1.8), CFrame.new(side * 27.4, 1.45, 30.2), navy)
+		brickWall(frontWall, Enum.NormalId.Front, 2)
+		brickWall(frontWall, Enum.NormalId.Back, 2)
+		brick("GatePillar", Vector3.new(4.2, 6.6, 4), CFrame.new(side * 15, 3.45, 30.2), blue)
+		brick("GatePillarCap", Vector3.new(4.8, 1.5, 4.4), CFrame.new(side * 15, 7.53, 30.2), orange)
+	end
+	local beam = brick("GateLintel", Vector3.new(35.4, 1.7, 4.6), CFrame.new(0, 9.15, 30.2), yellow)
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local band = surface(beam, face)
+		for _, x in ipairs({ 0.02, 0.91 }) do
+			tile(band, x, 0.12, 0.07, 0.76, orange)
+		end
+	end
+
 	local pads = {}
+	local studRotation = CFrame.Angles(0, 0, math.pi / 2)
+	local dockColor = Color3.fromRGB(56, 104, 127)
 	for i = 1, Config.BaseMaxSlots do
-		local pcf = cf * padOffset(i)
-		local pad = part(folder, "Pad" .. i, Vector3.new(9, 0.5, 8), pcf * CFrame.new(0, 0.45, 0), Color3.fromRGB(34, 44, 74), Enum.Material.DiamondPlate, false)
+		local localPad = padOffset(i)
+		local pcf = cf * localPad
+		local pad = part(folder, "Pad" .. i, Vector3.new(9, 0.5, 8), pcf * CFrame.new(0, 0.45, 0), navy, Enum.Material.SmoothPlastic, false)
 		local rim = part(folder, "PadRim" .. i, Vector3.new(9.4, 0.2, 8.4), pcf * CFrame.new(0, 0.25, 0), Color3.fromRGB(90, 98, 120), Enum.Material.Neon, false)
+		brick("ChargerBase" .. i, Vector3.new(10.8, 0.22, 10.1), localPad * CFrame.new(0, 0.12, 0.45), dockColor)
+		for _, x in ipairs({ -2.7, 2.7 }) do
+			local stud = brick("ChargerStud", Vector3.new(0.36, 1.25, 1.25),
+				localPad * CFrame.new(x, 0.40, 4.83) * studRotation, dockColor)
+			stud.Shape = Enum.PartType.Cylinder
+			stud.CastShadow = false
+		end
 		local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 80)
 		local info = label(bb, { Text = "" })
 		pads[i] = { cf = pcf, pad = pad, rim = rim, info = info, model = nil, bot = nil }
 	end
 
-	-- toplayıcı (giriş tarafında)
-	local collector = part(folder, "Collector", Vector3.new(10, 0.6, 6), cf * CFrame.new(0, 0.5, 27), Color3.fromRGB(70, 210, 120), Enum.Material.Neon, false)
+	-- Kasa giriş koridorunun yanında, kendi prompt ve tutar etiketiyle.
+	local cashCF = CFrame.new(22, 0, 24)
+	local collector = part(folder, "Collector", Vector3.new(10, 0.6, 6), cf * cashCF * CFrame.new(0, 0.5, 0), navy, nil, false)
+	brick("CashMachine", Vector3.new(8.4, 3.5, 4.5), cashCF * CFrame.new(0, 2.5, 0), teal)
+	brick("CashMachineCap", Vector3.new(9, 0.55, 4.9), cashCF * CFrame.new(0, 4.4, 0), yellow)
+	local panel = brick("CashMachinePanel", Vector3.new(7.1, 2.6, 0.25), cashCF * CFrame.new(0, 2.5, 2.32), navy)
+	local controls = surface(panel, Enum.NormalId.Back)
+	tile(controls, 0.09, 0.14, 0.55, 0.30, Color3.fromRGB(113, 225, 165))
+	tile(controls, 0.09, 0.62, 0.55, 0.17, Color3.fromRGB(10, 21, 33))
+	for row = 0, 2 do
+		for col = 0, 1 do
+			tile(controls, 0.72 + col * 0.10, 0.17 + row * 0.24, 0.075, 0.14, yellow)
+		end
+	end
 	local cbb = billboard(collector, UDim2.new(12, 0, 3, 0), Vector3.new(0, 5, 0), 120)
 	local bankLabel = label(cbb, { TextColor3 = Color3.fromRGB(120, 255, 160), Text = "$0" })
 	local prompt = make("ProximityPrompt", {
