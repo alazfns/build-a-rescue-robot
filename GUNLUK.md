@@ -1,5 +1,17 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [claude] · Denge: Secret geliri 75, çevrim dışı oran %25
+- Yağız'ın Y5 (kayıt sınırları) ve Y6 (seyrek bildirim) farkı denetlendi, sorun yok.
+- Y7 raporundaki öneriler uygulandı (Alaz onayıyla):
+  - `Config.Rarities.secret.Income` 150 → 75.
+  - `Config.OfflineRate` 0,5 → 0,25.
+- Deney: `tools/denge_deney.py`, 50 tohum. Görev seviyesi gerçekçi biçimde 10'a kadar ilerletildi (Y7 modeli seviyeyi 2'de tutuyordu).
+  - Üs/görev Gold oranı 7. gün 3,6 → 2,8, 120. gün 8,8 → 4,6.
+  - Omega 8. günden 9. güne kayıyor.
+  - Üs taban gelirini yarıya indirmek de denendi (oran 2,3, Omega 12. gün). Tycoon hissini zayıflatacağı için uygulanmadı.
+- `tools/denge_sim.py`: Secret'ı artık sabit 150 yerine en yüksek gelirle tanıyor. Not: bu betik çevrim dışı oranı sabit kodda tutuyor; yeni oranı `denge_deney.py` yansıtıyor.
+- Yarım kalan T4 (üs görselleri) `git stash` içinde ("T4-yarim-BaseService-12Aralik"). Studio'da denenmedi.
+
 ## 2026-12-12 · [yagiz] · Y5 ve Y6 Studio doğrulaması
 
 - Tek Studio Play oturumunda kayıt uzlaştırma fonksiyonuna dokuz alan için 42, 1e300, −2 ve pozitif sonsuzluk verildi. 36/36 kontrol geçti. Normal değer korundu, büyük sonlu değer alanın tavanına, negatif değer sıfıra, sonsuzluk alanın varsayılanına döndü. Girdiler bellekte üretildi.

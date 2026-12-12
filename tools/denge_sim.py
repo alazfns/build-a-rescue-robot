@@ -48,7 +48,7 @@ def simulate(seed, offline=True, secret=True):
                 earned = math.floor(math.floor(bonus * scale) * mult)
                 for _ in range(min(cap, base + (level - 1) // 2)):
                     chance, income, prize = rng.choices(RARITIES, weights=[r[0] for r in RARITIES])[0]
-                    if not secret and income == 150:
+                    if not secret and income == max(r[1] for r in RARITIES):
                         income = prize = 1
                     inventory.append(income)
                     earned += math.floor(math.floor(pay * scale) * prize * mult)

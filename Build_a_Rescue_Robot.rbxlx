@@ -730,7 +730,7 @@ Config.Rarities = {
 	epic = { Order = 4, Chance = 0.07, Income = 8, MissionMult = 2, Color = Color3.fromRGB(175, 100, 255), Name = { en = "Epic", tr = "Epik" } },
 	legendary = { Order = 5, Chance = 0.025, Income = 20, MissionMult = 4, Color = Color3.fromRGB(255, 190, 50), Name = { en = "Legendary", tr = "Efsanevi" }, Announce = true },
 	mythic = { Order = 6, Chance = 0.0045, Income = 50, MissionMult = 8, Color = Color3.fromRGB(255, 70, 110), Name = { en = "Mythic", tr = "Mitik" }, Announce = true },
-	secret = { Order = 7, Chance = 0.0005, Income = 150, MissionMult = 20, Color = Color3.fromRGB(20, 255, 230), Name = { en = "Secret", tr = "Gizli" }, Announce = true },
+	secret = { Order = 7, Chance = 0.0005, Income = 75, MissionMult = 20, Color = Color3.fromRGB(20, 255, 230), Name = { en = "Secret", tr = "Gizli" }, Announce = true },
 }
 
 -- Kurtarılabilen robotlar (Robot Index). Shape: BotModels gövde tipi. Income = BaseIncome x nadirlik.
@@ -940,7 +940,7 @@ Config.BaseMaxSlots = 16
 Config.SlotPrices = { 2500, 7500, 20000, 60000 } -- Gold ile açılan 4 ek yer
 Config.RebirthSlots = { 3, 6, 10 }              -- bu Rebirth sayılarında +1 yer
 Config.OfflineCapHours = 2
-Config.OfflineRate = 0.5                         -- çevrim dışı kazanç oranı
+Config.OfflineRate = 0.25                        -- çevrim dışı kazanç oranı (13 Aralık: 0.5 → 0.25, denge deneyi)
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
 Config.PlotRows = { -140, -215 }
 Config.PlotCols = { -150, -50, 50, 150 }
