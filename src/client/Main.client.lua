@@ -354,6 +354,13 @@ local function invoke(action, arg, arg2)
 	end)
 end
 
+local visitBtn = button(gui, L("go_to_base"), TH.green, UDim2.fromOffset(240, 56), function()
+	invoke("VisitBase")
+end)
+visitBtn.AnchorPoint = returnBtn.AnchorPoint
+visitBtn.Position = UDim2.new(1, -16, 0.5, -64)
+visitBtn.Visible = false
+
 ---------------------------------------------------------------- paneller
 local function partStatText(id)
 	local p = Config.Parts[id]
@@ -686,7 +693,9 @@ local function applyState(s)
 	marsSky(inRun)
 	menu:SetAttribute("InRun", inRun or s.boarded == true)
 	missionHud.Visible = inRun
-	returnBtn.Visible = inRun or s.boarded == true
+	visitBtn.Visible = s.selectedMission == true
+	returnBtn.Visible = inRun or s.boarded == true or visitBtn.Visible
+	returnBtn.Text = L(s.selectedMission and "cancel_mission" or "return_garage")
 	if inRun then
 		panel.Visible = false
 		openPanelName = nil
@@ -700,14 +709,6 @@ local function applyState(s)
 		openPanel(openPanelName)
 	end
 
-	local hub = workspace:FindFirstChild("Hub")
-	local shuttle = hub and hub:FindFirstChild("MarsShuttle")
-	if shuttle then
-		for _, obj in ipairs(shuttle:GetDescendants()) do
-			if obj:IsA("ProximityPrompt") then obj.Enabled = not s.boarded and not inRun end
-			if obj:IsA("BasePart") then obj.LocalTransparencyModifier = s.boarded and 1 or 0 end
-		end
-	end
 	if s.saveEnabled == false and not warnedSave then
 		warnedSave = true
 		toast(L("save_disabled"), TH.red)
@@ -947,6 +948,20 @@ local function animateTag(tag, fn)
 		fn(p)
 	end
 end
+-- İstem yalnızca araç sahibinin cihazında oluşur. Sunucu ayrıca arsayı ve mesafeyi denetler.
+animateTag("ParkedVehicle", function(chassis)
+	if chassis:GetAttribute("OwnerId") ~= player.UserId or chassis:FindFirstChild("BoardVehicle") then return end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "BoardVehicle"
+	prompt.ActionText = L("board_vehicle")
+	prompt.ObjectText = player.DisplayName
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Triggered:Connect(function()
+		invoke("BoardVehicle", chassis)
+	end)
+	prompt.Parent = chassis
+end)
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
 	if prompt.Name == "MarsBoard" and who == player and state and not state.run and not state.boarded then
 		openPanel("missions")

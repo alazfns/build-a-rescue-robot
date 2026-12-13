@@ -21,6 +21,34 @@ return function(t)
 		end
 	end)
 
+	t.test("parked vehicles have no driving collision or shared prompt", function()
+		local robots = require(game.ServerScriptService.Server.Services.RobotService)
+		local cf = CFrame.new(-22, 0.5, 24)
+		for _, id in ipairs(config.TankOrder) do
+			local model = robots.BuildParked(cf, config.DefaultEquipped, config.DefaultStats(), { tank = id })
+			t.expect.truthy(model:FindFirstChild("Chassis"), id)
+			t.expect.falsy(model:FindFirstChild("Hull"), id)
+			t.expect.falsy(model:FindFirstChildWhichIsA("ProximityPrompt", true), id)
+			for _, part in ipairs(model:GetChildren()) do
+				t.expect.truthy(part.Anchored and not part.CanCollide, id)
+			end
+			model:Destroy()
+		end
+	end)
+
+	t.test("missions are selected in the garage and parked vehicles are in the base zone", function()
+		local zones = config.MoveZones.Zones
+		t.expect.truthy(config.InZone(Vector3.new(0, 5, -10), zones.Spawn))
+		for _, x in ipairs(config.PlotCols) do
+			for i, row in ipairs(config.PlotRows) do
+				local side = i == 1 and 1 or -1
+				local position = Vector3.new(x - side * 22, 4, row + side * 24)
+				t.expect.truthy(config.InZone(position, zones.Bases))
+				t.expect.falsy(config.InZone(position, zones.Spawn))
+			end
+		end
+	end)
+
 	t.test("SOS has no rarity or model hints", function()
 		local parent = Instance.new("Folder")
 		for i = 1, 7 do

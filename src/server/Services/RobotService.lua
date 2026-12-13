@@ -79,21 +79,10 @@ function RobotService.Dismount(character)
 	end
 end
 
-function RobotService.Build(character, equipped, statLevels, look)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not hrp then
-		return nil
-	end
-
-	local old = character:FindFirstChild("RescueRobot")
-	if old then
-		old:Destroy()
-	end
-
+-- Parkta ve sürüşte aynı parça ve kozmetiklerden tek araç görünümü üret.
+local function buildModel(equipped, statLevels, look, origin, hrp, g)
 	local model = Instance.new("Model")
 	model.Name = "RescueRobot"
-	local g = groundOffset(humanoid, hrp)
 
 	local function piece(name, size, x, y, z, color, material, rot, shape)
 		local p = Instance.new("Part")
@@ -106,16 +95,18 @@ function RobotService.Build(character, equipped, statLevels, look)
 		if shape then
 			p.Shape = shape
 		end
-		p.Anchored = false
+		p.Anchored = hrp == nil
 		p.CanCollide = false
 		p.CanTouch = false
 		p.CanQuery = false
 		p.Massless = true
-		p.CFrame = hrp.CFrame * CFrame.new(x, y - g, z) * (rot or CFrame.new())
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = hrp
-		w.Part1 = p
-		w.Parent = p
+		p.CFrame = origin * CFrame.new(x, y - g, z) * (rot or CFrame.new())
+		if hrp then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hrp
+			w.Part1 = p
+			w.Parent = p
+		end
 		p.Parent = model
 		return p
 	end
@@ -228,6 +219,9 @@ function RobotService.Build(character, equipped, statLevels, look)
 		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 1.0, 5.3, 0.9, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
 	end
 
+	-- Parkta sürüş çarpışması, far ve sürücü etiketi gerekmez.
+	if not hrp then return model end
+
 	-- Gövde kutusu: görünmez, yalnız katı engellerle (duvar, makine, ev, enkaz) çarpışır.
 	-- Zemin ve rampalarla çarpışmaz; yürüyüşü Humanoid yapar. Böylece robot duvarın içine girmez.
 	local hull = Instance.new("Part")
@@ -304,6 +298,20 @@ function RobotService.Build(character, equipped, statLevels, look)
 		tag.Parent = model
 	end
 
+	return model
+end
+
+function RobotService.BuildParked(cf, equipped, statLevels, look)
+	return buildModel(equipped, statLevels, look, cf, nil, 0)
+end
+
+function RobotService.Build(character, equipped, statLevels, look)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not hrp then return nil end
+	local old = character:FindFirstChild("RescueRobot")
+	if old then old:Destroy() end
+	local model = buildModel(equipped, statLevels, look, hrp.CFrame, hrp, groundOffset(humanoid, hrp))
 	model.Parent = character
 	return model
 end

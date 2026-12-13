@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local DataService = require(script.Parent.DataService)
+local RobotService = require(script.Parent.RobotService)
 local okModels, BotModels = pcall(function()
 	return require(Shared:WaitForChild("BotModels", 5))
 end)
@@ -232,7 +233,17 @@ local function buildPlot(index, cf)
 		end
 	end)
 
+	-- Girişte, altın toplayıcısının karşı tarafındaki boş şerit.
+	local bay = CFrame.new(-22, 0.46, 24) * CFrame.Angles(0, -math.pi / 2, 0)
+	brick("ParkingBay", Vector3.new(9, 0.08, 14), bay, blue)
+	for _, side in ipairs({ -1, 1 }) do
+		brick("ParkingLine", Vector3.new(0.3, 0.06, 14), bay * CFrame.new(side * 4.4, 0.06, 0), yellow)
+		brick("ParkingArrow", Vector3.new(0.45, 0.06, 2.6),
+			bay * CFrame.new(side * 0.9, 0.06, -6) * CFrame.Angles(0, side * math.pi / 4, 0), yellow)
+	end
+	brick("ParkingLine", Vector3.new(9, 0.06, 0.3), bay * CFrame.new(0, 0.06, 6.9), yellow)
 	plots[index] = {
+		parking = cf * bay * CFrame.new(0, 0.04, 0),
 		cf = cf, folder = folder, owner = nil, pads = pads, bankLabel = bankLabel, nameLabel = nameLabel,
 		entrance = cf * CFrame.new(0, 3.5, 36) * CFrame.Angles(0, 0, 0),
 	}
@@ -410,7 +421,43 @@ function BaseService.PlayerAdded(player)
 	BaseService.Refresh(player)
 end
 
+function BaseService.ParkVehicle(player, look)
+	local plot = plots[plotOf[player]]
+	local data = DataService.Get(player)
+	if not plot or not data then return end
+	if plot.vehicle then plot.vehicle:Destroy() end
+	local car = RobotService.BuildParked(plot.parking, data.Equipped, data.Stats, look)
+	car.Name = "ParkedVehicle"
+	car.Chassis:SetAttribute("OwnerId", player.UserId)
+	car.Chassis:AddTag("ParkedVehicle")
+	plot.vehicle = car
+	car.Parent = plot.folder
+end
+
+function BaseService.ParkingExit(player)
+	local plot = plots[plotOf[player]]
+	if plot then
+		return plot.parking * CFrame.new(0, 3.5, -9) * CFrame.Angles(0, math.pi, 0)
+	end
+end
+
+function BaseService.BoardPosition(player, chassis, position)
+	local plot = plots[plotOf[player]]
+	if not plot or not plot.vehicle or plot.vehicle.Chassis ~= chassis then return nil end
+	if (position - chassis.Position).Magnitude > 11 then return nil end
+	return plot.parking * CFrame.new(0, 3.5, 0)
+end
+
+function BaseService.RemoveVehicle(player)
+	local plot = plots[plotOf[player]]
+	if plot and plot.vehicle then
+		plot.vehicle:Destroy()
+		plot.vehicle = nil
+	end
+end
+
 function BaseService.PlayerRemoving(player)
+	BaseService.RemoveVehicle(player)
 	local i = plotOf[player]
 	local data = DataService.Get(player)
 	if data then

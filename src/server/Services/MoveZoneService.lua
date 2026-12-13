@@ -12,10 +12,7 @@ local jumping = Enum.HumanoidStateType.Jumping
 
 local function contains(position)
 	for _, zone in pairs(settings.Zones) do
-		local min, max = zone.Min, zone.Max
-		if position.X >= min.X and position.X <= max.X
-			and position.Y >= min.Y and position.Y <= max.Y
-			and position.Z >= min.Z and position.Z <= max.Z then
+		if Config.InZone(position, zone) then
 			return true
 		end
 	end

@@ -332,15 +332,11 @@ function WorldService.BuildHub()
 		end
 	end
 
-	-- Garajdaki ortak önizleme. Görev seçilince oyuncunun kendi aracı kullanılır.
-	local rover = Instance.new("Model")
-	rover.Name = "MarsShuttle"
-	local bay = CFrame.new(10, 0.24, -27) * CFrame.Angles(0, math.rad(125), 0)
-	local tanks = require(Shared:WaitForChild("TankModels"))
-	tanks.Build("starter", { drive = "road_wheels", paint = C.orange, paintMaterial = Enum.Material.SmoothPlastic },
-		function(name, size, x, y, z, color, material, rot, shape)
-			return decor(rover, name, size, bay * CFrame.new(x,y,z) * (rot or CFrame.new()), color, material, shape and { Shape = shape } or nil)
-		end)
+	-- Garajda yalnızca görev seçilir. Araç oyuncunun üssündedir.
+	solid(hub, "DispatchDesk", Vector3.new(6, 3, 3), CFrame.new(10, 1.7, -27), C.dark, Enum.Material.Metal)
+	local screen = sign(hub, "MARS", Vector3.new(5.5, 2.8, 0.4),
+		CFrame.new(10, 4.55, -27.8), Enum.NormalId.Back, C.cyan, C.dark)
+	screen.Name = "MarsTerminal"
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "MarsBoard"
 	prompt:SetAttribute("ActionKey", "missions")
@@ -348,11 +344,7 @@ function WorldService.BuildHub()
 	prompt.ObjectText = "MARS"
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 12
-	prompt.Parent = rover.Chassis
-	rover.Parent = hub
-	for _, x in ipairs({1,17}) do
-		decor(hub, "BayLight", Vector3.new(0.3,0.08,12), CFrame.new(x,0.27,-27), C.cyan, Enum.Material.Neon)
-	end
+	prompt.Parent = screen
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "GarageSpawn"

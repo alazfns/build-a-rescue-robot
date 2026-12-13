@@ -208,9 +208,6 @@ function ProgressService.Grant(player, def)
 		local power = math.floor(def.Amount * Config.RebirthMult(data.Rebirths))
 		data.Power = data.Power + power
 		ProgressService.OnNotify(player, "power_got", { power })
-	elseif kind == "boost_power" then
-		data.Boosts.Power = math.max(data.Boosts.Power, os.time()) + def.Amount * 60
-		ProgressService.OnNotify(player, "boost_power_on", { def.Amount })
 	elseif kind == "boost_cash" then
 		data.Boosts.Cash = math.max(data.Boosts.Cash, os.time()) + def.Amount * 60
 		ProgressService.OnNotify(player, "boost_cash_on", { def.Amount })
@@ -557,7 +554,7 @@ function ProgressService.State(player)
 		indexClaimed = data.IndexClaimed,
 		playtime = { seconds = data.Playtime.Seconds, claimed = claimed },
 		weekly = ProgressService.WeeklyInfo(data),
-		boosts = { power = math.max(0, data.Boosts.Power - now), cash = math.max(0, data.Boosts.Cash - now) },
+		boosts = { cash = math.max(0, data.Boosts.Cash - now) },
 		premium = ProgressService.Premium(player),
 		goldMult = ProgressService.GoldMult(player),
 	}

@@ -85,6 +85,7 @@ local function buildState(player)
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
 		boarded = MissionService.Boarded(player),
+		selectedMission = MissionService.HasSelection(player),
 	}
 end
 
@@ -127,6 +128,8 @@ local function rebuildRobot(player)
 	if char:GetAttribute("Driving") and char:FindFirstChild("HumanoidRootPart") then
 		RobotService.Build(char, data.Equipped, data.Stats, look)
 		MissionService.ApplyHubStats(player)
+	elseif not char:GetAttribute("Driving") then
+		BaseService.ParkVehicle(player, look)
 	end
 end
 
@@ -252,7 +255,9 @@ local function onCharacter(player, char)
 		return
 	end
 	if not char:GetAttribute("Driving") then
-		char:PivotTo(WorldService.HomeCFrame)
+		local home = player:GetAttribute("RespawnAtBase") and BaseService.ParkingExit(player)
+		player:SetAttribute("RespawnAtBase", nil)
+		char:PivotTo(home or WorldService.HomeCFrame)
 		MoveZoneService.Update(player)
 		rebuildRobot(player)
 	end
@@ -313,11 +318,16 @@ function handlers.Equip(player, partId)
 	return { ok = true, msg = "equipped_toast", args = { part.Name } }
 end
 
+function handlers.BoardVehicle(player, chassis)
+	local ok, msg = MissionService.Board(player, chassis)
+	return { ok = ok, msg = msg }
+end
+
 function handlers.StartMission(player, missionId, level)
 	if not Security.IsShortString(missionId, 40) or not Security.IsFiniteInt(level, 1, Config.MaxMissionLevel) then
 		return { ok = false }
 	end
-	local ok, msg, args = MissionService.Board(player, missionId, level)
+	local ok, msg, args = MissionService.Select(player, missionId, level)
 	return { ok = ok, msg = msg, args = args }
 end
 
@@ -432,7 +442,7 @@ function handlers.ClaimChest(player)
 end
 
 function handlers.ReturnToGarage(player)
-	MissionService.CancelDeparture(player)
+	MissionService.CancelDeparture(player, "returned")
 	MissionService.End(player, "returned")
 	return { ok = true }
 end
@@ -491,7 +501,7 @@ local function onPlayerAdded(player)
 	RewardService.CheckMilestones(player)
 
 	player.CharacterRemoving:Connect(function(char)
-		MissionService.CancelDeparture(player)
+		MissionService.CancelDeparture(player, "lost")
 		MissionService.End(player, "lost")
 		RobotService.Dismount(char)
 	end)

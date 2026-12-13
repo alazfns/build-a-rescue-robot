@@ -552,8 +552,6 @@ local function rewardInfo(kind, amount, cosmetic)
 		return "💰", "$" .. abbr(amount * scale), TH.green
 	elseif kind == "power" then
 		return "⚡", L("p_rw_power", abbr(amount * scale)), TH.orange
-	elseif kind == "boost_power" then
-		return "⚡", L("p_rw_boost_power", amount), TH.orange
 	elseif kind == "boost_cash" then
 		return "💰", L("p_rw_boost_cash", amount), TH.green
 	elseif kind == "skin_crate" then

@@ -18,6 +18,13 @@ Config.MoveZones = {
 	},
 }
 
+function Config.InZone(position, zone)
+	local min, max = zone.Min, zone.Max
+	return position.X >= min.X and position.X <= max.X
+		and position.Y >= min.Y and position.Y <= max.Y
+		and position.Z >= min.Z and position.Z <= max.Z
+end
+
 -- Mars anahtarları farklı yayın adımlarını kontrol eder. Sunucu açılışta bunları okur.
 Config.ReleaseFlags = {
 	MarsOpenWorld = false,
@@ -291,7 +298,6 @@ Config.GamePasses = {
 	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "Double driving XP, forever", tr = "Kalıcı 2 kat sürüş XP’si" } },
 	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "[VIP] tag, x1.25 Gold, +2 base slots, VIP skin and sparkle", tr = "[VIP] etiketi, x1,25 Gold, +2 üs yeri, VIP skin ve pırıltı" } },
 	mvp = { Id = 0, Order = 3, Name = { en = "MVP", tr = "MVP" }, Desc = { en = "Everything in VIP, [MVP] tag, x1.5 Gold, +4 base slots, MVP skin and aura", tr = "VIP'in hepsi, [MVP] etiketi, x1,5 Gold, +4 üs yeri, MVP skin ve aura" } },
-	premiumbench = { Id = 0, Order = 4, Name = { en = "Premium Bench", tr = "Premium Tezgâh" }, Desc = { en = "Unlocks the premium power bench", tr = "Premium güç tezgâhını açar" } },
 	petslot = { Id = 0, Order = 5, Name = { en = "+1 Pet Slot", tr = "+1 Pet Yuvası" }, Desc = { en = "Equip one more drone", tr = "Bir dron daha tak" } },
 	autogift = { Id = 0, Order = 6, Name = { en = "Auto Gifts", tr = "Otomatik Hediye" }, Desc = { en = "Playtime rewards are claimed for you", tr = "Oynama süresi ödülleri kendiliğinden alınır" } },
 }
@@ -543,17 +549,17 @@ Config.EffectCrateOdds = { uncommon = 0, rare = 60, epic = 30, legendary = 10 } 
 Config.DuplicateCash = { common = 300, uncommon = 600, rare = 1500, epic = 4000, legendary = 12000, mythic = 30000, secret = 80000 }
 
 -- Günlük oynama süresi ödülleri: 4x3 ızgara, 120 dakika, her gün sıfırlanır, çıkıp girince kaybolmaz.
--- Kind: cash, power, boost_power, boost_cash, skin_crate, effect_crate, special_crate. Cash ve güç Rebirth'e göre ölçeklenir.
+-- Kind: cash, power, boost_cash, skin_crate, effect_crate, special_crate. Cash ve güç Rebirth'e göre ölçeklenir.
 Config.PlaytimeRewards = {
 	{ Minutes = 1, Kind = "cash", Amount = 750 },
 	{ Minutes = 5, Kind = "cash", Amount = 300 },
 	{ Minutes = 10, Kind = "power", Amount = 300 },
 	{ Minutes = 15, Kind = "cash", Amount = 500 },
-	{ Minutes = 20, Kind = "boost_power", Amount = 10 },
+	{ Minutes = 20, Kind = "boost_cash", Amount = 10 },
 	{ Minutes = 30, Kind = "boost_cash", Amount = 15 },
 	{ Minutes = 40, Kind = "cash", Amount = 2000 },
 	{ Minutes = 50, Kind = "skin_crate", Amount = 1 },
-	{ Minutes = 60, Kind = "boost_power", Amount = 20 },
+	{ Minutes = 60, Kind = "boost_cash", Amount = 20 },
 	{ Minutes = 80, Kind = "cash", Amount = 4000 },
 	{ Minutes = 100, Kind = "effect_crate", Amount = 1 },
 	{ Minutes = 120, Kind = "special_crate", Amount = 1 },
@@ -565,7 +571,7 @@ Config.WeeklyRewards = {
 	{ Kind = "power", Amount = 600 },
 	{ Kind = "boost_cash", Amount = 30 },
 	{ Kind = "skin_crate", Amount = 1 },
-	{ Kind = "boost_power", Amount = 30 },
+	{ Kind = "boost_cash", Amount = 30 },
 	{ Kind = "bot_crate", Amount = 1 },
 	{ Kind = "weekly_special", Amount = 15000, Cosmetic = "paint_weekly" },
 }

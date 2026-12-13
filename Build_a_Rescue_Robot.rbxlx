@@ -372,6 +372,13 @@ Config.MoveZones = {
 	},
 }
 
+function Config.InZone(position, zone)
+	local min, max = zone.Min, zone.Max
+	return position.X >= min.X and position.X <= max.X
+		and position.Y >= min.Y and position.Y <= max.Y
+		and position.Z >= min.Z and position.Z <= max.Z
+end
+
 -- Mars anahtarları farklı yayın adımlarını kontrol eder. Sunucu açılışta bunları okur.
 Config.ReleaseFlags = {
 	MarsOpenWorld = false,
@@ -645,7 +652,6 @@ Config.GamePasses = {
 	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "Double driving XP, forever", tr = "Kalıcı 2 kat sürüş XP’si" } },
 	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "[VIP] tag, x1.25 Gold, +2 base slots, VIP skin and sparkle", tr = "[VIP] etiketi, x1,25 Gold, +2 üs yeri, VIP skin ve pırıltı" } },
 	mvp = { Id = 0, Order = 3, Name = { en = "MVP", tr = "MVP" }, Desc = { en = "Everything in VIP, [MVP] tag, x1.5 Gold, +4 base slots, MVP skin and aura", tr = "VIP'in hepsi, [MVP] etiketi, x1,5 Gold, +4 üs yeri, MVP skin ve aura" } },
-	premiumbench = { Id = 0, Order = 4, Name = { en = "Premium Bench", tr = "Premium Tezgâh" }, Desc = { en = "Unlocks the premium power bench", tr = "Premium güç tezgâhını açar" } },
 	petslot = { Id = 0, Order = 5, Name = { en = "+1 Pet Slot", tr = "+1 Pet Yuvası" }, Desc = { en = "Equip one more drone", tr = "Bir dron daha tak" } },
 	autogift = { Id = 0, Order = 6, Name = { en = "Auto Gifts", tr = "Otomatik Hediye" }, Desc = { en = "Playtime rewards are claimed for you", tr = "Oynama süresi ödülleri kendiliğinden alınır" } },
 }
@@ -897,17 +903,17 @@ Config.EffectCrateOdds = { uncommon = 0, rare = 60, epic = 30, legendary = 10 } 
 Config.DuplicateCash = { common = 300, uncommon = 600, rare = 1500, epic = 4000, legendary = 12000, mythic = 30000, secret = 80000 }
 
 -- Günlük oynama süresi ödülleri: 4x3 ızgara, 120 dakika, her gün sıfırlanır, çıkıp girince kaybolmaz.
--- Kind: cash, power, boost_power, boost_cash, skin_crate, effect_crate, special_crate. Cash ve güç Rebirth'e göre ölçeklenir.
+-- Kind: cash, power, boost_cash, skin_crate, effect_crate, special_crate. Cash ve güç Rebirth'e göre ölçeklenir.
 Config.PlaytimeRewards = {
 	{ Minutes = 1, Kind = "cash", Amount = 750 },
 	{ Minutes = 5, Kind = "cash", Amount = 300 },
 	{ Minutes = 10, Kind = "power", Amount = 300 },
 	{ Minutes = 15, Kind = "cash", Amount = 500 },
-	{ Minutes = 20, Kind = "boost_power", Amount = 10 },
+	{ Minutes = 20, Kind = "boost_cash", Amount = 10 },
 	{ Minutes = 30, Kind = "boost_cash", Amount = 15 },
 	{ Minutes = 40, Kind = "cash", Amount = 2000 },
 	{ Minutes = 50, Kind = "skin_crate", Amount = 1 },
-	{ Minutes = 60, Kind = "boost_power", Amount = 20 },
+	{ Minutes = 60, Kind = "boost_cash", Amount = 20 },
 	{ Minutes = 80, Kind = "cash", Amount = 4000 },
 	{ Minutes = 100, Kind = "effect_crate", Amount = 1 },
 	{ Minutes = 120, Kind = "special_crate", Amount = 1 },
@@ -919,7 +925,7 @@ Config.WeeklyRewards = {
 	{ Kind = "power", Amount = 600 },
 	{ Kind = "boost_cash", Amount = 30 },
 	{ Kind = "skin_crate", Amount = 1 },
-	{ Kind = "boost_power", Amount = 30 },
+	{ Kind = "boost_cash", Amount = 30 },
 	{ Kind = "bot_crate", Amount = 1 },
 	{ Kind = "weekly_special", Amount = 15000, Cosmetic = "paint_weekly" },
 }
@@ -1171,7 +1177,7 @@ local T = {
 		community_paid = "Team rescue complete! +$%d", community_goal = "Team rescue %d/%d",
 		streak_title = "Daily streak", streak_hint = "Day %d of 7 · Claim the daily gift", dawn_skin = "Dawn drone skin",
 		src_daily = "Seven-day streak", src_rescue = "Legendary rescue", graphics = "Graphics", auto = "Auto", low = "Performance", high = "Detail",
-		tut_1 = "Choose MISSIONS or walk to the Mars rover.",
+		tut_1 = "Choose MISSIONS in the garage, then board at your base.",
 		tut_2 = "Drive on Mars to level up your robot.",
 		battery_refill = "⚡ REFILL BATTERY",
 		starter_head = "ROOKIE RESCUER %d/%d", next_milestone = "NEXT REWARD", reach_robot_level = "Reach Robot LV %d",
@@ -1202,7 +1208,7 @@ local T = {
 		garage = "GARAGE", missions = "MISSIONS", ranks = "RANKS",
 		close = "X", ok = "OK",
 		equip = "EQUIP", equipped = "EQUIPPED", buy = "BUY",
-		start = "BOARD ROVER", replay = "PLAY AGAIN", locked = "LOCKED",
+		start = "TAKE MISSION", replay = "PLAY AGAIN", locked = "LOCKED",
 		unlock_req = "Complete %s to unlock",
 		robots = "Robots", reward = "Per robot", bonus = "Bonus", best = "Best",
 		speed = "Speed", range = "Range", capacity = "Capacity", duration = "Battery",
@@ -1210,7 +1216,11 @@ local T = {
 		Drive = "Drive", Motor = "Motor", Tool = "Tool", Battery = "Battery", Utility = "Utility",
 		mission_hint = "Find the SOS robots, press E to rescue, bring them to the green SAFE ZONE!",
 		battery = "BATTERY", carrying = "Carrying", earned = "Earned",
-		return_garage = "RETURN TO GARAGE",
+		return_garage = "RETURN TO BASE", go_to_base = "GO TO BASE", cancel_mission = "CANCEL MISSION",
+		board_vehicle = "Board vehicle", select_in_garage = "Go to the garage to take a mission.",
+		take_mission_first = "Take a mission at the garage first.",
+		use_own_vehicle = "Approach your own vehicle.",
+		mission_selected = "Mission accepted! Board the vehicle at your base.",
 		global_board = "GLOBAL - Most robots rescued",
 		server_board = "SERVER ONLY - global ranking unavailable",
 		loading = "Loading...",
@@ -1221,7 +1231,7 @@ local T = {
 		not_enough_cash = "Not enough cash",
 		already_owned = "You already own this",
 		not_owned = "Buy this part first",
-		cant_in_mission = "Return to the garage first",
+		cant_in_mission = "Return to your base first",
 		already_in_mission = "You are already on a mission",
 		mission_locked = "This mission is locked",
 		no_character = "Your robot is not ready yet",
@@ -1237,7 +1247,7 @@ local T = {
 		-- görev sonu
 		end_complete = "MISSION COMPLETE!",
 		end_battery = "BATTERY DEPLETED",
-		end_returned = "RETURNED TO GARAGE",
+		end_returned = "RETURNED TO BASE",
 		end_lost = "ROBOT LOST",
 		end_earned = "Earned this run: $%d",
 		end_bonus = "Completion bonus: $%d",
@@ -1277,7 +1287,7 @@ local T = {
 		community_paid = "Ortak kurtarma tamam! +$%d", community_goal = "Ortak kurtarma %d/%d",
 		streak_title = "Günlük seri", streak_hint = "7 günün %d. günü · Günlük hediyeni al", dawn_skin = "Şafak dron kaplaması",
 		src_daily = "7 günlük seri", src_rescue = "Efsane robot kurtarma", graphics = "Grafik", auto = "Otomatik", low = "Performans", high = "Detay",
-		tut_1 = "GÖREVLER’e bas veya Mars aracına yaklaş.",
+		tut_1 = "Garajda GÖREVLER’e bas, sonra üssünde araca bin.",
 		tut_2 = "Mars’ta sürerek robotunu geliştir.",
 		battery_refill = "⚡ BATARYA DOLDUR",
 		starter_head = "ÇAYLAK KURTARICI %d/%d", next_milestone = "SIRADAKİ ÖDÜL", reach_robot_level = "Robotu SV %d'e çıkar",
@@ -1308,7 +1318,7 @@ local T = {
 		garage = "GARAJ", missions = "GÖREVLER", ranks = "SIRALAMA",
 		close = "X", ok = "TAMAM",
 		equip = "TAK", equipped = "TAKILI", buy = "SATIN AL",
-		start = "ARACA BİN", replay = "TEKRAR OYNA", locked = "KİLİTLİ",
+		start = "GÖREV AL", replay = "TEKRAR OYNA", locked = "KİLİTLİ",
 		unlock_req = "Açmak için %s görevini bitir",
 		robots = "Robot", reward = "Robot başı", bonus = "Bonus", best = "En iyi süre",
 		speed = "Hız", range = "Menzil", capacity = "Kapasite", duration = "Batarya",
@@ -1316,7 +1326,11 @@ local T = {
 		Drive = "Sürüş", Motor = "Motor", Tool = "Alet", Battery = "Batarya", Utility = "Yardımcı",
 		mission_hint = "SOS veren robotları bul, E ile kurtar, yeşil GÜVENLİ BÖLGE'ye getir!",
 		battery = "BATARYA", carrying = "Taşınan", earned = "Kazanç",
-		return_garage = "GARAJA DÖN",
+		return_garage = "ÜSSE DÖN", go_to_base = "ÜSSE GİT", cancel_mission = "GÖREVİ İPTAL ET",
+		board_vehicle = "Araca bin", select_in_garage = "Görev almak için garaja git.",
+		take_mission_first = "Önce garajdan görev al.",
+		use_own_vehicle = "Kendi aracına yaklaş.",
+		mission_selected = "Görev alındı! Üssündeki araca bin.",
 		global_board = "GLOBAL - En çok robot kurtaranlar",
 		server_board = "SADECE SUNUCU - global sıralama şu an yok",
 		loading = "Yükleniyor...",
@@ -1326,7 +1340,7 @@ local T = {
 		not_enough_cash = "Paran yetmiyor",
 		already_owned = "Bu parça zaten sende",
 		not_owned = "Önce bu parçayı satın al",
-		cant_in_mission = "Önce garaja dön",
+		cant_in_mission = "Önce üssüne dön",
 		already_in_mission = "Zaten bir görevdesin",
 		mission_locked = "Bu görev kilitli",
 		no_character = "Robotun henüz hazır değil",
@@ -1341,7 +1355,7 @@ local T = {
 		slow_down = "Çok hızlı istek gönderiyorsun",
 		end_complete = "GÖREV TAMAMLANDI!",
 		end_battery = "BATARYA BİTTİ",
-		end_returned = "GARAJA DÖNÜLDÜ",
+		end_returned = "ÜSSE DÖNÜLDÜ",
 		end_lost = "ROBOT KAYBEDİLDİ",
 		end_earned = "Bu turda kazanç: $%d",
 		end_bonus = "Tamamlama bonusu: $%d",
@@ -1431,7 +1445,6 @@ return {
 		playtime_taken = "Already claimed today",
 		weekly_claimed = "Day %d login reward claimed!",
 		weekly_done = "Come back tomorrow for the next reward",
-		boost_power_on = "%d-minute power boost recorded. Power boosts are paused.",
 		boost_cash_on = "x2 GOLD for %d minutes!",
 		power_got = "+%s power!",
 		cash_got = "+$%s!",
@@ -1463,7 +1476,7 @@ return {
 		p_idx_found = "Found %d/%d (%s)", p_claim = "CLAIM", p_claimed = "claimed",
 		p_idx_skin = "Skin", p_idx_effect = "Effect", p_idx_title = "Title",
 		p_minutes = "%d min", p_rw_head = "Time played today: %s · resets daily", p_rw_claim = "CLAIM!",
-		p_rw_power = "%s power", p_rw_boost_power = "Power boost · %d min (paused)", p_rw_boost_cash = "x2 GOLD · %d min",
+		p_rw_power = "%s power", p_rw_boost_cash = "x2 GOLD · %d min",
 		p_rw_skin_crate = "Skin Crate", p_rw_effect_crate = "Effect Crate", p_rw_special_crate = "Special Crate", p_rw_bot_crate = "Robot Crate",
 		p_wk_streak = "Streak: %d days", p_wk_day = "DAY %d", p_wk_today = "TODAY", p_wk_special = "SPECIAL", p_wk_claim = "CLAIM DAY %d REWARD",
 		p_wk_done = "COME BACK TOMORROW", p_wk_tip = "Miss a day and the streak starts over. Day 7: special tank skin + big Gold.",
@@ -1495,7 +1508,6 @@ return {
 		playtime_taken = "Bugün zaten alındı",
 		weekly_claimed = "%d. gün giriş ödülü alındı!",
 		weekly_done = "Sıradaki ödül için yarın gel",
-		boost_power_on = "%d dakikalık güç takviyesi kaydedildi. Güç takviyeleri kapalı.",
 		boost_cash_on = "%d dakika x2 GOLD!",
 		power_got = "+%s güç!",
 		cash_got = "+$%s!",
@@ -1527,7 +1539,7 @@ return {
 		p_idx_found = "Keşfedilen %d/%d (%s)", p_claim = "AL", p_claimed = "alındı",
 		p_idx_skin = "Skin", p_idx_effect = "Efekt", p_idx_title = "Unvan",
 		p_minutes = "%d dk", p_rw_head = "Bugün oynadığın süre: %s · her gün sıfırlanır", p_rw_claim = "AL!",
-		p_rw_power = "%s güç", p_rw_boost_power = "Güç takviyesi · %d dk (kapalı)", p_rw_boost_cash = "x2 GOLD · %d dk",
+		p_rw_power = "%s güç", p_rw_boost_cash = "x2 GOLD · %d dk",
 		p_rw_skin_crate = "Skin Kutusu", p_rw_effect_crate = "Efekt Kutusu", p_rw_special_crate = "Özel Kutu", p_rw_bot_crate = "Robot Kutusu",
 		p_wk_streak = "Seri: %d gün", p_wk_day = "GÜN %d", p_wk_today = "BUGÜN", p_wk_special = "ÖZEL", p_wk_claim = "%d. GÜN ÖDÜLÜNÜ AL",
 		p_wk_done = "YARIN GEL", p_wk_tip = "Bir gün kaçırırsan seri baştan başlar. 7. gün: özel tank skini + büyük Gold.",
@@ -2673,6 +2685,7 @@ local function buildState(player)
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
 		boarded = MissionService.Boarded(player),
+		selectedMission = MissionService.HasSelection(player),
 	}
 end
 
@@ -2715,6 +2728,8 @@ local function rebuildRobot(player)
 	if char:GetAttribute("Driving") and char:FindFirstChild("HumanoidRootPart") then
 		RobotService.Build(char, data.Equipped, data.Stats, look)
 		MissionService.ApplyHubStats(player)
+	elseif not char:GetAttribute("Driving") then
+		BaseService.ParkVehicle(player, look)
 	end
 end
 
@@ -2840,7 +2855,9 @@ local function onCharacter(player, char)
 		return
 	end
 	if not char:GetAttribute("Driving") then
-		char:PivotTo(WorldService.HomeCFrame)
+		local home = player:GetAttribute("RespawnAtBase") and BaseService.ParkingExit(player)
+		player:SetAttribute("RespawnAtBase", nil)
+		char:PivotTo(home or WorldService.HomeCFrame)
 		MoveZoneService.Update(player)
 		rebuildRobot(player)
 	end
@@ -2901,11 +2918,16 @@ function handlers.Equip(player, partId)
 	return { ok = true, msg = "equipped_toast", args = { part.Name } }
 end
 
+function handlers.BoardVehicle(player, chassis)
+	local ok, msg = MissionService.Board(player, chassis)
+	return { ok = ok, msg = msg }
+end
+
 function handlers.StartMission(player, missionId, level)
 	if not Security.IsShortString(missionId, 40) or not Security.IsFiniteInt(level, 1, Config.MaxMissionLevel) then
 		return { ok = false }
 	end
-	local ok, msg, args = MissionService.Board(player, missionId, level)
+	local ok, msg, args = MissionService.Select(player, missionId, level)
 	return { ok = ok, msg = msg, args = args }
 end
 
@@ -3020,7 +3042,7 @@ function handlers.ClaimChest(player)
 end
 
 function handlers.ReturnToGarage(player)
-	MissionService.CancelDeparture(player)
+	MissionService.CancelDeparture(player, "returned")
 	MissionService.End(player, "returned")
 	return { ok = true }
 end
@@ -3079,7 +3101,7 @@ local function onPlayerAdded(player)
 	RewardService.CheckMilestones(player)
 
 	player.CharacterRemoving:Connect(function(char)
-		MissionService.CancelDeparture(player)
+		MissionService.CancelDeparture(player, "lost")
 		MissionService.End(player, "lost")
 		RobotService.Dismount(char)
 	end)
@@ -3246,6 +3268,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local DataService = require(script.Parent.DataService)
+local RobotService = require(script.Parent.RobotService)
 local okModels, BotModels = pcall(function()
 	return require(Shared:WaitForChild("BotModels", 5))
 end)
@@ -3467,7 +3490,17 @@ local function buildPlot(index, cf)
 		end
 	end)
 
+	-- Girişte, altın toplayıcısının karşı tarafındaki boş şerit.
+	local bay = CFrame.new(-22, 0.46, 24) * CFrame.Angles(0, -math.pi / 2, 0)
+	brick("ParkingBay", Vector3.new(9, 0.08, 14), bay, blue)
+	for _, side in ipairs({ -1, 1 }) do
+		brick("ParkingLine", Vector3.new(0.3, 0.06, 14), bay * CFrame.new(side * 4.4, 0.06, 0), yellow)
+		brick("ParkingArrow", Vector3.new(0.45, 0.06, 2.6),
+			bay * CFrame.new(side * 0.9, 0.06, -6) * CFrame.Angles(0, side * math.pi / 4, 0), yellow)
+	end
+	brick("ParkingLine", Vector3.new(9, 0.06, 0.3), bay * CFrame.new(0, 0.06, 6.9), yellow)
 	plots[index] = {
+		parking = cf * bay * CFrame.new(0, 0.04, 0),
 		cf = cf, folder = folder, owner = nil, pads = pads, bankLabel = bankLabel, nameLabel = nameLabel,
 		entrance = cf * CFrame.new(0, 3.5, 36) * CFrame.Angles(0, 0, 0),
 	}
@@ -3645,7 +3678,43 @@ function BaseService.PlayerAdded(player)
 	BaseService.Refresh(player)
 end
 
+function BaseService.ParkVehicle(player, look)
+	local plot = plots[plotOf[player]]
+	local data = DataService.Get(player)
+	if not plot or not data then return end
+	if plot.vehicle then plot.vehicle:Destroy() end
+	local car = RobotService.BuildParked(plot.parking, data.Equipped, data.Stats, look)
+	car.Name = "ParkedVehicle"
+	car.Chassis:SetAttribute("OwnerId", player.UserId)
+	car.Chassis:AddTag("ParkedVehicle")
+	plot.vehicle = car
+	car.Parent = plot.folder
+end
+
+function BaseService.ParkingExit(player)
+	local plot = plots[plotOf[player]]
+	if plot then
+		return plot.parking * CFrame.new(0, 3.5, -9) * CFrame.Angles(0, math.pi, 0)
+	end
+end
+
+function BaseService.BoardPosition(player, chassis, position)
+	local plot = plots[plotOf[player]]
+	if not plot or not plot.vehicle or plot.vehicle.Chassis ~= chassis then return nil end
+	if (position - chassis.Position).Magnitude > 11 then return nil end
+	return plot.parking * CFrame.new(0, 3.5, 0)
+end
+
+function BaseService.RemoveVehicle(player)
+	local plot = plots[plotOf[player]]
+	if plot and plot.vehicle then
+		plot.vehicle:Destroy()
+		plot.vehicle = nil
+	end
+end
+
 function BaseService.PlayerRemoving(player)
+	BaseService.RemoveVehicle(player)
 	local i = plotOf[player]
 	local data = DataService.Get(player)
 	if data then
@@ -4631,6 +4700,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local DataService = require(script.Parent.DataService)
+local BaseService = require(script.Parent.BaseService)
 local WorldService = require(script.Parent.WorldService)
 local RobotService = require(script.Parent.RobotService)
 local Security = require(script.Parent.Security)
@@ -4651,20 +4721,20 @@ MissionService.OnDebrisCleared = function() end -- (player)
 MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
 
 local runs = {}
+local selected = {}
 local departures = {}
+local teleports = {}
+
+function MissionService.HasSelection(player)
+	return selected[player] ~= nil
+end
+
 MissionService.BuildVehicle = function() end
 
 function MissionService.Boarded(player)
 	return departures[player] ~= nil
 end
 
-function MissionService.CancelDeparture(player)
-	local trip = departures[player]
-	if not trip then return end
-	departures[player] = nil
-	RobotService.Dismount(trip.character)
-	MissionService.OnChanged(player)
-end
 local slotsUsed = {}
 
 local function allocSlot()
@@ -4700,16 +4770,43 @@ function MissionService.Teleport(player, cf)
 	if not char then
 		return
 	end
+	local token = {}
+	teleports[player] = token
 	pcall(function()
 		player:RequestStreamAroundAsync(cf.Position, 5)
 	end)
+	if teleports[player] ~= token or player.Character ~= char or not hrp.Parent then return end
 	hrp.Anchored = true
 	char:PivotTo(cf)
 	task.delay(0.6, function()
-		if hrp.Parent then
+		if teleports[player] == token and hrp.Parent then
+			teleports[player] = nil
 			hrp.Anchored = false
 		end
 	end)
+end
+
+local function returnToBase(player, character, reason)
+	RobotService.Dismount(character)
+	if reason == "left" then return end
+	if reason == "lost" then
+		player:SetAttribute("RespawnAtBase", true)
+	else
+		MissionService.Teleport(player, BaseService.ParkingExit(player) or WorldService.HomeCFrame)
+	end
+	MissionService.BuildVehicle(player)
+end
+
+function MissionService.CancelDeparture(player, reason)
+	local trip = departures[player]
+	if not trip and not selected[player] then return end
+	selected[player], departures[player] = nil, nil
+	if trip then
+		returnToBase(player, trip.character, reason)
+	elseif reason == "returned" then
+		MissionService.Teleport(player, BaseService.ParkingExit(player) or WorldService.HomeCFrame)
+	end
+	if reason ~= "left" then MissionService.OnChanged(player) end
 end
 
 function MissionService.GetRun(player)
@@ -4805,16 +4902,37 @@ local function validate(player, missionId, level)
 	return true
 end
 
-function MissionService.Board(player, missionId, level)
+function MissionService.Select(player, missionId, level)
 	local ok, msg = validate(player, missionId, level)
 	if not ok then return false, msg end
 	if departures[player] then return false, "already_in_mission" end
+	local _, _, root = getParts(player)
+	if not Config.InZone(root.Position, Config.MoveZones.Zones.Spawn) then
+		return false, "select_in_garage"
+	end
+	if not BaseService.ParkingExit(player) then return false, "visit_none" end
+	selected[player] = { mission = missionId, level = level }
+	MissionService.OnChanged(player)
+	return true, "mission_selected"
+end
+
+function MissionService.Board(player, chassis)
 	local char, _, root = getParts(player)
-	local lane = (math.abs(player.UserId) % 5 - 2) * 9
-	local cf = CFrame.new(lane, 5, -11)
+	if not char then return false, "no_character" end
+	if departures[player] or runs[player] then return false, "already_in_mission" end
+	local cf = BaseService.BoardPosition(player, chassis, root.Position)
+	if not cf then return false, "use_own_vehicle" end
+	local choice = selected[player]
+	if not choice then return false, "take_mission_first" end
+	local ok, msg = validate(player, choice.mission, choice.level)
+	if not ok then return false, msg end
+	selected[player] = nil
+	BaseService.RemoveVehicle(player)
+	teleports[player] = nil
+	root.Anchored = false
 	char:PivotTo(cf)
 	root.AssemblyLinearVelocity = Vector3.zero
-	departures[player] = { character = char, start = root.Position, mission = missionId, level = level }
+	departures[player] = { character = char, start = root.Position, mission = choice.mission, level = choice.level }
 	RobotService.HideCharacter(char)
 	MissionService.BuildVehicle(player)
 	MissionService.OnChanged(player)
@@ -4857,6 +4975,8 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 		connections = {},
 		ignoreMoveUntil = os.clock() + 2,
 	}
+	selected[player] = nil
+	BaseService.RemoveVehicle(player)
 	runs[player] = run
 	run.character = char
 	RobotService.HideCharacter(char)
@@ -5156,14 +5276,8 @@ function MissionService.End(player, reason)
 	run.arena.folder:Destroy()
 	slotsUsed[run.slot] = nil
 
-	RobotService.Dismount(run.character)
-	if reason == "left" then
-		return
-	end
-	if reason ~= "lost" then
-		MissionService.Teleport(player, WorldService.HomeCFrame)
-	end
-	MissionService.ApplyHubStats(player)
+	returnToBase(player, run.character, reason)
+	if reason == "left" then return end
 
 	MissionService.OnEnded(player, {
 		reason = reason,
@@ -5226,13 +5340,13 @@ function MissionService.Start_Loop()
 		for player, trip in pairs(departures) do
 			local char, _, root = getParts(player)
 			if char ~= trip.character then
-				MissionService.CancelDeparture(player)
+				MissionService.CancelDeparture(player, "lost")
 			elseif flatDistance(root.Position, trip.start) >= 2 then
 				departures[player] = nil
 				task.spawn(function()
 					local ok, reason = MissionService.Start(player, trip.mission, trip.level)
-					if not ok then
-						RobotService.Dismount(trip.character)
+					if not ok and trip.character:GetAttribute("Driving") and not runs[player] then
+						returnToBase(player, trip.character, "returned")
 						MissionService.OnNotify(player, reason)
 						MissionService.OnChanged(player)
 					end
@@ -5250,7 +5364,8 @@ function MissionService.Start_Loop()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		MissionService.CancelDeparture(player)
+		teleports[player] = nil
+		MissionService.CancelDeparture(player, "left")
 		MissionService.End(player, "left")
 	end)
 end
@@ -5270,10 +5385,7 @@ local jumping = Enum.HumanoidStateType.Jumping
 
 local function contains(position)
 	for _, zone in pairs(settings.Zones) do
-		local min, max = zone.Min, zone.Max
-		if position.X >= min.X and position.X <= max.X
-			and position.Y >= min.Y and position.Y <= max.Y
-			and position.Z >= min.Z and position.Z <= max.Z then
+		if Config.InZone(position, zone) then
 			return true
 		end
 	end
@@ -5527,9 +5639,6 @@ function ProgressService.Grant(player, def)
 		local power = math.floor(def.Amount * Config.RebirthMult(data.Rebirths))
 		data.Power = data.Power + power
 		ProgressService.OnNotify(player, "power_got", { power })
-	elseif kind == "boost_power" then
-		data.Boosts.Power = math.max(data.Boosts.Power, os.time()) + def.Amount * 60
-		ProgressService.OnNotify(player, "boost_power_on", { def.Amount })
 	elseif kind == "boost_cash" then
 		data.Boosts.Cash = math.max(data.Boosts.Cash, os.time()) + def.Amount * 60
 		ProgressService.OnNotify(player, "boost_cash_on", { def.Amount })
@@ -5876,7 +5985,7 @@ function ProgressService.State(player)
 		indexClaimed = data.IndexClaimed,
 		playtime = { seconds = data.Playtime.Seconds, claimed = claimed },
 		weekly = ProgressService.WeeklyInfo(data),
-		boosts = { power = math.max(0, data.Boosts.Power - now), cash = math.max(0, data.Boosts.Cash - now) },
+		boosts = { cash = math.max(0, data.Boosts.Cash - now) },
 		premium = ProgressService.Premium(player),
 		goldMult = ProgressService.GoldMult(player),
 	}
@@ -6639,21 +6748,10 @@ function RobotService.Dismount(character)
 	end
 end
 
-function RobotService.Build(character, equipped, statLevels, look)
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not hrp then
-		return nil
-	end
-
-	local old = character:FindFirstChild("RescueRobot")
-	if old then
-		old:Destroy()
-	end
-
+-- Parkta ve sürüşte aynı parça ve kozmetiklerden tek araç görünümü üret.
+local function buildModel(equipped, statLevels, look, origin, hrp, g)
 	local model = Instance.new("Model")
 	model.Name = "RescueRobot"
-	local g = groundOffset(humanoid, hrp)
 
 	local function piece(name, size, x, y, z, color, material, rot, shape)
 		local p = Instance.new("Part")
@@ -6666,16 +6764,18 @@ function RobotService.Build(character, equipped, statLevels, look)
 		if shape then
 			p.Shape = shape
 		end
-		p.Anchored = false
+		p.Anchored = hrp == nil
 		p.CanCollide = false
 		p.CanTouch = false
 		p.CanQuery = false
 		p.Massless = true
-		p.CFrame = hrp.CFrame * CFrame.new(x, y - g, z) * (rot or CFrame.new())
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = hrp
-		w.Part1 = p
-		w.Parent = p
+		p.CFrame = origin * CFrame.new(x, y - g, z) * (rot or CFrame.new())
+		if hrp then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = hrp
+			w.Part1 = p
+			w.Parent = p
+		end
 		p.Parent = model
 		return p
 	end
@@ -6788,6 +6888,9 @@ function RobotService.Build(character, equipped, statLevels, look)
 		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 1.0, 5.3, 0.9, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
 	end
 
+	-- Parkta sürüş çarpışması, far ve sürücü etiketi gerekmez.
+	if not hrp then return model end
+
 	-- Gövde kutusu: görünmez, yalnız katı engellerle (duvar, makine, ev, enkaz) çarpışır.
 	-- Zemin ve rampalarla çarpışmaz; yürüyüşü Humanoid yapar. Böylece robot duvarın içine girmez.
 	local hull = Instance.new("Part")
@@ -6864,6 +6967,20 @@ function RobotService.Build(character, equipped, statLevels, look)
 		tag.Parent = model
 	end
 
+	return model
+end
+
+function RobotService.BuildParked(cf, equipped, statLevels, look)
+	return buildModel(equipped, statLevels, look, cf, nil, 0)
+end
+
+function RobotService.Build(character, equipped, statLevels, look)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not hrp then return nil end
+	local old = character:FindFirstChild("RescueRobot")
+	if old then old:Destroy() end
+	local model = buildModel(equipped, statLevels, look, hrp.CFrame, hrp, groundOffset(humanoid, hrp))
 	model.Parent = character
 	return model
 end
@@ -7767,15 +7884,11 @@ function WorldService.BuildHub()
 		end
 	end
 
-	-- Garajdaki ortak önizleme. Görev seçilince oyuncunun kendi aracı kullanılır.
-	local rover = Instance.new("Model")
-	rover.Name = "MarsShuttle"
-	local bay = CFrame.new(10, 0.24, -27) * CFrame.Angles(0, math.rad(125), 0)
-	local tanks = require(Shared:WaitForChild("TankModels"))
-	tanks.Build("starter", { drive = "road_wheels", paint = C.orange, paintMaterial = Enum.Material.SmoothPlastic },
-		function(name, size, x, y, z, color, material, rot, shape)
-			return decor(rover, name, size, bay * CFrame.new(x,y,z) * (rot or CFrame.new()), color, material, shape and { Shape = shape } or nil)
-		end)
+	-- Garajda yalnızca görev seçilir. Araç oyuncunun üssündedir.
+	solid(hub, "DispatchDesk", Vector3.new(6, 3, 3), CFrame.new(10, 1.7, -27), C.dark, Enum.Material.Metal)
+	local screen = sign(hub, "MARS", Vector3.new(5.5, 2.8, 0.4),
+		CFrame.new(10, 4.55, -27.8), Enum.NormalId.Back, C.cyan, C.dark)
+	screen.Name = "MarsTerminal"
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "MarsBoard"
 	prompt:SetAttribute("ActionKey", "missions")
@@ -7783,11 +7896,7 @@ function WorldService.BuildHub()
 	prompt.ObjectText = "MARS"
 	prompt.RequiresLineOfSight = false
 	prompt.MaxActivationDistance = 12
-	prompt.Parent = rover.Chassis
-	rover.Parent = hub
-	for _, x in ipairs({1,17}) do
-		decor(hub, "BayLight", Vector3.new(0.3,0.08,12), CFrame.new(x,0.27,-27), C.cyan, Enum.Material.Neon)
-	end
+	prompt.Parent = screen
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "GarageSpawn"
@@ -9981,6 +10090,13 @@ local function invoke(action, arg, arg2)
 	end)
 end
 
+local visitBtn = button(gui, L("go_to_base"), TH.green, UDim2.fromOffset(240, 56), function()
+	invoke("VisitBase")
+end)
+visitBtn.AnchorPoint = returnBtn.AnchorPoint
+visitBtn.Position = UDim2.new(1, -16, 0.5, -64)
+visitBtn.Visible = false
+
 ---------------------------------------------------------------- paneller
 local function partStatText(id)
 	local p = Config.Parts[id]
@@ -10313,7 +10429,9 @@ local function applyState(s)
 	marsSky(inRun)
 	menu:SetAttribute("InRun", inRun or s.boarded == true)
 	missionHud.Visible = inRun
-	returnBtn.Visible = inRun or s.boarded == true
+	visitBtn.Visible = s.selectedMission == true
+	returnBtn.Visible = inRun or s.boarded == true or visitBtn.Visible
+	returnBtn.Text = L(s.selectedMission and "cancel_mission" or "return_garage")
 	if inRun then
 		panel.Visible = false
 		openPanelName = nil
@@ -10327,14 +10445,6 @@ local function applyState(s)
 		openPanel(openPanelName)
 	end
 
-	local hub = workspace:FindFirstChild("Hub")
-	local shuttle = hub and hub:FindFirstChild("MarsShuttle")
-	if shuttle then
-		for _, obj in ipairs(shuttle:GetDescendants()) do
-			if obj:IsA("ProximityPrompt") then obj.Enabled = not s.boarded and not inRun end
-			if obj:IsA("BasePart") then obj.LocalTransparencyModifier = s.boarded and 1 or 0 end
-		end
-	end
 	if s.saveEnabled == false and not warnedSave then
 		warnedSave = true
 		toast(L("save_disabled"), TH.red)
@@ -10574,6 +10684,20 @@ local function animateTag(tag, fn)
 		fn(p)
 	end
 end
+-- İstem yalnızca araç sahibinin cihazında oluşur. Sunucu ayrıca arsayı ve mesafeyi denetler.
+animateTag("ParkedVehicle", function(chassis)
+	if chassis:GetAttribute("OwnerId") ~= player.UserId or chassis:FindFirstChild("BoardVehicle") then return end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "BoardVehicle"
+	prompt.ActionText = L("board_vehicle")
+	prompt.ObjectText = player.DisplayName
+	prompt.MaxActivationDistance = 10
+	prompt.RequiresLineOfSight = false
+	prompt.Triggered:Connect(function()
+		invoke("BoardVehicle", chassis)
+	end)
+	prompt.Parent = chassis
+end)
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
 	if prompt.Name == "MarsBoard" and who == player and state and not state.run and not state.boarded then
 		openPanel("missions")
@@ -11191,8 +11315,6 @@ local function rewardInfo(kind, amount, cosmetic)
 		return "💰", "$" .. abbr(amount * scale), TH.green
 	elseif kind == "power" then
 		return "⚡", L("p_rw_power", abbr(amount * scale)), TH.orange
-	elseif kind == "boost_power" then
-		return "⚡", L("p_rw_boost_power", amount), TH.orange
 	elseif kind == "boost_cash" then
 		return "💰", L("p_rw_boost_cash", amount), TH.green
 	elseif kind == "skin_crate" then
@@ -12980,7 +13102,8 @@ return function(t)
 
 	-- Ödül türleri, ProgressService'in tanıdığı türlerden biri.
 	t.test("reward kinds are known", function()
-		local known = { cash = true, power = true, boost_power = true, boost_cash = true, skin_crate = true,
+		expect.falsy(Config.GamePasses.premiumbench)
+		local known = { cash = true, power = true, boost_cash = true, skin_crate = true,
 			effect_crate = true, special_crate = true, bot_crate = true, weekly_special = true }
 		local bad = {}
 		for i, r in ipairs(Config.PlaytimeRewards) do
@@ -13156,6 +13279,34 @@ end
 				t.expect.equal(names.Visor, 1)
 				t.expect.equal(names.Tooth or 0, tool == "rescue_claw" and 5 or 0)
 				t.expect.equal(names.Boom or 0, tool == "rescue_claw" and 1 or 0)
+			end
+		end
+	end)
+
+	t.test("parked vehicles have no driving collision or shared prompt", function()
+		local robots = require(game.ServerScriptService.Server.Services.RobotService)
+		local cf = CFrame.new(-22, 0.5, 24)
+		for _, id in ipairs(config.TankOrder) do
+			local model = robots.BuildParked(cf, config.DefaultEquipped, config.DefaultStats(), { tank = id })
+			t.expect.truthy(model:FindFirstChild("Chassis"), id)
+			t.expect.falsy(model:FindFirstChild("Hull"), id)
+			t.expect.falsy(model:FindFirstChildWhichIsA("ProximityPrompt", true), id)
+			for _, part in ipairs(model:GetChildren()) do
+				t.expect.truthy(part.Anchored and not part.CanCollide, id)
+			end
+			model:Destroy()
+		end
+	end)
+
+	t.test("missions are selected in the garage and parked vehicles are in the base zone", function()
+		local zones = config.MoveZones.Zones
+		t.expect.truthy(config.InZone(Vector3.new(0, 5, -10), zones.Spawn))
+		for _, x in ipairs(config.PlotCols) do
+			for i, row in ipairs(config.PlotRows) do
+				local side = i == 1 and 1 or -1
+				local position = Vector3.new(x - side * 22, 4, row + side * 24)
+				t.expect.truthy(config.InZone(position, zones.Bases))
+				t.expect.falsy(config.InZone(position, zones.Spawn))
 			end
 		end
 	end)

@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local DataService = require(script.Parent.DataService)
+local BaseService = require(script.Parent.BaseService)
 local WorldService = require(script.Parent.WorldService)
 local RobotService = require(script.Parent.RobotService)
 local Security = require(script.Parent.Security)
@@ -27,20 +28,20 @@ MissionService.OnDebrisCleared = function() end -- (player)
 MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
 
 local runs = {}
+local selected = {}
 local departures = {}
+local teleports = {}
+
+function MissionService.HasSelection(player)
+	return selected[player] ~= nil
+end
+
 MissionService.BuildVehicle = function() end
 
 function MissionService.Boarded(player)
 	return departures[player] ~= nil
 end
 
-function MissionService.CancelDeparture(player)
-	local trip = departures[player]
-	if not trip then return end
-	departures[player] = nil
-	RobotService.Dismount(trip.character)
-	MissionService.OnChanged(player)
-end
 local slotsUsed = {}
 
 local function allocSlot()
@@ -76,16 +77,43 @@ function MissionService.Teleport(player, cf)
 	if not char then
 		return
 	end
+	local token = {}
+	teleports[player] = token
 	pcall(function()
 		player:RequestStreamAroundAsync(cf.Position, 5)
 	end)
+	if teleports[player] ~= token or player.Character ~= char or not hrp.Parent then return end
 	hrp.Anchored = true
 	char:PivotTo(cf)
 	task.delay(0.6, function()
-		if hrp.Parent then
+		if teleports[player] == token and hrp.Parent then
+			teleports[player] = nil
 			hrp.Anchored = false
 		end
 	end)
+end
+
+local function returnToBase(player, character, reason)
+	RobotService.Dismount(character)
+	if reason == "left" then return end
+	if reason == "lost" then
+		player:SetAttribute("RespawnAtBase", true)
+	else
+		MissionService.Teleport(player, BaseService.ParkingExit(player) or WorldService.HomeCFrame)
+	end
+	MissionService.BuildVehicle(player)
+end
+
+function MissionService.CancelDeparture(player, reason)
+	local trip = departures[player]
+	if not trip and not selected[player] then return end
+	selected[player], departures[player] = nil, nil
+	if trip then
+		returnToBase(player, trip.character, reason)
+	elseif reason == "returned" then
+		MissionService.Teleport(player, BaseService.ParkingExit(player) or WorldService.HomeCFrame)
+	end
+	if reason ~= "left" then MissionService.OnChanged(player) end
 end
 
 function MissionService.GetRun(player)
@@ -181,16 +209,37 @@ local function validate(player, missionId, level)
 	return true
 end
 
-function MissionService.Board(player, missionId, level)
+function MissionService.Select(player, missionId, level)
 	local ok, msg = validate(player, missionId, level)
 	if not ok then return false, msg end
 	if departures[player] then return false, "already_in_mission" end
+	local _, _, root = getParts(player)
+	if not Config.InZone(root.Position, Config.MoveZones.Zones.Spawn) then
+		return false, "select_in_garage"
+	end
+	if not BaseService.ParkingExit(player) then return false, "visit_none" end
+	selected[player] = { mission = missionId, level = level }
+	MissionService.OnChanged(player)
+	return true, "mission_selected"
+end
+
+function MissionService.Board(player, chassis)
 	local char, _, root = getParts(player)
-	local lane = (math.abs(player.UserId) % 5 - 2) * 9
-	local cf = CFrame.new(lane, 5, -11)
+	if not char then return false, "no_character" end
+	if departures[player] or runs[player] then return false, "already_in_mission" end
+	local cf = BaseService.BoardPosition(player, chassis, root.Position)
+	if not cf then return false, "use_own_vehicle" end
+	local choice = selected[player]
+	if not choice then return false, "take_mission_first" end
+	local ok, msg = validate(player, choice.mission, choice.level)
+	if not ok then return false, msg end
+	selected[player] = nil
+	BaseService.RemoveVehicle(player)
+	teleports[player] = nil
+	root.Anchored = false
 	char:PivotTo(cf)
 	root.AssemblyLinearVelocity = Vector3.zero
-	departures[player] = { character = char, start = root.Position, mission = missionId, level = level }
+	departures[player] = { character = char, start = root.Position, mission = choice.mission, level = choice.level }
 	RobotService.HideCharacter(char)
 	MissionService.BuildVehicle(player)
 	MissionService.OnChanged(player)
@@ -233,6 +282,8 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 		connections = {},
 		ignoreMoveUntil = os.clock() + 2,
 	}
+	selected[player] = nil
+	BaseService.RemoveVehicle(player)
 	runs[player] = run
 	run.character = char
 	RobotService.HideCharacter(char)
@@ -532,14 +583,8 @@ function MissionService.End(player, reason)
 	run.arena.folder:Destroy()
 	slotsUsed[run.slot] = nil
 
-	RobotService.Dismount(run.character)
-	if reason == "left" then
-		return
-	end
-	if reason ~= "lost" then
-		MissionService.Teleport(player, WorldService.HomeCFrame)
-	end
-	MissionService.ApplyHubStats(player)
+	returnToBase(player, run.character, reason)
+	if reason == "left" then return end
 
 	MissionService.OnEnded(player, {
 		reason = reason,
@@ -602,13 +647,13 @@ function MissionService.Start_Loop()
 		for player, trip in pairs(departures) do
 			local char, _, root = getParts(player)
 			if char ~= trip.character then
-				MissionService.CancelDeparture(player)
+				MissionService.CancelDeparture(player, "lost")
 			elseif flatDistance(root.Position, trip.start) >= 2 then
 				departures[player] = nil
 				task.spawn(function()
 					local ok, reason = MissionService.Start(player, trip.mission, trip.level)
-					if not ok then
-						RobotService.Dismount(trip.character)
+					if not ok and trip.character:GetAttribute("Driving") and not runs[player] then
+						returnToBase(player, trip.character, "returned")
 						MissionService.OnNotify(player, reason)
 						MissionService.OnChanged(player)
 					end
@@ -626,7 +671,8 @@ function MissionService.Start_Loop()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
-		MissionService.CancelDeparture(player)
+		teleports[player] = nil
+		MissionService.CancelDeparture(player, "left")
 		MissionService.End(player, "left")
 	end)
 end

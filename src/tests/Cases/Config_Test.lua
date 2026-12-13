@@ -291,7 +291,8 @@ return function(t)
 
 	-- Ödül türleri, ProgressService'in tanıdığı türlerden biri.
 	t.test("reward kinds are known", function()
-		local known = { cash = true, power = true, boost_power = true, boost_cash = true, skin_crate = true,
+		expect.falsy(Config.GamePasses.premiumbench)
+		local known = { cash = true, power = true, boost_cash = true, skin_crate = true,
 			effect_crate = true, special_crate = true, bot_crate = true, weekly_special = true }
 		local bad = {}
 		for i, r in ipairs(Config.PlaytimeRewards) do
