@@ -1,5 +1,8 @@
 # GÖREVLER: kim ne yapıyor
 
+> **13 Aralık 2026 güncellemesi:** Projeyi Yağız devralıyor. Sıradaki işler ve hazır promptlar `GOREV-YAGIZ.md` dosyasında (M1 → M2 → M3). Durum `DEVIR.md`'de. Aşağıdaki liste tarihçe.
+> Biten: A1-A4, T1-T4, Y5-Y7, G1, denge ayarı, Mars 01-02.
+
 Güncelleme: 12 Aralık 2026. Düzen: Claude görevi yazar, dağıtır ve denetler. İşi Codex'ler yapar.
 Kurallar `AGENTS.md`'de. Her görev ayrı commit; bitince `GUNLUK.md`'ye not ve bu dosyada kutuyu işaretle.
 

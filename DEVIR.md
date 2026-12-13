@@ -1,115 +1,108 @@
-# DEVİR NOTU: yeni oturum buradan başlasın
+# DEVİR NOTU: projeyi buradan devral
 
-Yazan: Claude, 12 Aralık 2026 akşamı. Bu oturum çok uzadı, iş yeni oturuma devrediliyor.
-Yeni oturum `C:\0-Brain\Claude.Projeler\roblox` klasöründe açılacak.
+Güncelleme: 13 Aralık 2026 akşamı (Claude). Son commit: `441dc17`.
+**Devralan: Yağız (`Yagozdemir`) ve onun Codex'i.** Alaz işi sana bırakıyor; bu dosya, sormadan devam edebilmen için gereken her şeyi içeriyor.
 
-## Okuma sırası
-1. `../CLAUDE.md` (roblox atölyesinin kuralları)
-2. Bu dosya
-3. `AGENTS.md`, `PLAN.md`, `GUNLUK.md` (en üstteki 3 girdi), `README.md` (v2.0 tablosu)
+## 1. İlk 10 dakika
+1. `git pull --rebase origin master`
+2. Okuma sırası:
+   1. Bu dosya.
+   2. `AGENTS.md` (kurallar).
+   3. `GOREV-YAGIZ.md` (sıradaki işler, hazır promptlarla).
+   4. `GUNLUK.md` (en üstteki 10 girdi).
+   5. `docs/mars/PLAN.md`.
+3. Derle ve dene:
+   1. `python tools/build_rbxlx.py`
+   2. `Build_a_Rescue_Robot.rbxlx`'i Studio'da aç, Play, Output'ta kırmızı hata olmasın.
 
-## Durum: v2.0.0 yerelde hazır, GitHub'da değil
-Commit'ler (12 Aralık'ta GitHub'a push'landı, `origin/master` = `ab5f725` ve sonrası):
+## 2. Oyunun durumu
+Sürüm **v2.0** ve oyuncak tuğla görünümü. Mars planının ilk iki adımı yapıldı.
 
-| Commit | Ne |
+| Alan | Durum |
 |---|---|
-| `24a6d70` | Codex incelemesi (`INCELEME-2026-12-12.md`) |
-| `68b62e9` | Codex'in v1.2'si alındı |
-| `eac7910` | v2.0 Major Update |
-| (bu not) | Devir notu |
+| v2.0 sistemleri | Rebirth ve güç tezgâhları, 10 tank (`TankModels`), skin ve efekt, VIP/MVP, 5 fiziksel global pano, 21 robot ve 7 nadirlik, robot üssü (8 arsa), Robot Index, 12'li oynama ödülü, 7 günlük giriş, kamera yönlü sürüş. Ayrıntı `README.md` v2.0 tablosunda. |
+| Görünüş | T1–T4: harita, garaj, eğitim alanı, güç tezgâhları ve üsler tuğla tarzında. Referans görseller `gorseller/referans/`. |
+| Arayüz | Türkçe eksikleri (A2) ve küçük kusurlar (A3) düzeltildi. Uzak açıda yazı kalabalığı giderildi (T3). |
+| Performans | Masaüstünde 60 FPS, v1.1 ile aynı (`PERFORMANS-T3.md`). Telefonda ölçülmedi. |
+| Denge | Secret robot geliri 75, çevrim dışı oran 0,25. Gerekçe: `DENGE-RAPORU.md` ve `tools/denge_deney.py` (13 Aralık). |
+| Güvenlik | Y5: kayıtta sayı sınırları. G1: kayıt yabancı kilitte artık "kaydedildi" demiyor; Robux fişi yalnız kayıt yazılınca onaylanıyor. A1: isteklerde sayı doğrulaması. |
+| Mars | 01 (`docs/mars/BASELINE.md`) ve 02 (`ReleaseFlags`, 4 anahtar, hepsi KAPALI) yapıldı. Anahtarlar kapalıyken oyun v2.0 ile aynı. |
+| Testler | Studio'da `ServerStorage.UnitTest`: 33/34 geçiyor. Tek hata bilinen bir karar konusu: `fx_neon` ve `fx_smoke` efektleri hiçbir kutudan çıkmıyor. |
 
-**Push'landı (12 Aralık).** Remote: `origin` = https://github.com/alazfns/build-a-rescue-robot (herkese açık kalıyor, Alaz'ın kararı).
-**Yağız (`Yagozdemir`) yazma yetkisiyle davet edildi.** Projenin kalanına o devam edecek. Kurallar `AGENTS.md` → Git bölümünde. Her oturumda önce `git pull --rebase origin master`: repo artık iki kişilik.
+## 3. Sıradaki iş: Mars 03–04
+Hazır prompt `GOREV-YAGIZ.md` → **M1** başlığında. Kısaca:
+- G1 (`5c90a95`), 03 ve 04'ün bir kısmını zaten yaptı:
+  - Yabancı kilitte `Save` false dönüyor.
+  - Kayıtlar `p.saving` ile sıraya alınıyor.
+  - Fiş yalnız kayıt yazılınca onaylanıyor.
+- **Kalanlar:** Kilit nesli ya da revision, doğrulanmış yazma, zaman payı, kayıtsızken ticaretin kapalı olması, plandaki T18–T20 ve T30 testleri.
+- Ondan sonra 05 (sayısal sözleşme). **06 (kayıt göçü) ve DataVersion değişikliği Alaz'ın açık onayı olmadan yapılmaz.**
 
-### Codex nerede çalışıyor
-- Codex işini kendi özel reposuna push'luyor: `Yagozdemir/build-a-rescue-robot`. Daveti 12 Aralık'ta Alaz'ın onayıyla kabul ettik.
-- O repoda proje, `arkada-m-sana-bir-repo-yollad/outputs/build-a-rescue-robot-master/` altında düz kopya olarak duruyor. Git geçmişi bizimkiyle ortak değil.
-- Artık ortak repo `alazfns/build-a-rescue-robot`. Yağız ve Codex buraya push'lar. Eski `Yagozdemir/...` reposu kullanılmıyor.
+## 4. Çalışma düzeni (bugüne kadar işe yarayan)
+- **Bir iş, bir commit.** Biri bitmeden ötekine geçilmez.
+- **Commit:** Mesaj başı `[yagiz]` ya da `[codex]`. Önce `git pull --rebase origin master`. Force push yok.
+- **Her işten sonra:**
+  - `python tools/build_rbxlx.py`
+  - `python tools/luacheck.py <dosya>`: Lua 5.1 uyumu ve parantez dengesi. Not: bu denetleyici mantık hatası yakalamaz.
+  - Studio'da Play ve kırmızı hata kontrolü.
+  - `GUNLUK.md`'nin en üstüne girdi; "denendi" ile "denenmedi" ayrı yazılır.
+- **Codex ayarı:** En güçlü model (GPT-6.2 Sol), seviye Yüksek. Codex'e Roblox Studio MCP bağlanabilir. Alaz'ın bilgisayarında `~/.codex/config.toml` içinde `mcp_servers.roblox_studio` var:
+  - `command = "cmd.exe"`
+  - `args = ["/c", "<LocalAppData>\\Roblox\\mcp.bat"]`
+- **Studio kuralı:**
+  - Studio'da elle yapılan değişiklik bir sonraki derlemede silinir. Kalıcı her şey `src/` içinde kod olur.
+  - Test kopyasını kaydetme.
+  - İş bitince geçici Studio pencerelerini kapat (`AGENTS.md`).
+- **Kod ve görev sahipliği:** `GOREVLER.md` dosyasında. Şu an sen tek geliştiricisin. `Config.lua` sayıları ve `DataService` hassas: değiştirmeden önce `GUNLUK.md`'ye gerekçeyi yaz.
 
-### Major Update PDF'i
-- Kaynak: Alaz'ın `Downloads\83jd6f3.pdf` dosyası, 13 bölüm.
-- Eşleme kararları:
-  - "tank" = oyuncunun kurtarma aracı.
-  - "Gold" = $.
-  - "bench" = yeni GÜÇ TEZGÂHLARI sırası (z=96).
-- Altı stat istasyonu (x = -75…75, z = 42) ve görev geometrisi değişmedi.
-- PDF'teki "30/60 dk bench açma" bizde yoktu; kaldırılacak bir şey çıkmadı.
+## 5. Studio test kancası (yalnız Studio)
+`game.ServerStorage.RRDebug:Invoke(...)`:
+- `"call", "BuyTank", "scout"`: herhangi bir istek işleyicisini istemciden gelmiş gibi çalıştırır, JSON döner.
+- `"state"`: oyuncu durumunu döner.
+- Değer ayarlama:
+  - `"cash", n`
+  - `"power", n`
+  - `"rebirths", n`
+  - `"playtime", sn`
+- Robot ve üyelik:
+  - `"bot", id`
+  - `"allbots"`
+  - `"pass", "mvp"`
+- Zaman benzetimi:
+  - `"yesterday"`: haftalık giriş için son günü düne alır.
+  - `"offline", sn`: çevrim dışı kazanç için.
+- Görev:
+  - `"start", "rubble_run", 1`
+  - `"rare", "mythic"`: o nadirlikte robotlu görev başlatır.
+  - `"finish"`: görevi gerçek kurtarma ve teslim koduyla bitirir.
 
-## Mimari (v2.0)
-- `src/shared/Config.lua` → "v2.0 MAJOR UPDATE" bölümü. Bütün sayılar burada:
-  - Rarities, Bots (21 robot), Benches, Rebirth fonksiyonları
-  - Tanks (10 tank), skin/efekt (`Config.Cosmetics` içinde Kind=Paint/Effect)
-  - PlaytimeRewards (12), WeeklyRewards (7), Premium, Base ayarları, Boards
-  - `Config.DataVersion = 5`
-- Sunucu:
-  - `ProgressService`: güç, rebirth, oynama/haftalık ödüller, kutular, tanklar, skin, Index, VIP/MVP, saniyelik döngü, `state.major`.
-  - `BaseService`: 8 arsa (z = -140 / -215), yerleştirme, gelir, birikim, çevrim dışı kazanç, ziyaret.
-  - `LeaderboardService`: 5 fiziksel global pano (z = 138), OrderedDataStore.
-  - `MissionService`: kurtarılan robotun türünü ve nadirliğini `ProgressService.RollBot` seçiyor. Teslimde robot envantere giriyor, Legendary ve üstü duyuruluyor.
-  - `RobotService`: gövde `TankModels`'ten geliyor; efektler `AddEffect` ile kuruluyor ("RobotFX" etiketi); VIP/MVP isim etiketi.
-  - `TrainingService`: yalnız stat istasyonları kaldı. Eski hediye, işçi maaşı ve günlük para serisi kaldırıldı.
-- Paylaşılan:
-  - `TankModels.Build(tankId, opts, piece)` ve `BotModels.Build(botId, piece)`. Aynı kod hem sunucuda hem istemci önizlemesinde kullanılıyor.
-  - `StringsMajor.lua` (yeni metinler, en ve tr).
-- İstemci:
-  - `Progress.client.lua`: 7 panel (Rebirth, Tanklar, Kozmetik, Robot Üssü, Index, Ödüller, Giriş), dock, tezgâh HUD'u, sohbet etiketi.
-  - `Main.client.lua`: sürüş. W ile tank kameranın yatay yönüne gider, S geri vites.
+## 6. Bilinen açıklar ve denenmeyenler
+1. **2 oyunculu test yapılmadı.** Studio → Test → Clients: 2. Bakılacaklar: nadir robot duyurusu, üs ziyareti, ortak kurtarma, sohbet [VIP]/[MVP] etiketi.
+2. Gerçek DataStore, global panolar ve gerçek Robux satın alma denenmedi (Studio'da API kapalı). Panolarda avatar fotoğrafı Studio'da boş geliyor.
+3. Telefonda FPS ve dokunmatik sürüş ölçülmedi.
+4. `fx_neon` / `fx_smoke` hiçbir yoldan elde edilemiyor. Mars planı 16'da "ücretsiz kazanma yolu" öneriliyor.
+5. Roblox sohbet penceresi sol menünün üstüne açılabiliyor.
 
-## Studio'da test yöntemi (işe yaradı)
-- Derleme: `python tools/build_rbxlx.py`. Kopyayı scratchpad'e alıp Studio'yu onunla aç; proje dosyasını Studio'da kaydetme.
-- Sözdizimi denetleyici: `C:\Users\TEKNOPLUS\AppData\Local\Temp\claude\s\978971001346\scratchpad\tools\luacheck.py`. Temp klasöründe duruyor, silinmiş olabilir.
-- Sunucu test kancası (yalnız Studio): `game.ServerStorage.RRDebug:Invoke(...)`
-  - `"call", "BuyTank", "scout"`: herhangi bir istek işleyicisini gerçek istemci isteği gibi çalıştırır, sonucu JSON döner.
-  - `"state"`, `"cash", n`, `"power", n`, `"rebirths", n`
-  - `"bot", id`, `"allbots"`, `"pass", "mvp"`
-  - `"playtime", sn`, `"yesterday"`, `"offline", sn`
-  - `"rare", "mythic"`, `"finish"`
-- Panel tıklama: `user_mouse_input` ile `x/y` kullan. y koordinatı GUI'nin AbsolutePosition'ı (üst bar payı eklenmeden). `instance_path` aynı adlı düğmelerde yanlış yere tıklıyor.
+## 7. Alaz'ın kararını bekleyenler (sen karar verme, ona sor)
+- Küçük resim ve ikon seçimi. Adaylar `gorseller/`; arkadaşının yatay tuğla görseli önde.
+- Game Pass (vip, mvp, premiumbench) ve ürün (tank_legendary) ID'leri. Creator Dashboard'u Alaz açar; ID'ler `Config.GamePasses` ve `Config.Products` içine yazılır.
+- Mars 06: DataVersion 6'ya geçiş ve canlı kayıt göçü.
+- Yayın, para, reklam.
 
-## Denendi (12 Aralık, tek oyuncu, Studio)
-- Kırmızı konsol hatası yok.
-- Tank alma: rebirth ve Robux kilitleri doğru çalışıyor.
-- Rebirth, tezgâh gücü.
-- Üs: yerleştirme ve kopya koruması, gelir, toplama, yer açma, çevrim dışı kazanç.
-- Ödüller: 12 oynama ödülü, haftalık giriş, Index.
-- Mitik robot, MVP.
-- Sürüş: yalnız W ile tank 90° dönüp kamera yönüne gitti.
-- Ekran görüntüsüyle bakılanlar: 10 tank, üs, panolar, tezgâhlar, 7 panel.
-
-## 12 Aralık gecesi eki: GitHub taraması
-- Rapor: `GITHUB-TARAMA-2026-12-12.md`. Ayrıntı ve rakamlar `GUNLUK.md` ve `TEST.md`'de.
-- Panel kapanma hatası düzeltildi.
-- Kamera sarsıntısı eklendi (`Feel.client.lua` + MIT CameraShaker).
-- Birim testleri eklendi: `src/tests`, 31 test.
-- **Karar bekleyen:** `fx_neon` ve `fx_smoke` efektleri elde edilemiyor. Test kasıtlı olarak kırmızı.
-
-## Denenmedi / açık işler (öncelik sırasıyla)
-1. **2 oyunculu Studio testi** (Test → Clients 2): x_rare duyurusu iki ekranda, üs ziyareti, ortak kurtarma, sohbet [VIP]/[MVP] etiketi.
-2. Efektlerin görüntüsü (yalnız sayıları kontrol edildi). Telefon görünümü (Device Simulator) ve dokunmatik sürüş.
-3. Küçük kusurlar:
-   - Haritadaki robot adları, nadirlik yazıları ve "…'S BASE" tabelası İngilizce.
-   - Panolarda avatar fotoğrafı Studio'da boş geldi.
-   - Index ödül düğmesindeki emoji kutu olarak görünüyor.
-   - Roblox sohbet penceresi sol menünün üstüne açılıyor.
-4. Denge: Secret robot 75 $/sn veriyor ve 1 saatlik çevrim dışı kazanç çok büyük çıkabiliyor. Alaz oynayıp "his"e bakmalı. Sayılar Config'te.
-5. Alaz'ın işleri:
-   - Game Pass (vip, mvp, premiumbench) ve ürün (tank_legendary) ID'lerini Config'e yazmak.
-   - Studio'da API erişimini açmak.
-
-## Sınırlar (değişmedi)
-- Dış asset yalnız CC0 ya da Alaz onaylı olmalı; kaynağı `varliklar.md`'ye yazılır. Uydurma asset ID yasak.
+## 8. Değişmeyen sınırlar
 - Robux ile şans kutusu satılmaz. Kutular yalnız oyun içi ödül.
-- Para, hesap, yayın ve push Alaz'ın onayıyla yapılır.
+- Dış asset yalnız CC0 ya da Alaz onaylı olur; kaynağı `varliklar.md`'ye yazılır. Uydurma asset ID yasak.
+- "LEGO" adı ve logosu hiçbir yerde kullanılmaz; tarzın adı "oyuncak tuğla".
 - Denemediğin şeye "çalışıyor" deme.
 
-## Yeni araç: Higgsfield (12 Aralık kuruldu, RAFA KALDIRILDI)
-- **Durum:** Alaz şimdilik rafa kaldırdı. Giriş yapılmadı, plan alınmadı. Alaz istemeden açma.
-- **Öğrenilen:** "Unlimited" modeller yalnız higgsfield.ai sitesinde geçerli; CLI ve MCP her üretimde kredi harcar. Kaynak: higgsfield.ai/pricing.md, 12 Aralık.
-  - Free: 0 kredi.
-  - Starter: 19 $/ay, 270 kredi. Küçük resim ve ikon için yeter.
-  - Plus: 59 $/ay, yıllıkta 35 $/ay.
-- `higgsfield` CLI v1.2.2 kuruldu. 9 skill `~/.claude/skills/higgsfield-*` altında.
-- Giriş: `higgsfield auth login` (Alaz tarayıcıda onaylar). Durumunu `higgsfield account` ile kontrol et.
-- Roblox için kullanım alanı: küçük resim (1920x1080) ve ikon (512x512). `higgsfield-generate` ya da `higgsfield-youtube-thumbnail` skill'i kullanılabilir.
-- Higgsfield kredi harcar. Üretmeden önce maliyeti `generate cost` ile göster ve Alaz'a sor.
-- Üretilen görsel oyunun içine asset olarak girecekse lisans ve kaynak `varliklar.md`'ye yazılır.
+## 9. Belge haritası
+| Dosya | Ne |
+|---|---|
+| `README.md` | Oyunun sistemleri, v2.0 tablosu, Alaz'ın elle yapacakları |
+| `AGENTS.md` | Kurallar, dokunulmaz yerler, git düzeni |
+| `GOREVLER.md` | Kim neye dokunur, iş listesi |
+| `GOREV-YAGIZ.md` | Sıradaki işler, hazır Codex promptları |
+| `GUNLUK.md` | Ortak değişiklik günlüğü |
+| `docs/mars/` | Mars geliştirme planı (25 iş) ve kanıtları |
+| `INCELEME-*.md`, `PERFORMANS-T3.md`, `DENGE-RAPORU.md` | İnceleme, ölçüm ve denge raporları |
+| `tools/` | `build_rbxlx.py` (derleme), `luacheck.py` (sözdizimi), `denge_sim.py` ve `denge_deney.py` (ekonomi) |

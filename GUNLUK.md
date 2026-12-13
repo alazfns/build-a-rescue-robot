@@ -1,5 +1,14 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [claude] · Devir: proje Yağız'a geçiyor
+- `DEVIR.md` baştan yazıldı. İçinde: güncel durum, çalışma düzeni, test kancası, bilinen açıklar, Alaz'ın kararını bekleyenler, sınırlar.
+- `GOREV-YAGIZ.md` güncellendi; Codex için hazır promptlar:
+  - M1: Mars 03-04.
+  - M2: Mars 05.
+  - M3: 2 oyunculu test.
+- `tools/luacheck.py` repoya eklendi (Lua 5.1 uyum denetleyicisi; daha önce yalnız Claude'un geçici klasöründeydi).
+- `GOREVLER.md` başına devir notu eklendi.
+
 ## 2026-12-13 · [codex] · Mars 02 özellik anahtarları
 - `Config.lua`, `ReleaseFlags.lua` ve `Main.server.lua` ile Mars açık dünya, v6 yazımı, mağaza ve çevrimdışı deney için dört bağımsız, kapalı sunucu anahtarı tanımlandı. Yer dosyası yeniden derlendi.
 - T01–T02. Başlangıç, Rubble Run SV1, 3 teslim, Gold ödülü ve mağaza görünümü kapalı anahtarlarla tabanla eşleşti. Dördü tek tek bağımsız açıldı. Python ve Rojo’da 33 betik eşleşti. UnitTest 33/34, EN/TR 5/5. Yalnız bilinen efekt testi kırmızı. [Karşılaştırma ve geri dönüş](docs/mars/BASELINE.md).
