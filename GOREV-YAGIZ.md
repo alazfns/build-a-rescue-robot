@@ -36,6 +36,8 @@ Kural: ESKI MODDA HICBIR SAYI DEGISMEZ. Yeni kataloglar Mars anahtarlari (Releas
 'python tools/build_rbxlx.py', luacheck, UnitTest. GUNLUK.md'ye [yagiz] girdisi. Bitince DUR. Son mesajda: eklenen dosyalar, fark tablosunun ozeti, test sonucu.
 ```
 
+- [x] M3 iki oyunculu testler çalıştırıldı ve [raporlandı](TEST.md). Üs ziyareti ve sohbet etiketleri başarısız. Duyuru kısmen doğrulandı.
+
 ## M3: 2 oyunculu test (Mars'tan bağımsız, istediğin zaman)
 ```
 Calisma klasoru bu repo. Once DEVIR.md'yi oku (bolum 5 ve 6).

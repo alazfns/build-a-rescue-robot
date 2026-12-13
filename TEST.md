@@ -1,3 +1,12 @@
+# 13 Aralık 2026 · [yagiz] · M3 iki oyunculu Studio testi
+
+98000c0 üzerinde iki tur, her turda bir yerel sunucu ve iki istemci. Alttaki koyu kutu, geçici test kopyasındaki olay kaydıdır. Oyun kodu değişmedi. Studio kaydedilmeden kapatıldı.
+
+1. **Nadir robot duyurusu kısmen doğrulandı.** Player1 için RRDebug ile rare legendary ve finish çalıştı. İki istemci de ilk turda Ember, ikinci turda Nova için x_rare aldı. [Player2 ekranında Nova şeridi](gorseller/test-2p-nova.png) göründü. [Player1 olay kaydı](gorseller/test-2p-chat.png) mevcut. Geçici görünürlük kontrolü ScreenGui.Visible okurken hata verdiği için Player1 şeridi ayrıca doğrulanamadı.
+2. **Üs ziyareti yerel testte başarısız.** [Panelde](gorseller/test-2p-panel.png) Player2, Player1 arsasını seçti ama ışınlanmadı. İki yönde de [VisitBase false](gorseller/test-2p-visit.png) döndü. Main.server.lua satır 378 en az 1 bekliyor. Studio kimlikleri −1 ve −2. Player2 için RemoveBot(1) reddedildi ve Player1 yuvasında Atlas kaldı. Bu çağrı kendi boş yuvasını hedeflediğinden ziyaret sırasında başkasının robotuna müdahale engeli doğrulanamadı. Pozitif kimliklerle tekrar denenmeli.
+3. **Ortak kurtarma geçti.** RRDebug community ardından Community.Deliver ile iki oyuncudan sırayla 15 katkı verildi. Sayaç 15 ve 30 oldu. Sunucuda iki bakiye de 425 arttı, eğitim çarpanı 1,5 oldu. [Player1](gorseller/test-2p-chat.png) ve [Player2](gorseller/test-2p-reward.png) community_paid aldı. Teslimler servis üzerinden simüle edildi.
+4. **Sohbet etiketleri başarısız.** İlk turda CoreGuiChatConnections hatası vardı. İkinci turda Player1 RRDebug ile MVP, Player2 DebugGrant ile VIP aldı. [İki yerel sohbet mesajında](gorseller/test-2p-chat.png) yalnız oyuncu adları çıktı. [Karakter üstünde MVP](gorseller/test-2p-reward.png) görünüyor. Kopya LegacyChatService kullanıyor, RBXGeneral yok. Progress.client.lua satır 1747 etiketleri TextChatService.OnIncomingMessage ile ekliyor.
+
 # Test listesi (Studio'da F5 ile)
 
 İşaretli olanlar 12 Aralık 2026'da Studio'da denendi. Rubble Run tamamlama ve Flood Zone testlerinde

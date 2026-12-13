@@ -1,5 +1,9 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [yagiz] · M3 iki oyunculu test
+- İki tur, dört senaryo ve beş ekran görüntüsü [TEST.md](TEST.md) içinde. İki oyuncuya da 425 ödül geldi. Nova olayı iki istemciye ulaştı, şerit Player2 ekranında doğrulandı.
+- Negatif Studio kimlikleriyle ziyaret reddedildi. Ziyaretçi yetkisi doğrulanamadı. LegacyChatService sohbetinde VIP ve MVP etiketleri çıkmadı. Oyun koduna dokunulmadı. Studio kaydetmeden kapatıldı.
+
 ## 2026-12-13 · [yagiz] · M2 Mars 05
 - EconomyConfig, RobotCatalog, PlanetCatalog ve ReleaseFlags.GetMarsCatalogs eklendi. Eski Config, DataVersion ve varsayılan anahtarlar değişmedi. [Fark tablosu](docs/mars/SAYI-FARKLARI.md).
 - Denendi. Derleme ve beş dosyanın luacheck kontrolü geçti. Studio Play’de Economy_Test 7/7. T09, T10 (1 milyon çekilişte 2.027 Secret), T13, T16 ve T17 sayısal kontrolleri geçti. Genel 45/46. Bilinen fx_neon, fx_smoke testi kırmızı.
