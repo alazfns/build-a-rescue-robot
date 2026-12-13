@@ -56,6 +56,7 @@ Sahibi Alaz. Yazışma dili Türkçe.
   - Neon ve ışık kaynaklarını abartma.
   - Arenalar oyuncu başına kuruluyor; arena süsleri ucuz olmalı.
 - **Doğrulama:** İş bitince `python tools/build_rbxlx.py` çalıştır, Studio'da Play ile aç ve Output'ta kırmızı hata olmadığını kontrol et. Denemediğin şeye "çalışıyor" deme; `GUNLUK.md`'de "denendi / denenmedi" diye ayır.
+- **Studio pencerelerini kapat.** Aynı anda tek geçici test kopyası açık tut. Test bittiğinde, hata aldığında veya kullanıcı işi durdurduğunda Play’i durdur ve bu iş için açtığın tüm geçici Roblox Studio pencerelerini ve sekmelerini kapat. Son yanıtından önce açık Studio listesinden kapandıklarını doğrula. Kapatamadığın pencereyi bildir. Kullanıcının önceden açık olan pencerelerini, sekmelerini ve kaydedilmemiş çalışmalarını koru.
 - **Git:** Ortak repo: https://github.com/alazfns/build-a-rescue-robot (herkese açık, dal `master`).
   - Yağız (`Yagozdemir`) yazma yetkili ortak çalışan. Codex de işini **buraya** push'lar, ayrı repoya değil.
   - Her işe başlamadan önce `git pull --rebase origin master`. Push'tan önce tekrar `git pull --rebase`.
