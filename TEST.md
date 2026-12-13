@@ -1,3 +1,9 @@
+## 2026-12-14 · [yagiz] · N3-1 Üs rampası karakteri kapattığında yerel görünümü düzelt
+[x] BaseVisibility.client.lua kamera ile karakter arasındaki rampayı yerel olarak saydamlaştırıyor. PC ve telefon emülatörü denendi. Fiziksel cihaz denenmedi.
+- N1’deki sorun [önce](gorseller/test-N1-rampa.png) ve [sonra](gorseller/test-N3-rampa.png). Karakter gövdesine veya başına görüşü engelleyen rampada korkuluk da saydamlaşıyor ve yön levhası geçici olarak gizleniyor. Üs dışındayken görüş sorgulanmıyor.
+- Geçici test kopyasında (−86,8 / 18,3 / 106) noktasında [telefon emülatöründe](gorseller/test-N3-mobil.png) rampa ve korkuluk yerel saydamlığı 0,84 oldu. İkinci kat rampası 0 kaldı. [X = −76 konumunda](gorseller/test-N3-normal.png) saydamlık 0 oldu, levha yeniden açıldı. CanCollide her iki ölçümde de açık. Kontrollü kamera ve konumlar yalnız test kopyasındaydı.
+- 44 kaynak XML ile eşleşti. Luacheck geçti. Studio UnitTest 60/61, bilinen fx_neon ve fx_smoke hatası. Test pencereleri kapatıldı. Ekonomi, hareket ve kayıt yapısı değişmedi.
+
 ## 2026-12-14 · [yagiz] · N2 Genel sohbet etiketleri ve üs ziyareti kontrolleri
 İki istemcide karşılıklı ziyaret ve yerel VIP/MVP etiketleri doğrulandı. Mesajın karşı istemciye ulaşması doğrulanmadı. UnitTest 60/61, bilinen fx hatası.
 - Derleyici ve Rojo projesi TextChatService kullanıyor. Progress yalnız RBXGeneral mesajlarına etiket ekliyor. Studio test kopyasında ShopService.DebugGrant ile [Player1 MVP](gorseller/test-N2-Player1.png) ve [Player2 VIP](gorseller/test-N2-Player2.png) mesajları kendi ekranlarında Success döndü. Her iki ekranda yalnız kendi mesajı kayda geçti. Gerçek hesaplar arası teslim ve Rojo senkronu denenmedi.

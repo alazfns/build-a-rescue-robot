@@ -1,3 +1,6 @@
+## 2026-12-14 · [yagiz] · N3-1 Üs rampası karakteri kapattığında yerel görünümü düzelt
+[x] BaseVisibility.client.lua kamera ile karakter arasındaki rampayı yerel olarak saydamlaştırıyor. PC ve telefon emülatörü denendi. Fiziksel cihaz denenmedi. Ayrıntılar TEST.md içinde.
+
 ## 2026-12-14 · [yagiz] · N2 Genel sohbet etiketleri ve üs ziyareti kontrolleri
 İki istemcide karşılıklı ziyaret ve yerel VIP/MVP etiketleri doğrulandı. Mesajın karşı istemciye ulaşması doğrulanmadı. UnitTest 60/61, bilinen fx hatası. Ayrıntılar TEST.md içinde.
 

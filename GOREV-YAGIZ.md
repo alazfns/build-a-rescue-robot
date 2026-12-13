@@ -13,6 +13,12 @@ Bitince sırayla:
 
 Bu arada Alaz'ın Codex'i K1–K3'ü yaptı: Power Bench kaldırıldı, hız bölgeleri, kişisel araç ve katlı üs. Ayrıntısı `DEVIR.md` başında. Codex limitin dolduysa önce **N1**'i yap; yapay zekâ gerektirmiyor.
 
+**14 Aralık kontrolü · [yagiz]** · [Test ve sınırlar](TEST.md)
+- [x] N1 PC ve emülatör raporu. Basış süresi yardımcı kodla tutuldu. Fiziksel cihaz ve tam 3/3 tur açık.
+- [x] N2 karşılıklı ziyaret ve iki ekranda yerel etiketler.
+- [ ] N2 mesajların karşı hesaba da ulaştığını doğrula.
+- [x] N3-1 rampa görüşü düzeltildi, saydamlığın geri döndüğü doğrulandı.
+
 ### N1: Elle ve telefonda deneme (yapay zekâ gerekmez)
 Derle (`python tools/build_rbxlx.py`), Studio'da aç, önce PC'de sonra telefonda dene. Telefon için Studio Device Emulator ya da yayınlanmamış test sürümü kullanılabilir. Her madde için iyi / kötü ve bir cümle yaz:
 1. Garajda ve üslerde hız artıyor, zıplama kapalı mı? Bölgeden çıkınca normal hız ve zıplama geri geliyor mu?
