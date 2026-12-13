@@ -4,7 +4,7 @@
 return {
 	en = {
 		-- sunucu bildirimleri
-		rebirth_done = "REBIRTH! You now have %d rebirths",
+		rebirth_done = "Rebirth %d • Power ×%s • Rebirth effect unlocked",
 		rebirth_need = "You need %s power to rebirth",
 		rebirth_in_mission = "Finish your mission first",
 		tank_bought = "New tank: %s!",
@@ -46,7 +46,7 @@ return {
 		p_rewards_in = "REWARDS %s", p_rewards_claim = "CLAIM REWARD!", p_rewards_done = "REWARDS ✓", p_weekly_btn = "LOGIN",
 		p_rb_count = "Rebirths: %d", p_rb_power = "Power: %s / %s", p_rb_mult = "Multiplier: x%s → x%s",
 		p_rb_cashmult = "Power Gold bonus: x%s", p_rb_go = "REBIRTH!", p_rb_need = "%s MORE POWER NEEDED",
-		p_rb_reset = "Your power resets. You keep your tanks, skins, robots, base and premium.", p_rb_benches = "POWER BENCHES",
+		p_rb_reset = "Activate a bench for 10s. Rebirth resets power. You keep your tanks, skins, robots, base and premium.", p_rb_benches = "POWER BENCHES",
 		p_open = "OPEN ✓", p_bench_name = "Bench %d", p_bench_gain = "+%s power/s", p_bench_locked = "🔒 %d REBIRTH", p_bench_premium = "PREMIUM · ROBUX",
 		p_bench_label = "BENCH %d · +%s power/s", p_bench_label_locked = "🔒 %d REBIRTH", p_bench_hud = "+%s power/s · Total %s",
 		p_st_speed = "Speed", p_st_power = "Power gain", p_st_cap = "Capacity", p_st_rescue = "Rescue speed", p_st_dur = "Durability", p_sec = "s",
@@ -54,7 +54,7 @@ return {
 		p_soon = "COMING SOON",
 		p_tab_skin = "SKINS", p_tab_effect = "EFFECTS", p_how = "How to get:", p_src_crate = "From crates", p_src_gold = "Buy for $%s",
 		src_crate = "From crates", src_index = "Robot Index reward", src_vip = "VIP Pass", src_mvp = "MVP Pass", src_weekly = "Weekly login, day 7", src_rebirth = "Rebirth reward",
-		p_slots = "Slots: %d/%d", p_income = "Income: $%s/s", p_bank = "Waiting: $%s", p_collect = "COLLECT",
+		p_slots = "Slots: %d/%d", p_income = "Active: $%s/s", p_bank = "Waiting: $%s", p_collect = "COLLECT",
 		p_slot_buy = "BUY SLOT $%s", p_slot_max = "ALL SLOTS OPEN", p_go_base = "GO TO MY BASE", p_visit = "VISIT A BASE",
 		p_inventory = "ROBOTS YOU OWN", p_placed = "ON YOUR BASE (tap a slot, then pick a robot)", p_free = "%d free / %d", p_per_sec = "/s",
 		p_place = "PLACE", p_none_free = "NONE FREE", p_no_slot_short = "NO SLOT", p_no_slot = "No empty slot. Remove a robot or buy a slot",
@@ -72,7 +72,7 @@ return {
 		p_crate_skin = "SKIN CRATE", p_crate_effect = "EFFECT CRATE", p_crate_bot = "ROBOT CRATE", p_crate_dup = "Duplicate! Turned into $%s Gold",
 	},
 	tr = {
-		rebirth_done = "REBIRTH! Artık %d rebirth'ün var",
+		rebirth_done = "Rebirth %d • Güç ×%s • Rebirth efekti açıldı",
 		rebirth_need = "Rebirth için %s güç gerekli",
 		rebirth_in_mission = "Önce görevini bitir",
 		tank_bought = "Yeni tank: %s!",
@@ -114,7 +114,7 @@ return {
 		p_rewards_in = "ÖDÜLLER %s", p_rewards_claim = "ÖDÜL AL!", p_rewards_done = "ÖDÜLLER ✓", p_weekly_btn = "GİRİŞ",
 		p_rb_count = "Rebirth: %d", p_rb_power = "Güç: %s / %s", p_rb_mult = "Çarpan: x%s → x%s",
 		p_rb_cashmult = "Güç Gold bonusu: x%s", p_rb_go = "REBIRTH!", p_rb_need = "%s GÜÇ DAHA GEREK",
-		p_rb_reset = "Gücün sıfırlanır. Tank, skin, robot, üs ve premium kalır.", p_rb_benches = "GÜÇ TEZGÂHLARI",
+		p_rb_reset = "Tezgâhı 10 sn çalıştır. Rebirth gücü sıfırlar. Tank, skin, robot, üs ve premium kalır.", p_rb_benches = "GÜÇ TEZGÂHLARI",
 		p_open = "AÇIK ✓", p_bench_name = "Tezgâh %d", p_bench_gain = "+%s güç/sn", p_bench_locked = "🔒 %d REBIRTH", p_bench_premium = "PREMIUM · ROBUX",
 		p_bench_label = "TEZGÂH %d · +%s güç/sn", p_bench_label_locked = "🔒 %d REBIRTH", p_bench_hud = "+%s güç/sn · Toplam %s",
 		p_st_speed = "Hız", p_st_power = "Güç kazancı", p_st_cap = "Kapasite", p_st_rescue = "Kurtarma hızı", p_st_dur = "Dayanıklılık", p_sec = " sn",
@@ -122,7 +122,7 @@ return {
 		p_soon = "YAKINDA",
 		p_tab_skin = "SKİNLER", p_tab_effect = "EFEKTLER", p_how = "Nasıl alınır:", p_src_crate = "Kutudan çıkar", p_src_gold = "$%s'a satın al",
 		src_crate = "Kutudan çıkar", src_index = "Robot Index ödülü", src_vip = "VIP Pass", src_mvp = "MVP Pass", src_weekly = "Haftalık giriş, 7. gün", src_rebirth = "Rebirth ödülü",
-		p_slots = "Yer: %d/%d", p_income = "Gelir: $%s/sn", p_bank = "Bekleyen: $%s", p_collect = "TOPLA",
+		p_slots = "Yer: %d/%d", p_income = "Aktif: $%s/sn", p_bank = "Bekleyen: $%s", p_collect = "TOPLA",
 		p_slot_buy = "YER AÇ $%s", p_slot_max = "BÜTÜN YERLER AÇIK", p_go_base = "ÜSSÜME GİT", p_visit = "ÜS ZİYARET ET",
 		p_inventory = "ROBOTLARIN", p_placed = "ÜSTE YERLEŞENLER (yer seç, sonra robot seç)", p_free = "%d boşta / %d", p_per_sec = "/sn",
 		p_place = "YERLEŞTİR", p_none_free = "BOŞTA YOK", p_no_slot_short = "YER YOK", p_no_slot = "Boş yer yok. Bir robotu kaldır ya da yer aç",

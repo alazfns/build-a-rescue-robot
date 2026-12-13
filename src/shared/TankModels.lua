@@ -34,12 +34,63 @@ local WHITE = C(240, 240, 235)
 local RED = C(200, 40, 40)
 local GOLD = C(255, 205, 60)
 
--- starter: mevcut RobotService gorunumu (5x1.4x6 sasi, duz kabin, cyan vizor).
+-- Mars kazıcı. Kol sağda, yük platformu ve kabin görüşü ortada kalır.
+local function excavator(P, paint, material, edge, reach)
+	local function link(name, a, b, w, h, color, mat)
+		local mid = (a+b)*0.5
+		P(name, V(w,h,(b-a).Magnitude), mid.X, mid.Y, mid.Z, color, mat, CFrame.lookAt(mid,b)-mid)
+	end
+	local foot = V(1.55,2.85,-1.6)
+	local elbow = V(1.55,6.35,-3.85)
+	local wrist = V(1.55,2.35,-5.65-reach)
+	P("Slew", V(1.5,0.86,1.75), 1.55,2.67,-1.65,DARK,MAT.Metal)
+	link("Boom",foot,elbow,0.84,0.94,paint,material)
+	link("Dipper",elbow,wrist,0.68,0.72,paint,material)
+	for _, joint in ipairs({foot,elbow,wrist}) do
+		P("Knuckle",V(1.12,1,1),joint.X,joint.Y,joint.Z,DARK,MAT.Metal,nil,CYL)
+		P("Pin",V(1.22,0.52,0.52),joint.X,joint.Y,joint.Z,YELLOW,MAT.Metal,nil,CYL)
+	end
+	local ram = V(1.55,2.7,-2.95)
+	local endPin = elbow + V(0,-0.48,-0.1)
+	local seam = ram:Lerp(endPin,0.55)
+	link("Hydraulic",ram,seam,0.4,0.4,DARK,MAT.Metal)
+	link("Piston",seam,endPin,0.21,0.21,WHITE,MAT.Metal)
+	link("ReturnHose", foot+V(0.47,0.2,0),elbow+V(0.47,0,0),0.13,0.13,DARK,MAT.Rubber)
+	local z = wrist.Z
+	P("Bucket",V(2.65,1.42,0.44),1.55,1.93,z,edge,MAT.Metal,ang(-16,0,0))
+	P("Scoop",V(2.65,0.28,1.58),1.55,1.3,z-0.62,DARK,MAT.Metal,ang(6,0,0))
+	for _, x in ipairs({0.31,2.79}) do
+		P("BucketSide",V(0.19,0.88,1.3),x,1.72,z-0.61,edge,MAT.Metal,ang(-16,0,0))
+	end
+	for i=-2,2 do
+		P("Tooth",V(0.29,0.25,0.66),1.55+i*0.54,1.43,z-1.57,STEEL,MAT.DiamondPlate,ang(6,0,0))
+	end
+end
+
 local function build_starter(opts, P, PAINT, PMAT)
+	local glass = C(31,65,88)
 	P("Chassis", V(5, 1.4, 6), 0, 1.9, 0, PAINT, PMAT)
 	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.5, 0, DARK, MAT.SmoothPlastic)
-	P("Cab", V(3, 1.5, 2.6), 0, 3.35, 0.7, C(55, 62, 80), MAT.Metal)
-	P("Visor", V(2.4, 0.5, 0.15), 0, 3.5, -0.62, CYAN, MAT.Neon)
+	P("Cab",V(2.65,1.52,3.38),-0.86,3.26,0.14,DARK,MAT.Metal)
+	P("Glazing",V(2.74,1.13,3.04),-0.86,3.34,0.13,glass,MAT.Glass)
+	P("Visor",V(2.33,0.85,0.15),-0.86,3.35,-1.57,CYAN,MAT.Neon,ang(-10,0,0))
+	P("RearGlass",V(2.28,0.81,0.13),-0.86,3.36,1.87,glass,MAT.Glass)
+	P("Roof",V(3.02,0.22,3.7),-0.86,3.98,0.14,PAINT,PMAT)
+	P("Counterweight",V(1.82,1.25,2.8),1.44,3.1,0.65,PAINT,PMAT)
+	for i=0,2 do
+		P("Vent",V(0.94,0.1,0.14),1.58,3.42-i*0.23,2.06,DARK,MAT.Metal)
+	end
+	for _,side in ipairs({-1,1}) do
+		P("Pillar",V(0.14,1.34,0.19),-0.86+side*1.37,3.3,0.2,DARK,MAT.Metal)
+		P("Fender",V(1.27,0.29,6.34),side*2.73,2.4,0,PAINT,PMAT)
+		P("TailLight",V(0.82,0.27,0.17),side*2.02,1.99,3.06,RED,MAT.Neon)
+		P("WorkLight",V(0.6,0.32,0.16),side*2.07,2.21,-3.06,WHITE,MAT.Neon)
+	end
+	P("RearGuard",V(5.12,0.38,0.52),0,1.32,3.22,DARK,MAT.DiamondPlate)
+	P("Beacon",V(0.35,0.41,0.41),-2.01,4.27,-1.34,YELLOW,MAT.Neon,ang(0,0,90),CYL)
+	if not opts.tool or opts.tool == "rescue_claw" then
+		excavator(P, PAINT, PMAT, opts.edge or YELLOW, math.min(0.65,(opts.grip or 1)*0.06))
+	end
 	if opts.drive == "crawler_tracks" then
 		P("Track", V(1.2, 1.8, 6.8), -3.05, 0.9, 0, DARK, MAT.Slate)
 		P("TrackWheel", V(1.3, 1.1, 1.1), -3.05, 0.9, -2.4, YELLOW, MAT.SmoothPlastic, nil, CYL)

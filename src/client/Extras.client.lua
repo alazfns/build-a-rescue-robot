@@ -164,17 +164,6 @@ for _, d in ipairs(pg:GetDescendants()) do
 end
 pg.DescendantAdded:Connect(hookButton)
 
-game:GetService("ProximityPromptService").PromptShown:Connect(function(prompt)
-	local model = prompt.Parent and prompt.Parent.Parent
-	local rarity = model and model:GetAttribute("RescueRarity")
-	local def = rarity and Config.Rarities[rarity]
-	if def and def.Order >= 5 then
-		chime(CHIME_BIG, 0.45)
-	elseif def and def.Order >= 3 then
-		chime(CHIME_SMALL, 0.45)
-	end
-end)
-
 local function rarityChime(rarity, volume)
 	local def = Config.Rarities[rarity]
 	chime((def and def.Order >= 5) and CHIME_BIG or CHIME_SMALL, volume)
@@ -785,33 +774,8 @@ local function drawTrail(points)
 	end
 end
 
--- Çaylak zincirinde "eğitim" adımı: yol izi en yakın eğitim istasyonuna (dron gerekmez)
-local STATION_X = { -75, -45, -15, 15, 45, 75 }
-local stationMarker = make("Part", { Name = "TrainGuideMarker", Size = Vector3.new(1, 1, 1), Transparency = 1, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false }, workspace)
-local function trainGuideWanted()
-	local r = state and state.retention
-	return r ~= nil and r.starter ~= nil and r.starter.id == "train" and state.run == nil
-end
 local function computePath(hrp)
-	if trainGuideWanted() then
-		local best, bestD = nil, math.huge
-		for _, x in ipairs(STATION_X) do
-			local p = Vector3.new(x, 1, 42)
-			local d = (p - hrp.Position).Magnitude
-			if d < bestD then
-				best, bestD = p, d
-			end
-		end
-		stationMarker.Position = best
-		if bestD < 8 then
-			guideTarget = nil
-			trailFolder:ClearAllChildren()
-			return
-		end
-		guideTarget = stationMarker
-	else
-		guideTarget = findTarget(hrp)
-	end
+	guideTarget = findTarget(hrp)
 	if not guideTarget then
 		guidePoints = {}
 		trailFolder:ClearAllChildren()
@@ -872,12 +836,7 @@ task.spawn(function()
 		task.wait(1)
 		local char = player.Character
 		local hrp = char and char:FindFirstChild("HumanoidRootPart")
-		if hrp and trainGuideWanted() then
-			if os.clock() - lastPath > 2.5 then
-				lastPath = os.clock()
-				computePath(hrp)
-			end
-		elseif hrp and state and state.run and hasGuide() then
+		if hrp and state and state.run and hasGuide() then
 			if os.clock() - lastPath > 2.5 or not guideTarget or not guideTarget.Parent or (guideTarget:GetAttribute("SOSOwner") == nil and guideTarget:GetAttribute("SafeOwner") == nil) then
 				lastPath = os.clock()
 				computePath(hrp)
@@ -978,10 +937,11 @@ local function refreshHud()
 		table.insert(parts, L("warmup", math.floor(r.warmup * 100 + 0.5)))
 	end
 	if r.nextWarmup and not state.run then
+		local active = math.max(0, (player:GetAttribute("ActiveSeconds") or 0) - (state.major.playtime.seconds or 0))
 		if r.warmup > 0 then
-			table.insert(parts, L("warmup_next", fmt(r.nextWarmup - el)))
+			table.insert(parts, L("warmup_next", fmt(r.nextWarmup - active)))
 		else
-			table.insert(parts, L("warmup_soon", fmt(r.nextWarmup - el)))
+			table.insert(parts, L("warmup_soon", fmt(r.nextWarmup - active)))
 		end
 	end
 	boostLine.Text = table.concat(parts, "   ")

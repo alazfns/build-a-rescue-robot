@@ -35,29 +35,46 @@ local function isRobotPart(inst)
 	return robot ~= nil or inst:FindFirstAncestor("Cargo") ~= nil
 end
 
-local function hideInstance(inst)
-	if isRobotPart(inst) then
-		return
+-- Araca binerken avatarı sakla. Aksesuarları silmeden önceki görünümü koru.
+local drivers = {}
+function RobotService.HideCharacter(character)
+	if drivers[character] then return end
+	local session = { parts = {} }
+	drivers[character] = session
+	local function hide(inst)
+		if isRobotPart(inst) or session.parts[inst] then return end
+		if inst:IsA("BasePart") or inst:IsA("Decal") then
+			session.parts[inst] = { inst.Transparency, inst:IsA("BasePart") and inst.CastShadow }
+			inst.Transparency = 1
+			if inst:IsA("BasePart") then inst.CastShadow = false end
+		end
 	end
-	if inst:IsA("BasePart") then
-		inst.Transparency = 1
-		inst.CastShadow = false
-	elseif inst:IsA("Decal") then
-		inst.Transparency = 1
-	elseif inst:IsA("Accessory") then
-		task.defer(function()
-			if inst.Parent then
-				inst:Destroy()
-			end
-		end)
-	end
+	for _, d in ipairs(character:GetDescendants()) do hide(d) end
+	session.connection = character.DescendantAdded:Connect(hide)
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	session.walk, session.slope = hum.WalkSpeed, hum.MaxSlopeAngle
+	character:SetAttribute("Driving", true)
 end
 
-function RobotService.HideCharacter(character)
-	for _, d in ipairs(character:GetDescendants()) do
-		hideInstance(d)
+function RobotService.Dismount(character)
+	local session = drivers[character]
+	if not session then return end
+	drivers[character] = nil
+	session.connection:Disconnect()
+	local car = character:FindFirstChild("RescueRobot")
+	if car then car:Destroy() end
+	for inst, old in pairs(session.parts) do
+		if inst.Parent then
+			inst.Transparency = old[1]
+			if inst:IsA("BasePart") then inst.CastShadow = old[2] end
+		end
 	end
-	character.DescendantAdded:Connect(hideInstance)
+	character:SetAttribute("Driving", nil)
+	for _, key in ipairs({"BaseSpeed", "TurnRate", "Accel"}) do character:SetAttribute(key, nil) end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.WalkSpeed, hum.MaxSlopeAngle, hum.AutoRotate = session.walk, session.slope, true
+	end
 end
 
 function RobotService.Build(character, equipped, statLevels, look)
@@ -119,7 +136,7 @@ function RobotService.Build(character, equipped, statLevels, look)
 	local tankId = (look and look.tank) or "starter"
 	local tankOk = false
 	if TankModels then
-		tankOk = pcall(TankModels.Build, tankId, { drive = equipped.Drive, paint = PAINT, paintMaterial = PAINT_MAT }, piece)
+		tankOk = pcall(TankModels.Build, tankId, { drive = equipped.Drive, paint = PAINT, paintMaterial = PAINT_MAT, edge = CLAW, grip = gripLevel, tool = equipped.Tool }, piece)
 		if tankOk and not (model:FindFirstChild("Chassis") and model:FindFirstChild("Visor")) then
 			tankOk = false
 		end
@@ -189,7 +206,7 @@ function RobotService.Build(character, equipped, statLevels, look)
 		toolPiece("CraneBoom", Vector3.new(0.6, 0.6, 5), 0, 5.6, -4.3, CLAW, CLAW_MAT, CFrame.Angles(math.rad(12), 0, 0))
 		toolPiece("Cable", Vector3.new(0.12, 2.6, 0.12), 0, 4.0, -6.6, DARK, Enum.Material.SmoothPlastic)
 		toolPiece("Hook", Vector3.new(0.8, 0.5, 0.8), 0, 2.6, -6.6, STEEL, Enum.Material.Metal)
-	else
+	elseif tankId ~= "starter" or not tankOk then
 		toolPiece("Arm", Vector3.new(0.6, 0.6, 2.4), 0, 2.6, -3.8, STEEL, Enum.Material.Metal)
 		toolPiece("ClawL", Vector3.new(0.3, 0.3, 1.2), -0.45, 2.6, -5.2, CLAW, CLAW_MAT, CFrame.Angles(0, math.rad(20), 0))
 		toolPiece("ClawR", Vector3.new(0.3, 0.3, 1.2), 0.45, 2.6, -5.2, CLAW, CLAW_MAT, CFrame.Angles(0, math.rad(-20), 0))

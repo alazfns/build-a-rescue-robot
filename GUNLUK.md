@@ -1,5 +1,11 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [yagiz] · Garaj, Mars ve kurtarma kazıcısı
+- [x] Garajda yaya doğuş, görev seçiminde araca geçiş, 2 stud yatay hareket sonrası pil ve görev, dönüşte avatar ve ekipmanların geri gelmesi. Başlangıç tankının standart aleti eklemli kol ve beş dişli kova oldu. Mıknatıs ve vinç seçenekleri korundu.
+- [x] Karşılıklı 4+4 arsa. Eski eğitim sahası ve çevrim dışı üretim kaldırıldı. Aktif saniyeler üs geliri, ısınma ve oyun süresini ilerletir. Mars sürüşü XP verir. Tezgâh etkileşimi 10 saniyelik güç üretimi başlatır. Rebirth tek işlemde çarpan, efekt ve uygun tezgâhları açar.
+- [x] Ares ve Valles için Mars zemini, kaya katmanları, kubbeler ve yerel atmosfer. SOS robotu teslim değerini ve modelini araca alındığında gösterir. Ödeme teslimde yapılır.
+- Studio testleri ve sınırlar [TEST.md](TEST.md) başında. DataVersion, Robux kimlikleri ve yayın değişmedi. Önceden düzenlenmiş yerel place korundu, commit için ayrı kaynak derlemesi kullanıldı.
+
 ## 2026-12-13 · [yagiz] · Sade oyun ekranı
 - [x] Main, Extras, Progress ve yeni RescueHud modülüyle Garaj, Robot, Görevler ve Rebirth solda. Diğer seçenekler ve hedef kartı oklu menüde. Para, kurtarılan, güç, Rebirth sayısı ve robot seviyesi sol altta.
 - [x] Derleme ve dört dosya için luacheck geçti. Studio Play’de PC'de menü açılıp kapandı. iPhone 17 Pro simülasyonunda hareket çubuğu ile kart ayrıldı, açık menü ortalandı. iPad Air 5 simülasyonunda Günlük ve Rebirth açıldı, Rebirth kapanınca kısayollar geri geldi. Geçici Studio kopyası kaydedilmedi.

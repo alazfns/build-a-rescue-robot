@@ -32,6 +32,22 @@ end
 
 local rng = Random.new()
 local onBench = {}
+local charge = {}
+local previous = {}
+ProgressService.OnActive = function() end
+
+function ProgressService.Charge(player, index)
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not root or char:GetAttribute("Driving") or ProgressService.InMission(player) then return end
+	if ProgressService.BenchAt(root.Position) ~= index then return end
+	if not ProgressService.BenchUnlocked(player, index) then
+		local def = Config.Benches[index]
+		ProgressService.OnNotify(player, def.Pass and "bench_premium" or "bench_locked", {def.Rebirths})
+		return
+	end
+	charge[player] = { index = index, remaining = 10, character = char }
+end
 
 local function today()
 	return math.floor(os.time() / 86400)
@@ -369,13 +385,16 @@ function ProgressService.Rebirth(player)
 	if data.Power < cost then
 		return { ok = false, msg = "rebirth_need", args = { tostring(cost) } }
 	end
+	charge[player] = nil
+	onBench[player] = nil
+	ProgressService.OnBench(player, nil)
 	data.Power = 0
 	data.Rebirths = data.Rebirths + 1
 	data.Cosmetics.Owned.fx_rebirth = true
 	ProgressService.OnLook(player)
 	ProgressService.OnChanged(player)
 	task.spawn(DataService.Save, player, false)
-	return { ok = true, msg = "rebirth_done", args = { data.Rebirths } }
+	return { ok = true, msg = "rebirth_done", args = { data.Rebirths, tostring(Config.RebirthMult(data.Rebirths)) } }
 end
 
 ---------------------------------------------------------------- tanklar ve kozmetik
@@ -503,6 +522,29 @@ local function tick(player)
 	if not data then
 		return
 	end
+	local char = player.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not root or not hum or hum.Health <= 0 then
+		previous[player], charge[player] = nil, nil
+		return
+	end
+	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
+	local distance = previous[player] and (pos - previous[player]).Magnitude or 0
+	previous[player] = pos
+	local session = charge[player]
+	local bench = session and ProgressService.BenchAt(root.Position)
+	if session and (char ~= session.character or char:GetAttribute("Driving") or bench ~= session.index or session.remaining <= 0 or not ProgressService.BenchUnlocked(player, bench)) then
+		charge[player], bench = nil, nil
+	end
+	if not bench and onBench[player] then
+		onBench[player] = nil
+		ProgressService.OnBench(player, nil)
+		ProgressService.OnChanged(player)
+	end
+	local moving = distance >= 1 and distance <= 100 and not root.Anchored
+	if not moving and not bench then return end
+	ProgressService.OnActive(player, moving)
 	rollPlaytimeDay(data)
 	data.Playtime.Seconds = data.Playtime.Seconds + 1
 	data.TotalPlaytime = data.TotalPlaytime + 1
@@ -517,28 +559,12 @@ local function tick(player)
 		end
 	end
 
-	-- güç tezgâhı
-	local char = player.Character
-	local hrp = char and char:FindFirstChild("HumanoidRootPart")
-	local bench = (hrp and not ProgressService.InMission(player)) and ProgressService.BenchAt(hrp.Position) or nil
-	if bench and not ProgressService.BenchUnlocked(player, bench) then
-		if onBench[player] ~= -bench then
-			ProgressService.OnBench(player, nil)
-			onBench[player] = -bench
-			local b = Config.Benches[bench]
-			if b.Pass then
-				ProgressService.OnNotify(player, "bench_premium")
-			else
-				ProgressService.OnNotify(player, "bench_locked", { b.Rebirths })
-			end
-		end
-		return
+	if data.Playtime.Seconds % 2 == 0 then
+		player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
+		player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
 	end
-	if not bench then
-		if (onBench[player] or 0) > 0 then ProgressService.OnBench(player, nil) end
-		onBench[player] = nil
-		return
-	end
+	if not bench then return end
+	session.remaining = session.remaining - 1
 	local changed = onBench[player] ~= bench
 	onBench[player] = bench
 	local gain = ProgressService.PowerRate(player, bench)
@@ -550,6 +576,7 @@ local function tick(player)
 end
 
 function ProgressService.PlayerRemoving(player)
+	charge[player], previous[player] = nil, nil
 	lastBenchSend[player] = nil
 	onBench[player] = nil
 end

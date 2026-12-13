@@ -1,3 +1,14 @@
+# 13 Aralık 2026 · [yagiz] · Mars sürüşü ve kazıcı
+
+Tek Studio penceresinde geçici test kopyasıyla denendi. Sunucu testi konumları CFrame ile değiştirdi. Bazı görevleri bitirmek ve rebirth gücünü hazırlamak için RRDebug kullanıldı. Test yardımcıları dağıtım dosyasında yok.
+
+- Garajda avatar görünür, araç bağlı değil. Hareketsizken güç ve oyun süresi artmadı. Görev seçilip araca geçildikten sonra 4 saniye beklerken görev başlamadı. 4 stud hareket sonrası Ares başladı.
+- Ares'te SOS üzerinde kimlik veya nadirlik yok. Tamirci araca alınınca 150 gösterildi, teslimde 150 ödendi. Dönüşte avatar yaya, WalkSpeed 16. Sürüşte 2,01 XP ölçüldü. Valles'te efsanevi robot da SOS olarak göründü ve görev 4/4 bitti.
+- İlk iki üssün arka duvarları x = -40, z = 68 ve 206, yönleri karşılıklı. Kendi üssüne geçiş çalıştı.
+- Tezgâh bir çalıştırmada 10 saniyede 10 güç verdi ve durdu. Rebirth sonrası güç 0, sayaç 1, çarpan ×1,5 oldu. fx_rebirth ve ikinci tezgâh açıldı. Tekrar denemesi 1100 güç şartıyla reddedildi.
+- Studio birim testleri 48/49. Üç yeni MarsRescue testi geçti. Önceden var olan Config_Test hatası fx_neon ve fx_smoke için sıfır düşme ağırlığıyla ilgili. tr-tr yerel ayar uyarısı görüldü. tools/luacheck.py kontrolü 16 dosyada geçti.
+- Fiziksel mobil cihaz, FPS, çok oyunculu oturum ve canlı kayıt denenmedi.
+
 # 13 Aralık 2026 · [yagiz] · M3 iki oyunculu Studio testi
 
 98000c0 üzerinde iki tur, her turda bir yerel sunucu ve iki istemci. Alttaki koyu kutu, geçici test kopyasındaki olay kaydıdır. Oyun kodu değişmedi. Studio kaydedilmeden kapatıldı.

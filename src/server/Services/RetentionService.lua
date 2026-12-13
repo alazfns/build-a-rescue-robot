@@ -43,7 +43,7 @@ local function now()
 end
 
 function RetentionService.PlayerAdded(player)
-	local record = { start = now(), combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
+	local record = { active = 0, combo = 0, lastEnd = -1e9, lastEndComplete = false, nextEvent = now() + Config.EventFirst, eventUntil = 0 }
 	session[player] = record
 	local data = DataService.Get(player)
 	if not data.FirstVisitLogged then
@@ -63,7 +63,7 @@ end
 function RetentionService.DebugAge(player, seconds)
 	local s = session[player]
 	if s then
-		s.start = s.start - seconds
+		s.active = s.active + seconds
 		s.nextEvent = s.nextEvent - seconds
 	end
 end
@@ -73,12 +73,17 @@ function RetentionService.PlayerRemoving(player)
 end
 
 ---------------------------------------------------------------- ısınma + seri + acil çağrı
+function RetentionService.ActiveSecond(player)
+	local s = session[player]
+	if s then s.active = s.active + 1 end
+end
+
 function RetentionService.Warmup(player)
 	local s = session[player]
 	if not s then
 		return 0
 	end
-	local minutes = (now() - s.start) / 60
+	local minutes = s.active / 60
 	return math.min(Config.WarmupMax, math.floor(minutes / Config.WarmupStepMinutes) * Config.WarmupPerStep)
 end
 
@@ -206,7 +211,8 @@ function RetentionService.State(player)
 	return {
 		starter = step and { index = data.Starter.Step, total = #Config.Starter, id = step.Id, progress = math.min(data.Starter.Progress, step.Goal), goal = step.Goal, cash = step.Cash, pet = step.Pet } or nil,
 		warmup = RetentionService.Warmup(player),
-		nextWarmup = (RetentionService.Warmup(player) < Config.WarmupMax) and (Config.WarmupStepMinutes * 60 - ((now() - s.start) % (Config.WarmupStepMinutes * 60))) or nil,
+		active = s.active,
+		nextWarmup = (RetentionService.Warmup(player) < Config.WarmupMax) and (Config.WarmupStepMinutes * 60 - (s.active % (Config.WarmupStepMinutes * 60))) or nil,
 		combo = s.combo,
 		comboLeft = s.lastEndComplete and math.max(0, Config.ComboWindow - (now() - s.lastEnd)) or 0,
 		eventLeft = math.max(0, s.eventUntil - now()),

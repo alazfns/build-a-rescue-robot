@@ -27,6 +27,20 @@ MissionService.OnDebrisCleared = function() end -- (player)
 MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
 
 local runs = {}
+local departures = {}
+MissionService.BuildVehicle = function() end
+
+function MissionService.Boarded(player)
+	return departures[player] ~= nil
+end
+
+function MissionService.CancelDeparture(player)
+	local trip = departures[player]
+	if not trip then return end
+	departures[player] = nil
+	RobotService.Dismount(trip.character)
+	MissionService.OnChanged(player)
+end
 local slotsUsed = {}
 
 local function allocSlot()
@@ -103,9 +117,7 @@ end
 
 -- Garajda hız + tırmanma (eğitim seviyeleri dahil)
 function MissionService.ApplyHubStats(player)
-	if runs[player] then
-		return
-	end
+	if runs[player] or not departures[player] then return end
 	local data = DataService.Get(player)
 	local _, hum = getParts(player)
 	if data and hum then
@@ -145,7 +157,7 @@ local function hasLineOfSight(char, hrp, target)
 	return hit == nil
 end
 
-function MissionService.Start(player, missionId, level, forcedRarity)
+local function validate(player, missionId, level)
 	local data = DataService.Get(player)
 	if not data then
 		return false, "no_character"
@@ -162,10 +174,35 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 	if runs[player] then
 		return false, "already_in_mission"
 	end
-	local char, hum = getParts(player)
+	local char = getParts(player)
 	if not char then
 		return false, "no_character"
 	end
+	return true
+end
+
+function MissionService.Board(player, missionId, level)
+	local ok, msg = validate(player, missionId, level)
+	if not ok then return false, msg end
+	if departures[player] then return false, "already_in_mission" end
+	local char, _, root = getParts(player)
+	local lane = (math.abs(player.UserId) % 5 - 2) * 9
+	local cf = CFrame.new(lane, 5, -11)
+	char:PivotTo(cf)
+	root.AssemblyLinearVelocity = Vector3.zero
+	departures[player] = { character = char, start = root.Position, mission = missionId, level = level }
+	RobotService.HideCharacter(char)
+	MissionService.BuildVehicle(player)
+	MissionService.OnChanged(player)
+	return true, "boarded"
+end
+
+function MissionService.Start(player, missionId, level, forcedRarity)
+	local valid, msg = validate(player, missionId, level)
+	if not valid then return false, msg end
+	local mission = Config.Missions[missionId]
+	local data = DataService.Get(player)
+	local char, hum = getParts(player)
 	local slot = allocSlot()
 	if not slot then
 		return false, "slow_down"
@@ -197,33 +234,17 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 		ignoreMoveUntil = os.clock() + 2,
 	}
 	runs[player] = run
+	run.character = char
+	RobotService.HideCharacter(char)
+	MissionService.BuildVehicle(player)
+	run.cashMult, run.multInfo = MissionService.CashMult(player)
 
 	for i, spot in ipairs(arena.spots) do
 		-- v2.0: nadirlik ve robot türü sunucuda seçilir (Config.Rarities ihtimalleri)
 		local botId, rarityId = ProgressService.RollBot(arena.rng, i == 1 and forcedRarity or nil)
 		local rarity = Config.Rarities[rarityId]
-		local model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i, botId)
-		model:SetAttribute("RescueRarity", rarityId)
-		model:SetAttribute("RescueBot", botId)
-		if rarity.Order >= 3 then
-			-- Nadir ve üstü uzaktan belli olur: renkli SOS ışığı + ışık sütunu
-			model.Beacon.Color = rarity.Color
-			model.Beacon.PointLight.Color = rarity.Color
-			body.Tag.Label.Text = string.rep("★", rarity.Order - 2) .. " SOS"
-			body.Tag.Label.TextColor3 = rarity.Color
-			local top = Instance.new("Attachment")
-			top.Position = Vector3.new(0, 10 + rarity.Order * 1.5, 0)
-			top.Parent = body
-			local base = Instance.new("Attachment")
-			base.Parent = body
-			local beam = Instance.new("Beam")
-			beam.Attachment0, beam.Attachment1 = base, top
-			beam.Width0, beam.Width1 = 0.6 + rarity.Order * 0.12, 0.3
-			beam.FaceCamera = true
-			beam.Color = ColorSequence.new(rarity.Color)
-			beam.Transparency = NumberSequence.new(0.45)
-			beam.Parent = body
-		end
+		-- Kimlik, nadirlik ve ödeme teslimata kadar sunucuda kalır.
+		local model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Rescue"
 		prompt.ObjectText = "SOS Robot"
@@ -289,7 +310,7 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 	RobotService.ApplyClimb(hum, stats.Climb)
 	RobotService.ApplyHandling(hum, stats.Turn, stats.Accel)
 	MissionService.Teleport(player, arena.spawnCFrame)
-	run.cashMult, run.multInfo = MissionService.CashMult(player)
+	if run.ended then return false, "no_character" end
 	MissionService.OnNotify(player, "mission_started", { mission.Name .. " LV " .. spec.level })
 	MissionService.OnStarted(player, run)
 	MissionService.OnChanged(player)
@@ -362,8 +383,11 @@ function MissionService.Rescue(player, id)
 
 	r.state = "carried"
 	r.body:SetAttribute("SOSOwner", nil)
+	-- Seçilen robotun gerçek gövdesi yalnız başarılı kurtarmadan sonra görünür.
+	local old = r.model
+	r.model, r.body = WorldService.MakeStrandedRobot(run.arena.folder, r.body.Position, run.arena.rng, id, r.botId)
+	old:Destroy()
 	table.insert(run.carrying, id)
-	r.prompt.Enabled = false
 
 	local offset = RobotService.CargoOffset(char, #run.carrying, run.stats.Capacity)
 	setModelAnchored(r.model, true)
@@ -378,7 +402,8 @@ function MissionService.Rescue(player, id)
 	setLabel(r, "ON BOARD", Color3.fromRGB(255, 204, 52))
 
 	run.deliverPrompt.Enabled = true
-	MissionService.OnNotify(player, "pickup")
+	r.quote = math.floor(run.spec.reward * run.cashMult * r.rarity.MissionMult)
+	MissionService.OnNotify(player, "pickup", { r.botId, r.quote })
 	MissionService.OnChanged(player)
 end
 
@@ -458,7 +483,7 @@ function MissionService.Deliver(player)
 			setLabel(r, "SAVED!", Color3.fromRGB(70, 225, 125))
 
 			local rarity = r.rarity or Config.Rarities.common
-			local pay = math.floor(spec.reward * (run.cashMult or 1) * rarity.MissionMult)
+			local pay = r.quote
 			-- kurtarılan robot envantere girer (Robot Index + üs)
 			local isNew = ProgressService.AddBot(player, r.botId)
 			MissionService.OnNotify(player, "x_bot", { r.botId, r.rarityId, isNew })
@@ -507,6 +532,7 @@ function MissionService.End(player, reason)
 	run.arena.folder:Destroy()
 	slotsUsed[run.slot] = nil
 
+	RobotService.Dismount(run.character)
 	if reason == "left" then
 		return
 	end
@@ -573,6 +599,22 @@ function MissionService.Start_Loop()
 			return
 		end
 		acc = 0
+		for player, trip in pairs(departures) do
+			local char, _, root = getParts(player)
+			if char ~= trip.character then
+				MissionService.CancelDeparture(player)
+			elseif flatDistance(root.Position, trip.start) >= 2 then
+				departures[player] = nil
+				task.spawn(function()
+					local ok, reason = MissionService.Start(player, trip.mission, trip.level)
+					if not ok then
+						RobotService.Dismount(trip.character)
+						MissionService.OnNotify(player, reason)
+						MissionService.OnChanged(player)
+					end
+				end)
+			end
+		end
 		local list = {}
 		for player, run in pairs(runs) do
 			table.insert(list, { player, run })
@@ -584,6 +626,7 @@ function MissionService.Start_Loop()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player)
+		MissionService.CancelDeparture(player)
 		MissionService.End(player, "left")
 	end)
 end

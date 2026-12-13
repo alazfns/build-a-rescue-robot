@@ -1,8 +1,8 @@
--- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve pasif Gold geliri.
+-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve aktif oyun geliri.
 --  * Sunucuda 8 arsa; oyuncu girince boş bir arsa alır, çıkınca arsa boşalır.
 --  * Kurtarılan robotlar envanterde durur; üsse yerleştirilenler saniyelik Gold üretir.
 --  * Gold arsadaki toplayıcıda birikir (üst sınırlı), oyuncu TOPLA ile alır.
---  * Çevrim dışı kazanç: en çok Config.OfflineCapHours saat, Config.OfflineRate oranında.
+--  * Hareketsiz veya çevrim dışı geçen süre için üretim yapılmaz.
 --  * Diğer oyuncular üsleri ziyaret edebilir; robot almak için hiçbir istek yok (yalnız sahibi değiştirir).
 
 local Players = game:GetService("Players")
@@ -243,18 +243,18 @@ function BaseService.Build()
 	folder.Name = "Bases"
 	folder.Parent = workspace
 	local i = 0
-	for _, z in ipairs(Config.PlotRows) do
-		for _, x in ipairs(Config.PlotCols) do
+	-- İlk iki kişi karşılıklı, sonraki çiftler komşu parsellerde.
+	for _, x in ipairs(Config.PlotCols) do
+		for row, z in ipairs(Config.PlotRows) do
 			i = i + 1
-			-- arsanın önü (+Z) merkeze bakar
-			buildPlot(i, CFrame.new(x, 0, z))
+			buildPlot(i, CFrame.new(x, 0, z) * CFrame.Angles(0, row == 1 and 0 or math.pi, 0))
 		end
 	end
 	-- garajdan üslere giden yol (görsel)
 	local road = Instance.new("Part")
 	road.Name = "BaseRoad"
-	road.Size = Vector3.new(420, 0.25, 10)
-	road.CFrame = CFrame.new(0, 0.12, (Config.PlotRows[1] + Config.PlotRows[2]) / 2 + 2)
+	road.Size = Vector3.new(320, 0.25, 12)
+	road.CFrame = CFrame.new(0, 0.12, (Config.PlotRows[1] + Config.PlotRows[2]) / 2)
 	road.Color = Color3.fromRGB(58, 61, 68)
 	road.Material = Enum.Material.Asphalt
 	road.Anchored = true
@@ -416,21 +416,7 @@ function BaseService.PlayerAdded(player)
 	if not plotOf[player] then
 		assignPlot(player)
 	end
-	-- çevrim dışı kazanç
-	local now = os.time()
-	if data.Base.LastSeen > 0 and now > data.Base.LastSeen then
-		local secs = math.min(now - data.Base.LastSeen, Config.OfflineCapHours * 3600)
-		local earned = math.floor(rawIncome(player, data) * secs * Config.OfflineRate)
-		if earned > 0 then
-			data.Base.Bank = math.min(bankCap(BaseService.Income(player)), data.Base.Bank + earned)
-			task.delay(4, function()
-				if player.Parent then
-					BaseService.OnNotify(player, "offline_earned", { earned })
-				end
-			end)
-		end
-	end
-	data.Base.LastSeen = now
+	data.Base.LastSeen = os.time()
 	BaseService.Refresh(player)
 end
 
@@ -500,6 +486,7 @@ function BaseService.Collect(player)
 		return { ok = false, msg = "base_empty" }
 	end
 	data.Base.Bank = data.Base.Bank - amount
+	player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
 	data.Cash = data.Cash + amount
 	BaseService.Refresh(player)
 	BaseService.OnChanged(player)
@@ -552,25 +539,17 @@ function BaseService.State(player)
 	return { slots = BaseService.Slots(player), income = BaseService.Income(player), plot = plotOf[player] or 0 }
 end
 
----------------------------------------------------------------- gelir döngüsü
-function BaseService.Start()
-	task.spawn(function()
-		while true do
-			task.wait(1)
-			for _, player in ipairs(Players:GetPlayers()) do
-				local data = DataService.Get(player)
-				local i = plotOf[player]
-				if data and i then
-					local income = BaseService.Income(player)
-					if income > 0 then
-						data.Base.Bank = math.min(bankCap(income), data.Base.Bank + income)
-						plots[i].bankLabel.Text = "$" .. short(data.Base.Bank)
-					end
-					data.Base.LastSeen = os.time()
-				end
-			end
-		end
-	end)
+-- Yalnız sunucunun saydığı aktif saniyeler gelir üretir.
+function BaseService.Accrue(player)
+	local data = DataService.Get(player)
+	local i = plotOf[player]
+	if not data or not i then return end
+	local income = BaseService.Income(player)
+	if income > 0 then
+		local previous = data.Base.Bank
+		data.Base.Bank = math.max(previous, math.min(bankCap(income), previous + income))
+		plots[i].bankLabel.Text = "$" .. short(data.Base.Bank)
+	end
 end
 
 return BaseService

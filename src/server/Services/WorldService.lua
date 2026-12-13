@@ -1,4 +1,4 @@
--- WorldService: merkez atölyeyi, AFK eğitim istasyonlarını ve oyuncuya özel görev alanlarını kodla kurar.
+-- WorldService: garajı, güç tezgâhlarını ve Mars bölgelerini kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -20,7 +20,7 @@ if not okBots then
 	BotModels = nil
 end
 
-local WorldService = {}
+local WorldService = { Charge = function() end }
 
 local C = {
 	navy = Color3.fromRGB(25, 69, 139),
@@ -199,125 +199,6 @@ function WorldService.SetupLighting()
 	end
 end
 
----------------------------------------------------------------- Merkez + AFK istasyonları
-local stations = {} -- { stat, minX, maxX, minZ, maxZ, y }
-
-local STATION_DEFS = {
-	{ stat = "Engine", x = -75, title = "ENGINE DYNO" },
-	{ stat = "Handling", x = -45, title = "SLALOM TRACK" },
-	{ stat = "Grip", x = -15, title = "CLAW CAGE" },
-	{ stat = "Battery", x = 15, title = "CHARGING DOCK" },
-	{ stat = "Suspension", x = 45, title = "SUSPENSION RIG" },
-	{ stat = "Power", x = 75, title = "HYDRAULIC PRESS" },
-}
-
-local function buildStation(hub, def)
-	local z = 42
-	local color = Config.Stats[def.stat].Color
-	local folder = Instance.new("Model")
-	folder.Name = "Station_" .. def.stat
-	folder.Parent = hub
-
-	-- taban: 0.6 yüksek, robot rahatça çıkar
-	local pad = block(folder, "Pad", Vector3.new(16, 0.6, 16), CFrame.new(def.x, 0.3, z), C.navy, Enum.Material.SmoothPlastic)
-	decor(folder, "Rim", Vector3.new(16.4, 0.2, 16.4), CFrame.new(def.x, 0.05, z), color, Enum.Material.SmoothPlastic)
-	for _, side in ipairs({ -1, 1 }) do
-		local edge = pad.CFrame * CFrame.new(side * 7.1, pad.Size.Y / 2, 0) * CFrame.Angles(0, math.pi / 2, 0)
-		studRow(folder, edge, color, 4, 2.6, 1.35)
-	end
-
-	if def.stat == "Engine" then
-		-- koşu bandı: kayan bant (istemci dokuyu kaydırır) + silindirler
-		local belt = decor(folder, "Belt", Vector3.new(10, 0.1, 14), CFrame.new(def.x, 0.65, z), Color3.fromRGB(30, 30, 34), Enum.Material.SmoothPlastic)
-		local tex = Instance.new("Texture")
-		tex.Name = "BeltTexture"
-		tex.Face = Enum.NormalId.Top
-		tex.Texture = "rbxasset://textures/terrain/pavement.png"
-		tex.StudsPerTileU = 4
-		tex.StudsPerTileV = 4
-		tex.Transparency = 0.4
-		tex.Parent = belt
-		CollectionService:AddTag(belt, "Treadmill")
-		for _, dz in ipairs({ -7.2, 7.2 }) do
-			decor(folder, "Roller", Vector3.new(10.4, 1.2, 1.2), CFrame.new(def.x, 0.6, z + dz) * CFrame.Angles(0, 0, 0), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder, CFrame = CFrame.new(def.x, 0.6, z + dz) })
-		end
-		solid(folder, "Console", Vector3.new(6, 4, 1.4), CFrame.new(def.x, 2, z - 9), C.steel, Enum.Material.Metal)
-		decor(folder, "Screen", Vector3.new(5, 2.4, 0.1), CFrame.new(def.x, 2.6, z - 8.25), color, Enum.Material.Neon, { Transparency = 0.3 })
-	elseif def.stat == "Handling" then
-		-- dönen platform + slalom dubaları
-		local disc = decor(folder, "Turntable", Vector3.new(0.3, 12, 12), CFrame.new(def.x, 0.65, z) * CFrame.Angles(0, 0, math.rad(90)), Color3.fromRGB(60, 50, 90), Enum.Material.DiamondPlate, { Shape = Enum.PartType.Cylinder })
-		CollectionService:AddTag(disc, "Spin")
-		for i = -1, 1 do
-			for _, sx in ipairs({ -6.8, 6.8 }) do
-				decor(folder, "Cone", Vector3.new(1, 1.6, 1), CFrame.new(def.x + sx, 1.4, z + i * 5), C.orange, Enum.Material.SmoothPlastic)
-			end
-		end
-	elseif def.stat == "Grip" then
-		-- vinç kafesi: dört direk, üstte inip kalkan pençe
-		for _, c in ipairs({ { -7.3, -7.3 }, { 7.3, -7.3 }, { -7.3, 7.3 }, { 7.3, 7.3 } }) do
-			solid(folder, "CagePost", Vector3.new(1, 12, 1), CFrame.new(def.x + c[1], 6, z + c[2]), C.steel, Enum.Material.Metal)
-		end
-		decor(folder, "CageTop", Vector3.new(16, 0.8, 16), CFrame.new(def.x, 12.4, z), color, Enum.Material.Metal, { Transparency = 0.5 })
-		local claw = decor(folder, "CageClaw", Vector3.new(3, 2, 3), CFrame.new(def.x, 10.5, z), C.yellow, Enum.Material.Metal)
-		CollectionService:AddTag(claw, "Claw")
-	elseif def.stat == "Battery" then
-		for _, c in ipairs({ { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 } }) do
-			solid(folder, "Coil", Vector3.new(1.4, 7, 1.4), CFrame.new(def.x + c[1], 3.5, z + c[2]), C.steel, Enum.Material.Metal)
-			local orb = decor(folder, "CoilTop", Vector3.new(1.8, 1.8, 1.8), CFrame.new(def.x + c[1], 7.6, z + c[2]), color, Enum.Material.Neon, { Shape = Enum.PartType.Ball })
-			CollectionService:AddTag(orb, "Pulse")
-		end
-		local l = Instance.new("PointLight")
-		l.Color = color
-		l.Range = 16
-		l.Parent = pad
-	elseif def.stat == "Suspension" then
-		for i = -2, 2 do
-			decor(folder, "Bump", Vector3.new(12, 0.3, 1), CFrame.new(def.x, 0.75, z + i * 2.8), color, Enum.Material.SmoothPlastic)
-		end
-		for _, c in ipairs({ { -7, -7 }, { 7, -7 }, { -7, 7 }, { 7, 7 } }) do
-			local piston = decor(folder, "Piston", Vector3.new(1, 3, 1), CFrame.new(def.x + c[1], 1.5, z + c[2]), C.steel, Enum.Material.Metal)
-			CollectionService:AddTag(piston, "Piston")
-		end
-	elseif def.stat == "Power" then
-		solid(folder, "FrameL", Vector3.new(1.4, 14, 1.4), CFrame.new(def.x - 7.5, 7, z), C.steel, Enum.Material.Metal)
-		solid(folder, "FrameR", Vector3.new(1.4, 14, 1.4), CFrame.new(def.x + 7.5, 7, z), C.steel, Enum.Material.Metal)
-		decor(folder, "FrameTop", Vector3.new(16.4, 1.6, 2), CFrame.new(def.x, 14.2, z), C.steel, Enum.Material.Metal)
-		local head = decor(folder, "PressHead", Vector3.new(12, 1.6, 10), CFrame.new(def.x, 11.5, z), color, Enum.Material.Metal)
-		CollectionService:AddTag(head, "PressHead")
-	end
-
-	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(def.x, 9, z), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
-	-- Giriş plakaları istasyonun kendi rengini ve simgesini zeminde tekrarlar.
-	local symbols = { Engine = "»", Handling = "S", Grip = "∪", Battery = "+", Suspension = "≈", Power = "↓" }
-	local plate = decor(folder, "ApproachPlate", Vector3.new(8, 0.12, 5), CFrame.new(def.x, 0.3, z - 13), C.dark, Enum.Material.Metal)
-	local face = Instance.new("SurfaceGui")
-	face.Face = Enum.NormalId.Top
-	face.CanvasSize = Vector2.new(240, 150)
-	face.Parent = plate
-	local icon = Instance.new("TextLabel")
-	icon.Size = UDim2.fromScale(1, 1)
-	icon.BackgroundTransparency = 1
-	icon.Font = Enum.Font.GothamBlack
-	icon.TextScaled = true
-	icon.TextColor3 = color
-	icon.Text = symbols[def.stat]
-	icon.Parent = face
-	local title = billboard(anchor, def.title, color, -0.75, UDim2.new(7, 52, 1, 10), "station_" .. def.stat)
-	local sub = billboard(anchor, "AFK HERE TO LEVEL UP", Color3.fromRGB(240, 240, 255), -2.3, UDim2.new(5, 44, 0.55, 6), "afk_here")
-	sub.Name = "Sub"
-	-- Küçük piksel payı isimleri uzakta küçültür. İki satır alan tabelasının altında kalır.
-	for _, gui in ipairs({ title, sub }) do
-		gui.MaxDistance = 140
-		gui.AlwaysOnTop = false
-	end
-
-	table.insert(stations, {
-		stat = def.stat,
-		minX = def.x - 8, maxX = def.x + 8,
-		minZ = z - 8, maxZ = z + 8,
-	})
-end
-
 ---------------------------------------------------------------- v2.0: GÜÇ TEZGÂHLARI (Power Bench)
 -- Eğitim alanının arkasında ayrı bir sıra. Üstünde durdukça Güç kazanılır (ProgressService).
 -- Kilit oyuncuya göre değiştiği için yazıyı istemci günceller (BenchLabel etiketi, "Bench" özniteliği).
@@ -357,6 +238,17 @@ local function buildBench(hub, index, def, x, z)
 	bb:SetAttribute("Bench", index)
 	CollectionService:AddTag(bb, "BenchLabel")
 
+	local charge = Instance.new("ProximityPrompt")
+	charge.ActionText = "Charge • 10s"
+	charge:SetAttribute("ActionKey", "bench_charge")
+	charge.ObjectText = "Rebirth " .. index
+	charge.HoldDuration = 0.45
+	charge.MaxActivationDistance = 10
+	charge.RequiresLineOfSight = false
+	charge.Parent = folder.Pad
+	charge.Triggered:Connect(function(player)
+		WorldService.Charge(player, index)
+	end)
 	table.insert(benchZones, { index = index, minX = x - 8, maxX = x + 8, minZ = z - 7, maxZ = z + 7 })
 end
 
@@ -379,18 +271,6 @@ function WorldService.BenchAt(position)
 	for _, s in ipairs(benchZones) do
 		if position.X >= s.minX and position.X <= s.maxX and position.Z >= s.minZ and position.Z <= s.maxZ then
 			return s.index
-		end
-	end
-	return nil
-end
-
-function WorldService.StationAt(position)
-	if position.Y > 12 then
-		return nil
-	end
-	for _, s in ipairs(stations) do
-		if position.X >= s.minX and position.X <= s.maxX and position.Z >= s.minZ and position.Z <= s.maxZ then
-			return s.stat
 		end
 	end
 	return nil
@@ -465,7 +345,7 @@ function WorldService.BuildHub()
 
 	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), C.grass, Enum.Material.Concrete)
 	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), Color3.fromRGB(26, 43, 64), Enum.Material.Plastic)
-	block(hub, "YardFloor", Vector3.new(180, 0.2, 40), CFrame.new(0, 0.1, 42), Color3.fromRGB(33, 73, 92), Enum.Material.Plastic)
+
 
 	for _, x in ipairs({ -30, 30 }) do
 		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Plastic, { CastShadow = false })
@@ -529,16 +409,26 @@ function WorldService.BuildHub()
 		end
 	end
 
-	sign(hub, "TRAINING YARD", Vector3.new(30, 4, 0.5), CFrame.new(0, 12, 63), Enum.NormalId.Front, C.navy, C.cyan)
-	for _, x in ipairs({ -13, 13 }) do
-		solid(hub, "SignPost", Vector3.new(0.8, 10, 0.8), CFrame.new(x, 5, 63), C.dark, Enum.Material.Metal)
-	end
-	local yardTeal = Color3.fromRGB(47, 113, 124)
-	local yardBlue = Color3.fromRGB(54, 97, 131)
-	for index, def in ipairs(STATION_DEFS) do
-		decor(hub, "YardPlate", Vector3.new(29.6, 0.04, 39.6), CFrame.new(def.x, 0.21, 42),
-			index % 2 == 1 and yardTeal or yardBlue, Enum.Material.Plastic, { CastShadow = false })
-		buildStation(hub, def)
+	-- Garajdaki ortak önizleme. Görev seçilince oyuncunun kendi aracı kullanılır.
+	local rover = Instance.new("Model")
+	rover.Name = "MarsShuttle"
+	local bay = CFrame.new(10, 0.24, -27) * CFrame.Angles(0, math.rad(125), 0)
+	local tanks = require(Shared:WaitForChild("TankModels"))
+	tanks.Build("starter", { drive = "road_wheels", paint = C.orange, paintMaterial = Enum.Material.SmoothPlastic },
+		function(name, size, x, y, z, color, material, rot, shape)
+			return decor(rover, name, size, bay * CFrame.new(x,y,z) * (rot or CFrame.new()), color, material, shape and { Shape = shape } or nil)
+		end)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "MarsBoard"
+	prompt:SetAttribute("ActionKey", "missions")
+	prompt.ActionText = "Missions"
+	prompt.ObjectText = "MARS"
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 12
+	prompt.Parent = rover.Chassis
+	rover.Parent = hub
+	for _, x in ipairs({1,17}) do
+		decor(hub, "BayLight", Vector3.new(0.3,0.08,12), CFrame.new(x,0.27,-27), C.cyan, Enum.Material.Neon)
 	end
 	WorldService.BuildBenches(hub)
 
@@ -554,7 +444,7 @@ function WorldService.BuildHub()
 	spawn.TopSurface = Enum.SurfaceType.Smooth
 	spawn.Parent = hub
 
-	WorldService.HomeCFrame = CFrame.new(0, 5, -4)
+	WorldService.HomeCFrame = CFrame.new(0, 5, -10)
 	return hub
 end
 
@@ -564,7 +454,7 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index, botId)
 		Color3.fromRGB(120, 210, 255), Color3.fromRGB(255, 120, 150),
 		Color3.fromRGB(170, 255, 140), Color3.fromRGB(255, 220, 110), Color3.fromRGB(200, 160, 255),
 	}
-	local color = palette[(index - 1) % #palette + 1]
+	local color = palette[1]
 	local model = Instance.new("Model")
 	model.Name = "StrandedRobot" .. index
 	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
@@ -688,7 +578,7 @@ local function buildPlateau(folder, center, slope, color)
 	-- uyarı şeritleri (dikliği renkle anlatır)
 	decor(folder, "TopStripe", Vector3.new(PLATEAU_TOP + 0.1, 0.4, PLATEAU_TOP + 0.1), CFrame.new(center + Vector3.new(0, PLATEAU_H - 0.15, 0)), C.yellow, Enum.Material.SmoothPlastic)
 	local anchor = decor(folder, "SlopeLabel", Vector3.new(1, 1, 1), CFrame.new(center + Vector3.new(0, PLATEAU_H + 6, 0)), C.yellow, Enum.Material.SmoothPlastic, { Transparency = 1 })
-	billboard(anchor, "CLIMB " .. slope .. "°", C.yellow, 0, nil, "need_climb", slope)
+	billboard(anchor, "CLIMB " .. slope .. "°", C.yellow, 6, UDim2.fromOffset(120, 26), "need_climb", slope).MaxDistance = 68
 	return center + Vector3.new(0, PLATEAU_H, 0), L
 end
 
@@ -752,49 +642,30 @@ end
 
 ---------------------------------------------------------------- Görev haritaları
 -- Silüetler sınır duvarının dışındadır. Arena klasörü silindiğinde dekor da kaldırılır.
-local function ruinedSkyline(folder, origin)
-	local back = -Config.ArenaHalf - 10
-	for i, floors in ipairs({ 3, 5, 2, 4 }) do
-		local x = (i - 2.5) * 54
-		local height = floors * 6
-		local frame = CFrame.new(origin + Vector3.new(x, 0, back))
-		local color = BRICK_COLORS[i]
-		local trim = i == 3 and C.orange or C.yellow
-		for _, side in ipairs({ -11, 11 }) do
-			local top = height + (side < 0 and 7 or 2)
-			decor(folder, "BrokenPier", Vector3.new(2, top, 6), frame * CFrame.new(side, top / 2, 0), color, Enum.Material.SmoothPlastic)
-			studRow(folder, frame * CFrame.new(side, top, 0) * CFrame.Angles(0, math.pi / 2, 0), color, 2, 2.7, 1.55)
-		end
-		for floor = 1, floors do
-			decor(folder, "ExposedFloor", Vector3.new(24, 1.2, 8), frame * CFrame.new(0, floor * 6, 0),
-				floor % 2 == 0 and color or trim, Enum.Material.SmoothPlastic)
-			decor(folder, "WallBrick", Vector3.new(4.5, 4.8, 5), frame * CFrame.new(floor % 2 == 0 and -4 or 3, floor * 6 - 3, 0),
-				color, Enum.Material.SmoothPlastic)
-		end
-		decor(folder, "TwistedGirder", Vector3.new(16, 1, 1), frame * CFrame.new(-3, height + 4, 0) * CFrame.Angles(0, 0, -0.28), trim, Enum.Material.SmoothPlastic)
-		looseBrick(folder, frame * CFrame.new(-8, height + 5.4, 0) * CFrame.Angles(0, 0, -0.28),
-			Vector3.new(6.2, 2.1, 4.6), color)
-	end
-end
-
-local function floodLandmarks(folder, origin)
-	local frame = CFrame.new(origin + Vector3.new(-54, 0, -Config.ArenaHalf - 12))
-	for _, x in ipairs({ -5, 5 }) do
-		for _, z in ipairs({ -5, 5 }) do
-			decor(folder, "TowerLeg", Vector3.new(1, 28, 1), frame * CFrame.new(x, 14, z), C.red, Enum.Material.SmoothPlastic)
+-- Katmanlı bazalt sırtları ve araştırma kubbeleri. Fizik ve görev yolları değişmez.
+local function marsHorizon(folder, origin)
+	local rng = Random.new(703)
+	local rock = Color3.fromRGB(139, 56, 39)
+	local ochre = Color3.fromRGB(217, 109, 58)
+	local chalk = Color3.fromRGB(246, 218, 181)
+	for side = 0, 3 do
+		local edge = CFrame.new(origin) * CFrame.Angles(0, side * math.pi / 2, 0)
+		for i = -4, 4 do
+			local h = rng:NextInteger(21, 56)
+			local at = edge * CFrame.new(i * 34, 0, -Config.ArenaHalf - 30) * CFrame.Angles(0, rng:NextNumber(-0.3,0.3),0)
+			decor(folder,"Mesa",Vector3.new(48,h,36),at*CFrame.new(0,h/2,0),rock,Enum.Material.Slate)
+			decor(folder,"Strata",Vector3.new(41,4,32),at*CFrame.new(0,h+2,0),ochre,Enum.Material.Sandstone)
+			decor(folder,"Cap",Vector3.new(34,8,26),at*CFrame.new(0,h+8,0),rock,Enum.Material.Rock)
 		end
 	end
-	decor(folder, "Reservoir", Vector3.new(13, 18, 18), frame * CFrame.new(0, 33, 0) * STUD_ROTATION, C.cyan, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	decor(folder, "TankRim", Vector3.new(1, 19, 19), frame * CFrame.new(0, 40, 0) * STUD_ROTATION, C.yellow, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	for _, z in ipairs({ -3.2, 3.2 }) do
-		studRow(folder, frame * CFrame.new(0, 40.5, z), C.yellow, 3, 5, 3.3)
-	end
-	for _, x in ipairs({ -94, 94 }) do
-		local gauge = CFrame.new(origin + Vector3.new(x, 0, 46))
-		decor(folder, "FloodGauge", Vector3.new(2, 9, 0.6), gauge * CFrame.new(0, 4.5, 0), C.yellow, Enum.Material.SmoothPlastic)
-		for tick = 1, 4 do
-			decor(folder, "DepthMark", Vector3.new(1.3, 0.32, 0.1), gauge * CFrame.new(-0.3, tick * 2, 0.35), C.navy, Enum.Material.SmoothPlastic)
+	for _, x in ipairs({-68,72}) do
+		local at = CFrame.new(origin + Vector3.new(x,0,-114))
+		decor(folder,"Habitat",Vector3.new(25,23,25),at, chalk,Enum.Material.SmoothPlastic,{ Shape = Enum.PartType.Ball })
+		for i = 0, 7 do
+			decor(folder,"Port",Vector3.new(6,2,0.6),at*CFrame.Angles(0,i*math.pi/4,0)*CFrame.new(0,4,11.6),C.navy,Enum.Material.Glass)
 		end
+		decor(folder,"Mast",Vector3.new(0.5,13,0.5),at*CFrame.new(0,17,0),chalk,Enum.Material.Metal)
+		decor(folder,"Signal",Vector3.new(1,1,1),at*CFrame.new(0,24,0),C.cyan,Enum.Material.Neon)
 	end
 end
 
@@ -825,7 +696,7 @@ local LAYOUTS = {
 		},
 		build = function(folder, origin, rng, zones)
 			addRubbleBed(folder, origin, 0, 78, 250, 10, rng, zones, 40)
-			ruinedSkyline(folder, origin)
+
 			scatterBricks(folder, origin, {
 				{ -27, 0.75, 83, -0.4 }, { 17, 0.75, 90, 0.7 }, { -55, 0.75, 56, 0.2 },
 				{ 58, 0.75, 51, -0.6 }, { -24, 0.75, -31, 0.8 }, { 32, 0.75, -97, -0.2 },
@@ -860,7 +731,7 @@ local LAYOUTS = {
 		},
 		build = function(folder, origin, rng, zones)
 			-- sığ su bütün sokakları kaplar (girişteki yol kuru)
-			floodLandmarks(folder, origin)
+
 			decor(folder, "Water", Vector3.new(256, 1.2, 178), CFrame.new(origin + Vector3.new(0, 0.5, -38)), C.water, Enum.Material.Glass, { Transparency = 0.4 })
 			addZone(zones, "Water", origin, 0, -38, 256, 178)
 			scatterBricks(folder, origin, {
@@ -902,7 +773,7 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena_" .. owner.UserId .. "_" .. missionId
 
-	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), layout.floor, layout.floorMat)
+	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), Color3.fromRGB(192, 85, 47), Enum.Material.Sandstone)
 	local walls = {
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, -H - 1) },
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, H + 1) },
@@ -910,7 +781,7 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 		{ Vector3.new(2, 14, H * 2 + 4), Vector3.new(H + 1, 7, 0) },
 	}
 	for _, w in ipairs(walls) do
-		solid(folder, "Wall", w[1], CFrame.new(origin + w[2]), layout.wall, Enum.Material.SmoothPlastic)
+		solid(folder, "Wall", w[1], CFrame.new(origin + w[2]), Color3.fromRGB(154, 65, 41), Enum.Material.Slate)
 		decor(folder, "WallStripe", w[1] + Vector3.new(0.2, -12.6, 0.2), CFrame.new(origin + w[2] + Vector3.new(0, 5.5, 0)), C.orange, Enum.Material.SmoothPlastic)
 	end
 
@@ -962,6 +833,19 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	end
 	local deliverPoint = decor(folder, "DeliverPoint", Vector3.new(1, 1, 1), CFrame.new(padCenter + Vector3.new(0, 2.5, 0)), C.green, Enum.Material.SmoothPlastic, { Transparency = 1 })
 
+	for _, part in ipairs(folder:GetChildren()) do
+		if part:IsA("BasePart") then
+			local n = part.Name
+			if n == "RubbleBed" or n == "Gravel" or n == "LooseBrick" or n == "BrickStud" then
+				part.Color = Color3.fromRGB(129, 58, 42)
+				part.Material = Enum.Material.Slate
+			elseif n == "Column" or n == "Machine" or n == "House" or n == "Car" then
+				part.Color = Color3.fromRGB(199, 167, 141)
+				part.Material = Enum.Material.Metal
+			end
+		end
+	end
+	marsHorizon(folder, origin)
 	sign(folder, mission.Name .. "  LV " .. spec.level, Vector3.new(40, 5, 0.5), CFrame.new(origin + Vector3.new(0, 10, -H)), Enum.NormalId.Back, C.navy, C.yellow)
 
 	folder.Parent = workspace

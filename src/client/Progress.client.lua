@@ -180,7 +180,7 @@ end
 
 ---------------------------------------------------------------- durum
 local state = nil
-local recvAt = os.clock()
+
 local EMPTY = {
 	power = 0, rebirths = 0, rebirthCost = Config.RebirthCost(0), rebirthMult = 1, powerCashMult = 1,
 	nextRebirthMult = Config.RebirthMult(1), tank = "starter", tanks = { starter = true }, bots = {}, placed = {},
@@ -603,7 +603,9 @@ builders.rebirth = function(c)
 	refs.btn = button(left, "", TH.gray, UDim2.new(1, -32, 0, 62), function()
 		local mm = M()
 		if (mm.power or 0) >= (mm.rebirthCost or Config.RebirthCost(mm.rebirths or 0)) then
-			invoke("Rebirth")
+			invoke("Rebirth", nil, nil, function(result)
+				if result and result.ok and current == "rebirth" then closePanel(false) end
+			end)
 		end
 	end)
 	refs.btn.Position = UDim2.new(0, 16, 1, -78)
@@ -979,13 +981,7 @@ local function placeBot(botId)
 end
 local function bankNow()
 	local m = M()
-	local income = m.income or 0
-	local bank = (m.bank or 0) + income * (os.clock() - recvAt)
-	local cap = income * 3600 * Config.BankCapHours
-	if cap > 0 then
-		bank = math.min(bank, math.max(cap, m.bank or 0))
-	end
-	return math.floor(bank)
+	return math.floor(player:GetAttribute("ActiveBank") or m.bank or 0)
 end
 builders.bots = function(c)
 	local m = M()
@@ -1292,7 +1288,7 @@ end
 ---------------------------------------------------------------- ÖDÜLLER (günlük oynama süresi)
 local function playSeconds()
 	local pt = M().playtime or {}
-	return (pt.seconds or 0) + (os.clock() - recvAt)
+	return player:GetAttribute("ActiveSeconds") or pt.seconds or 0
 end
 local rwRefs = nil
 builders.rewards = function(c)
@@ -1598,6 +1594,7 @@ task.spawn(function()
 			benchHud.Visible = false
 			return
 		end
+		M().power = info.power
 		lastBenchAt = os.clock()
 		benchHud.Visible = true
 		benchText1.Text = L("p_bench_hud", abbr(info.gain or 0), abbr(info.power or 0))
@@ -1894,7 +1891,7 @@ end)
 ---------------------------------------------------------------- durum
 local function onState(s)
 	state = s
-	recvAt = os.clock()
+
 	updateBenchLabels()
 	updateRewardButtons()
 	updateDots()

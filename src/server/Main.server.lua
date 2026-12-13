@@ -39,9 +39,6 @@ notifyEvent.Parent = remotes
 local endedEvent = Instance.new("RemoteEvent")
 endedEvent.Name = "MissionEnded"
 endedEvent.Parent = remotes
-local trainingEvent = Instance.new("RemoteEvent")
-trainingEvent.Name = "Training"
-trainingEvent.Parent = remotes
 local milestoneEvent = Instance.new("RemoteEvent")
 milestoneEvent.Name = "Milestone"
 milestoneEvent.Parent = remotes
@@ -89,6 +86,7 @@ local function buildState(player)
 		catalog = ShopService.Catalog(player),
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
+		boarded = MissionService.Boarded(player),
 	}
 end
 
@@ -123,23 +121,21 @@ end
 
 TrainingService.OnChanged = pushState
 TrainingService.OnNotify = notify
-TrainingService.OnTraining = function(player, info)
-	if player.Parent then
-		trainingEvent:FireClient(player, info)
-	end
-end
-
 local function rebuildRobot(player)
 	local data = DataService.Get(player)
 	local char = player.Character
-	if data and char and char:FindFirstChild("HumanoidRootPart") then
-		RobotService.Build(char, data.Equipped, data.Stats, RewardService.Look(player))
+	if not data or not char then return end
+	local look = RewardService.Look(player)
+	if char:GetAttribute("Driving") and char:FindFirstChild("HumanoidRootPart") then
+		RobotService.Build(char, data.Equipped, data.Stats, look)
 		MissionService.ApplyHubStats(player)
 	end
 end
 
+MissionService.BuildVehicle = rebuildRobot
+
 TrainingService.OnLevelUp = function(player, stat)
-	if stat == "Grip" then
+	if stat == "Grip" and not MissionService.GetRun(player) then
 		rebuildRobot(player)
 	end
 	RewardService.CheckMilestones(player)
@@ -228,6 +224,12 @@ ProgressService.InMission = function(player)
 	return MissionService.GetRun(player) ~= nil
 end
 ProgressService.BenchAt = WorldService.BenchAt
+WorldService.Charge = ProgressService.Charge
+ProgressService.OnActive = function(player, moving)
+	RetentionService.ActiveSecond(player)
+	BaseService.Accrue(player)
+	if moving then TrainingService.Drive(player) end
+end
 ProgressService.BaseState = BaseService.State
 ProgressService.OnBench = function(player, info)
 	if player.Parent then
@@ -259,8 +261,10 @@ local function onCharacter(player, char)
 		return
 	end
 	RobotService.SetupHumanoid(hum)
-	RobotService.HideCharacter(char)
-	rebuildRobot(player)
+	if not char:GetAttribute("Driving") then
+		char:PivotTo(WorldService.HomeCFrame)
+		rebuildRobot(player)
+	end
 end
 
 -- İstek işleyicileri: her biri {ok, msg, args} döner
@@ -322,7 +326,7 @@ function handlers.StartMission(player, missionId, level)
 	if not Security.IsShortString(missionId, 40) or not Security.IsFiniteInt(level, 1, Config.MaxMissionLevel) then
 		return { ok = false }
 	end
-	local ok, msg, args = MissionService.Start(player, missionId, level)
+	local ok, msg, args = MissionService.Board(player, missionId, level)
 	return { ok = ok, msg = msg, args = args }
 end
 
@@ -375,7 +379,8 @@ function handlers.BuySlot(player)
 end
 
 function handlers.VisitBase(player, userId)
-	if userId ~= nil and not Security.IsFiniteInt(userId, 1, 2 ^ 53) then
+	local studioId = game:GetService("RunService"):IsStudio() and Security.IsFiniteInt(userId, -1000, -1)
+	if userId ~= nil and not studioId and not Security.IsFiniteInt(userId, 1, 2 ^ 53) then
 		return { ok = false }
 	end
 	if MissionService.GetRun(player) then
@@ -436,6 +441,7 @@ function handlers.ClaimChest(player)
 end
 
 function handlers.ReturnToGarage(player)
+	MissionService.CancelDeparture(player)
 	MissionService.End(player, "returned")
 	return { ok = true }
 end
@@ -454,6 +460,9 @@ request.OnServerInvoke = function(player, action, arg, arg2)
 	end
 	if not DataService.Get(player) then
 		return { ok = false, msg = "loading" }
+	end
+	if MissionService.Boarded(player) and action ~= "ReturnToGarage" and action ~= "GetState" then
+		return { ok = false, msg = "already_in_mission" }
 	end
 	local ok, result = pcall(handler, player, arg, arg2)
 	if not ok then
@@ -480,7 +489,6 @@ local function onPlayerAdded(player)
 	rebirths.Parent = ls
 	ls.Parent = player
 
-	TrainingService.PlayerAdded(player)
 	local profile = DataService.Load(player)
 	if not profile or not player.Parent then
 		return
@@ -491,6 +499,11 @@ local function onPlayerAdded(player)
 	RetentionService.PlayerAdded(player)
 	RewardService.CheckMilestones(player)
 
+	player.CharacterRemoving:Connect(function(char)
+		MissionService.CancelDeparture(player)
+		MissionService.End(player, "lost")
+		RobotService.Dismount(char)
+	end)
 	player.CharacterAdded:Connect(function(char)
 		onCharacter(player, char)
 	end)
@@ -511,7 +524,6 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	Security.Cleanup(player)
-	TrainingService.PlayerRemoving(player)
 	ShopService.PlayerRemoving(player)
 	RetentionService.PlayerRemoving(player)
 	ProgressService.PlayerRemoving(player)
@@ -521,11 +533,9 @@ end)
 
 Community.Start(notify, pushState)
 ProgressService.Start()
-BaseService.Start()
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
-TrainingService.Start()
 ShopService.Start()
 RetentionService.Start(function()
 	return Players:GetPlayers()

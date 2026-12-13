@@ -52,7 +52,6 @@ local selectedSlot = "Drive"
 local selectedLevel = {} -- görev id -> seçilen seviye
 local boostLeft = { power = 0, cash = 0 } -- state geldiği andaki kalan saniyeler
 local boostRecv = os.clock()
-local trainHudRef = nil
 local warnedSave = false
 
 ---------------------------------------------------------------- yardımcılar
@@ -258,7 +257,7 @@ local content = make("Frame", {
 -- Görev HUD
 local missionHud = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 84),
+	Position = UDim2.new(0.5, 0, 0, 10),
 	Size = UDim2.fromOffset(520, 104),
 	BackgroundColor3 = TH.panel,
 	BackgroundTransparency = 0.08,
@@ -454,7 +453,7 @@ local function renderRobot()
 		text(row, { Position = UDim2.fromOffset(14, 3), Size = UDim2.new(0.5, 0, 0, 24), Font = FONT_TITLE, TextSize = 20, TextColor3 = def.Color, TextXAlignment = Enum.TextXAlignment.Left,
 			Text = L("stat_" .. name) .. "  " .. L("level") .. " " .. st.Level .. "/" .. def.Max })
 		text(row, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 4), Size = UDim2.new(0.55, -14, 0, 22), Font = FONT_REG, TextSize = 14, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Right,
-			Text = L("station_" .. name) .. "  •  " .. L("eff_" .. name) })
+			Text = L("eff_" .. name) })
 		local back = make("Frame", { Position = UDim2.fromOffset(14, 30), Size = UDim2.new(1, -150, 0, 13), BackgroundColor3 = TH.bg }, row)
 		corner(back, 6)
 		local need = Config.XpToNext(st.Level)
@@ -526,7 +525,7 @@ local function renderMissions()
 				Text = L("level") .. " " .. lv .. " / " .. maxLevel })
 
 			local best = (lv == 1) and state.bestTimes and state.bestTimes[id]
-			local info = string.format("%s: %d   %s: $%d\n%s: $%d", L("robots"), spec.robots, L("reward"), spec.reward, L("bonus"), spec.bonus)
+			local info = string.format("%s: %d   %s: $%d", L("robots"), spec.robots, L("bonus"), spec.bonus)
 			if best then
 				info = info .. string.format("   %s: %.1fs", L("best"), best)
 			end
@@ -581,9 +580,6 @@ openPanel = function(name)
 	openPanelName = name
 	panel.Visible = true
 	gui:SetAttribute("ProgressClose", os.clock())
-	if trainHudRef then
-		trainHudRef.Visible = false
-	end
 	if name == "garage" then
 		renderGarage()
 	elseif name == "missions" then
@@ -647,45 +643,30 @@ Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
 	TweenService:Create(summary, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(520, 330) }):Play()
 end)
 
-local trainHud = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(460, 92),
-	BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05, Visible = false,
-}, gui)
-corner(trainHud, 16)
-trainHudRef = trainHud
-local trainStroke = stroke(trainHud, TH.orange, 3)
-local trainTitle = text(trainHud, { Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -190, 0, 30), Font = FONT_TITLE, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
-local trainRate = text(trainHud, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 8), Size = UDim2.fromOffset(160, 26), TextSize = 18, TextColor3 = TH.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
-local trainBack = make("Frame", { Position = UDim2.fromOffset(16, 46), Size = UDim2.new(1, -32, 0, 24), BackgroundColor3 = TH.bg }, trainHud)
-corner(trainBack, 12)
-local trainFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TH.orange }, trainBack)
-corner(trainFill, 12)
-local trainText = text(trainBack, { Size = UDim2.fromScale(1, 1), TextSize = 16, ZIndex = 2, Text = "" })
-
-Remotes:WaitForChild("Training").OnClientEvent:Connect(function(info)
-	if type(info) ~= "table" then
-		trainHud.Visible = false
-		return
-	end
-	local def = Config.Stats[info.stat]
-	local color = def and def.Color or TH.orange
-	trainHud.Visible = not panel.Visible
-	trainStroke.Color = color
-	trainFill.BackgroundColor3 = color
-	trainTitle.TextColor3 = color
-	trainTitle.Text = L("stat_" .. info.stat) .. "  " .. L("level") .. " " .. info.level
-	local maxed = info.level >= info.max
-	trainRate.Text = maxed and L("maxed") or L("rate", info.rate)
-	local f = maxed and 1 or math.clamp(info.xp / info.need, 0, 1)
-	TweenService:Create(trainFill, TweenInfo.new(0.9, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(f, 1) }):Play()
-	trainText.Text = maxed and L("maxed") or string.format("%d / %d XP", math.floor(info.xp), info.need)
-	if openPanelName == "robot" and state and state.stats and state.stats[info.stat] then
-		state.stats[info.stat].Xp = info.xp
-		state.stats[info.stat].Level = info.level
-	end
-end)
-
 ---------------------------------------------------------------- durum
+local lighting = game:GetService("Lighting")
+local air = lighting:FindFirstChildOfClass("Atmosphere")
+local homeTime = lighting.ClockTime
+local homeAir = air and {air.Color, air.Decay, air.Haze, air.Density}
+local tint = make("ColorCorrectionEffect", {
+	Name = "MarsDust", Enabled = false, TintColor = Color3.fromRGB(255, 221, 191),
+	Contrast = 0.05, Saturation = 0.06,
+}, lighting)
+local function marsSky(enabled)
+	if tint.Enabled == enabled then return end
+	tint.Enabled = enabled
+	lighting.ClockTime = enabled and 16.9 or homeTime
+	if air and homeAir then
+		air.Color = enabled and Color3.fromRGB(255, 168, 119) or homeAir[1]
+		air.Decay = enabled and Color3.fromRGB(185, 80, 42) or homeAir[2]
+		air.Haze = enabled and 4.2 or homeAir[3]
+		air.Density = enabled and 0.43 or homeAir[4]
+	end
+end
+
+Remotes:WaitForChild("Bench").OnClientEvent:Connect(function(info)
+	if info and info.power then powerLabel.Text = "⚡ " .. abbr(info.power) end
+end)
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
@@ -707,12 +688,10 @@ local function applyState(s)
 	end
 
 	local inRun = s.run ~= nil
-	menu:SetAttribute("InRun", inRun)
+	marsSky(inRun)
+	menu:SetAttribute("InRun", inRun or s.boarded == true)
 	missionHud.Visible = inRun
-	returnBtn.Visible = inRun
-	if inRun then
-		trainHud.Visible = false
-	end
+	returnBtn.Visible = inRun or s.boarded == true
 	if inRun then
 		panel.Visible = false
 		openPanelName = nil
@@ -726,6 +705,14 @@ local function applyState(s)
 		openPanel(openPanelName)
 	end
 
+	local hub = workspace:FindFirstChild("Hub")
+	local shuttle = hub and hub:FindFirstChild("MarsShuttle")
+	if shuttle then
+		for _, obj in ipairs(shuttle:GetDescendants()) do
+			if obj:IsA("ProximityPrompt") then obj.Enabled = not s.boarded and not inRun end
+			if obj:IsA("BasePart") then obj.LocalTransparencyModifier = s.boarded and 1 or 0 end
+		end
+	end
 	if s.saveEnabled == false and not warnedSave then
 		warnedSave = true
 		toast(L("save_disabled"), TH.red)
@@ -766,10 +753,15 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 		return -- Progress.client.lua işler
 	end
 	local color = TH.text
-	if key == "level_up" then
+	if key == "pickup" then
+		local bot = Config.Bots[args[1]]
+		local name = bot and bot.Name
+		args = { type(name) == "table" and (name[lang] or name.en) or tostring(name), tostring(args[2]) }
+		color = TH.yellow
+	elseif key == "level_up" then
 		args = { L("stat_" .. tostring(args[1])), args[2] }
 		color = TH.yellow
-	elseif key == "delivered" or key == "pickup" or key == "worker_pay" or key == "debris_cleared" then
+	elseif key == "delivered" or key == "worker_pay" or key == "debris_cleared" then
 		color = TH.green
 	elseif key == "too_far" or key == "full" or key == "nothing_to_deliver" or key == "need_power" or key == "blocked" then
 		color = TH.red
@@ -869,6 +861,11 @@ RunService:BindToRenderStep("RobotDrive", Enum.RenderPriority.Character.Value + 
 	if not hum or not hrp or hum.Health <= 0 or hrp.Anchored then
 		return
 	end
+	if not char:GetAttribute("Driving") then
+		driveFactor = 0
+		hum.AutoRotate = true
+		return
+	end
 	local base = char:GetAttribute("BaseSpeed")
 	local turn = char:GetAttribute("TurnRate")
 	local accel = char:GetAttribute("Accel")
@@ -919,6 +916,14 @@ end)
 local function onCharacter(char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if hum then
+		local function refreshMode()
+			if not char:GetAttribute("Driving") then
+				hum.WalkSpeed = 16
+				hum.AutoRotate = true
+			end
+		end
+		char:GetAttributeChangedSignal("Driving"):Connect(refreshMode)
+		refreshMode()
 		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	end
 end
@@ -938,23 +943,16 @@ for _, p in ipairs(CollectionService:GetTagged("SOSBeacon")) do
 	pulse(p)
 end
 
--- Eğitim istasyonu animasyonları (yalnız görsel)
+-- Dünya etiketleri ve çevre efektleri
 local function animateTag(tag, fn)
 	CollectionService:GetInstanceAddedSignal(tag):Connect(fn)
 	for _, p in ipairs(CollectionService:GetTagged(tag)) do
 		fn(p)
 	end
 end
-local belts = {}
-animateTag("Treadmill", function(part)
-	local tex = part:FindFirstChildOfClass("Texture")
-	if tex then
-		table.insert(belts, tex)
-	end
-end)
-RunService.Heartbeat:Connect(function(dt)
-	for _, tex in ipairs(belts) do
-		tex.OffsetStudsV = (tex.OffsetStudsV + dt * 14) % 4
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
+	if prompt.Name == "MarsBoard" and who == player and state and not state.run and not state.boarded then
+		openPanel("missions")
 	end
 end)
 animateTag("LocLabel", function(bb)

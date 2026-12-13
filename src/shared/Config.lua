@@ -102,8 +102,8 @@ Config.Parts = {
 	},
 }
 
----------------------------------------------------------------- Robot seviyeleri (AFK eğitim)
--- Her özellik garajdaki kendi istasyonunda, robot üstünde beklerken XP toplar.
+---------------------------------------------------------------- Robot seviyeleri (Mars sürüşü)
+-- Görevde hareket etmek robot özelliklerini geliştirir.
 -- Eğitim hızı: o özelliğe bağlı parçanın kademesi + kurtarılan robot (işçi) bonusu.
 Config.StatOrder = { "Engine", "Handling", "Grip", "Battery", "Suspension", "Power" }
 Config.Stats = {
@@ -168,7 +168,7 @@ Config.Starter = {
 	{ Id = "start", Goal = 1, Cash = 50, Text = { en = "Start a mission (MISSIONS)", tr = "Bir görev başlat (GÖREVLER)" } },
 	{ Id = "rescue", Goal = 3, Cash = 75, Text = { en = "Rescue 3 robots", tr = "3 robot kurtar" } },
 	{ Id = "complete", Goal = 1, Cash = 100, Text = { en = "Complete a mission", tr = "Bir görevi bitir" } },
-	{ Id = "train", Goal = 1, Cash = 100, Text = { en = "Level up at a TRAINING YARD station", tr = "EĞİTİM ALANI'nda bir istasyonda seviye atla" } },
+	{ Id = "train", Goal = 1, Cash = 100, Text = { en = "Level up by driving on Mars", tr = "Mars’ta sürüşle seviye atla" } },
 	{ Id = "buy", Goal = 1, Cash = 50, Text = { en = "Buy a new part in GARAGE", tr = "GARAJ'dan yeni bir parça al" } },
 	{ Id = "level2", Goal = 1, Cash = 200, Text = { en = "Complete a mission at LV 2", tr = "Bir görevi SV 2'de bitir" } },
 	{ Id = "stars", Goal = 5, Cash = 150, Text = { en = "Collect 5 stars", tr = "5 yıldız topla" } },
@@ -248,7 +248,7 @@ Config.PetOrder = { "scout", "spark", "magnet" }
 
 -- Günlük görevler (her gün 3 tane)
 Config.Quests = {
-	train = { Goal = 600, Reward = 300, Text = { en = "Train for 10 minutes", tr = "10 dakika eğit" } },
+	train = { Goal = 600, Reward = 300, Text = { en = "Drive on Mars for 10 minutes", tr = "Mars’ta 10 dakika sür" } },
 	rescue = { Goal = 5, Reward = 300, Text = { en = "Rescue 5 robots", tr = "5 robot kurtar" } },
 	debris = { Goal = 2, Reward = 250, Text = { en = "Clear 2 debris", tr = "2 enkaz kaldır" } },
 	stars = { Goal = 3, Reward = 400, Text = { en = "Earn 3 stars", tr = "3 yıldız kazan" } },
@@ -277,7 +277,7 @@ end
 ---------------------------------------------------------------- v0.3: Robux
 -- ID 0 = kapalı, mağazada görünmez. Gerçek ID'ler Creator Dashboard'da ürün açılınca yazılır.
 Config.GamePasses = {
-	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "All training stations twice as fast, forever", tr = "Bütün istasyonlar kalıcı 2 kat hızlı" } },
+	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "Double driving XP, forever", tr = "Kalıcı 2 kat sürüş XP’si" } },
 	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "[VIP] tag, x1.25 Gold, +2 base slots, VIP skin and sparkle", tr = "[VIP] etiketi, x1,25 Gold, +2 üs yeri, VIP skin ve pırıltı" } },
 	mvp = { Id = 0, Order = 3, Name = { en = "MVP", tr = "MVP" }, Desc = { en = "Everything in VIP, [MVP] tag, x1.5 Gold, +4 base slots, MVP skin and aura", tr = "VIP'in hepsi, [MVP] etiketi, x1,5 Gold, +4 üs yeri, MVP skin ve aura" } },
 	premiumbench = { Id = 0, Order = 4, Name = { en = "Premium Bench", tr = "Premium Tezgâh" }, Desc = { en = "Unlocks the premium power bench", tr = "Premium güç tezgâhını açar" } },
@@ -300,18 +300,18 @@ Config.MaxMissionLevel = 10
 
 Config.Missions = {
 	rubble_run = {
-		Id = "rubble_run", Order = 1, Name = "RUBBLE RUN", Hazard = "Rubble",
+		Id = "rubble_run", Order = 1, Name = "MARS • ARES", Hazard = "Rubble",
 		BaseRobots = 3, MaxRobots = 7, RewardPerRobot = 150, CompletionBonus = 200,
 		XpPerRobot = 10, XpBonus = 30, Unlocks = "flood_zone", StartUnlocked = true,
 		Hard = { "plateau", "room" },
-		Desc = { en = "A damaged robot factory. Rubble piles and collapsed rooms.", tr = "Hasarlı robot fabrikası. Enkaz tepeleri ve çökmüş odalar." },
+		Desc = { en = "Ares crater. Search the rubble around the Mars station.", tr = "Ares krateri. Mars istasyonunun çevresindeki enkazı ara." },
 	},
 	flood_zone = {
-		Id = "flood_zone", Order = 2, Name = "FLOOD ZONE", Hazard = "Water",
+		Id = "flood_zone", Order = 2, Name = "MARS • VALLES", Hazard = "Water",
 		BaseRobots = 4, MaxRobots = 8, RewardPerRobot = 230, CompletionBonus = 320,
 		XpPerRobot = 15, XpBonus = 45, StartUnlocked = false,
 		Hard = { "island", "room", "plateau" },
-		Desc = { en = "Flooded streets. Deep water needs floats.", tr = "Su basmış sokaklar. Derin su için yüzdürücü gerekir." },
+		Desc = { en = "Valles ice melt. Equip floats for deep water.", tr = "Valles buzulları eridi. Derin su için yüzdürücü gerekir." },
 	},
 }
 
@@ -449,7 +449,7 @@ Config.Benches = {
 	{ Id = "b5", Rebirths = 10, Power = 120, Color = Color3.fromRGB(255, 190, 50) },
 	{ Id = "premium", Pass = "premiumbench", Power = 20, Color = Color3.fromRGB(255, 70, 160) },
 }
-Config.BenchRowZ = 96
+Config.BenchRowZ = 38
 Config.BenchX = { -75, -45, -15, 15, 45, 75 }
 Config.RebirthBase = 500
 Config.RebirthGrowth = 2.2
@@ -594,10 +594,10 @@ Config.BaseMaxSlots = 16
 Config.SlotPrices = { 2500, 7500, 20000, 60000 } -- Gold ile açılan 4 ek yer
 Config.RebirthSlots = { 3, 6, 10 }              -- bu Rebirth sayılarında +1 yer
 Config.OfflineCapHours = 2
-Config.OfflineRate = 0.25                        -- çevrim dışı kazanç oranı (13 Aralık: 0.5 → 0.25, denge deneyi)
+Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
-Config.PlotRows = { -140, -215 }
-Config.PlotCols = { -150, -50, 50, 150 }
+Config.PlotRows = { 99, 175 }
+Config.PlotCols = { -40, 40, -120, 120 }
 
 -- Global liderlik panoları (OrderedDataStore)
 Config.BoardOrder = { "cash", "power", "rebirths", "rescued", "playtime" }
