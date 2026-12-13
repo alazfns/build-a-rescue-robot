@@ -64,6 +64,18 @@ local function part(parent, name, size, cf, color, material)
 	}, parent)
 end
 
+local function decor(parent, name, size, cf, color, material, shape)
+	local piece = part(parent, name, size, cf, color, material)
+	piece.CanCollide = false
+	piece.CanQuery = false
+	piece.CanTouch = false
+	piece.CastShadow = false
+	if shape then
+		piece.Shape = shape
+	end
+	return piece
+end
+
 local function buildBoard(folder, key, cf)
 	local def = Config.Boards[key]
 	local W, H = 30, 34
@@ -182,6 +194,47 @@ function LeaderboardService.Refresh(key)
 	end
 end
 
+-- Podyumun üstü alt çerçeveden (4,7) aşağıda kalır. Yerel -Z bulvara bakar.
+local function buildStage(folder, frame, color)
+	local stage = make("Folder", { Name = "BoardStage" }, folder)
+	local ink = Color3.fromRGB(26, 39, 61)
+	local v, cf = Vector3.new, CFrame.new
+	decor(stage, "Podium", v(35, 0.4, 10), frame * cf(0, 0.2, -1), ink)
+	decor(stage, "PodiumTrim", v(33, 0.1, 1), frame * cf(0, 0.43, -5), color, Enum.Material.Neon)
+
+	local upright = CFrame.Angles(0, 0, math.pi / 2)
+	for rank, x in ipairs({ 0, 6.4, -6.4 }) do
+		local h = 4.2 - rank * 0.7
+		local step = decor(stage, "Rank" .. rank, v(6.2, h, 3.8), frame * cf(x, 0.4 + h/2, -2.4), MEDAL[rank])
+		local face = make("SurfaceGui", {
+			Name = "Place", Face = Enum.NormalId.Front, MaxDistance = 110, LightInfluence = 0.3,
+			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 20,
+		}, step)
+		make("TextLabel", {
+			Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = tostring(rank),
+			TextColor3 = ink, Font = Enum.Font.GothamBlack, TextScaled = true,
+		}, face)
+		for _, offset in ipairs({ -1.5, 1.5 }) do
+			decor(stage, "PodiumStud", v(0.36, 1.8, 1.8), frame * cf(x + offset, h + 0.58, -2.4) * upright,
+				MEDAL[rank], Enum.Material.SmoothPlastic, Enum.PartType.Cylinder)
+		end
+	end
+
+	for _, side in ipairs({ -1, 1 }) do
+		local x = side * 13
+		decor(stage, "SpotBase", v(3.4, 1.4, 3), frame * cf(x, 1.1, -2.8), color)
+		local aim = frame * CFrame.lookAt(v(x, 2.4, -2.8), v(0, 1.5, -4.6))
+		decor(stage, "BoardSpot", v(2.2, 2.2, 2.8), aim, ink, Enum.Material.Metal)
+		local lens = decor(stage, "SpotLens", v(1.7, 1.7, 0.18), aim * cf(0, 0, -1.45), color, Enum.Material.Neon)
+		make("SpotLight", {
+			Face = Enum.NormalId.Front, Color = color, Brightness = 1.1, Range = 14, Angle = 64, Shadows = false,
+		}, lens)
+		-- Yolun üstünde kalan iki köşe şeridi, ortada açık giriş.
+		decor(stage, "FloorAccent", v(8, 0.05, 0.65), frame * cf(side * 11, 0.16, -10), color)
+		decor(stage, "FloorEdge", v(0.65, 0.05, 4), frame * cf(side * 14.675, 0.16, -7.675), color)
+	end
+end
+
 -- Bulvarın iki ucunda, merkeze dönük üç ve iki pano.
 function LeaderboardService.Build()
 	local folder = Instance.new("Folder")
@@ -193,9 +246,7 @@ function LeaderboardService.Build()
 		local z = mid + (i <= 3 and i - 2 or i - 4.5) * 44
 		local frame = CFrame.new(side * 262, 0, z) * CFrame.Angles(0, side * math.pi / 2, 0)
 		buildBoard(folder, key, frame)
-		local pad = part(folder, "Podium", Vector3.new(35, 0.4, 10), frame * CFrame.new(0, 0.2, -1), Color3.fromRGB(26,39,61))
-		local rim = part(folder, "PodiumTrim", Vector3.new(33, 0.1, 1), frame * CFrame.new(0, 0.43, -5), Config.Boards[key].Color, Enum.Material.Neon)
-		pad.CanCollide, rim.CanCollide = false, false
+		buildStage(folder, frame, Config.Boards[key].Color)
 	end
 end
 

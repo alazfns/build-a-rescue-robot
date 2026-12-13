@@ -75,8 +75,7 @@ Kod degistirme; hata bulursan yalniz rapor et. Sonuclari TEST.md'nin en ustune v
 
 ---
 
-## Beklemede: görsel paket (tuğla tarzına göre, istersen M1-M2 arasında)
-`GOREVLER.md` → Y2 (güç tezgâhları süsü), Y3 (eğitim istasyonlarının kimliği), Y4 (pano çevresi). Kural:
-- Konumlar, bölgeler ve `solid` parçalar değişmez.
-- Yalnız çarpışmasız dekor eklenir.
-- Telefonda 60 fps hedefi.
+## Görsel paket · 14 Aralık 2026
+- [~] Y2 ve Y3 güncel haritaya uygulanmıyor. Güç tezgâhı sırası ve eğitim sahası önceki sürümlerde kaldırıldı.
+- [x] Y4 pano çevresi tamamlandı. Beş panonun mevcut yüzeyleri, konumları ve çarpışmaları korundu.
+- [ ] Fiziksel telefonda 60 FPS hedefini ölç. [Test kaydı](TEST.md)

@@ -1,3 +1,9 @@
+## 2026-12-14 · [yagiz] · Y4 liderlik panoları
+- [x] LeaderboardService beş panonun önüne 2–1–3 sıralı tuğla podyum, kategori renkli zemin ve gölgesiz spotlar kuruyor. Pano yüzeyleri, veri akışı ve katı parçalar korundu.
+- [~] Y2 ve Y3 için hedef kalmadı. K1 güç tezgâhlarını kaldırdı. TrainingService artık Mars sürüşüyle gelişim sağlıyor. Eski alanlar geri getirilmedi. GOREVLER.md ile GOREV-YAGIZ.md güncellendi.
+- Denendi. Studio Play, derleme ve luacheck geçti. Birim testleri 57/58, bilinen kozmetik testi başarısız. Ayrıntılar TEST.md içinde.
+- Denenmedi. Fiziksel telefon ve sekiz dolu üs performansı. Sonraki ölçüm mobil cihazda yapılmalı.
+
 ## 2026-12-13 · [codex] · K3 katlı üs
 - Tek tek yuva satın alma yerine 8 + 8 + 10 yuva ve iki çarpışmalı yan rampa geldi. Kat 1 ücretsiz. Robot Üssü panelinde kilitli yuvalar, sıradaki katın fiyatı ve eksik Gold gösteriliyor. Kat sırası, ücret ve kullanılabilir yuvalar sunucuda, işlemler yalnız çağıranın profiline uygulanıyor. K1 üs bölgesinin tavanı 40 stud oldu. K2 parkı ve kasa üst katların dışında kaldı.
 - **Fiyatlar.** Config.BaseFloors içinde Kat 2 için 10.000, Kat 3 için 30.000 Gold seçtim. Eski 2.500 + 7.500 ve bunlara 20.000 eklenmiş toplamları kullandım. Sıradan robot başına 0,5 Gold/sn ile 8 ve 16 dolu yuvada yaklaşık 42 ve 63 aktif dakika gerekir. Nadir robotlar ve görevler süreyi kısaltır. İki tutar da ayrı Mars EconomyConfig kataloğundaki 60.000 sınırının altında. O katalogdaki 700–3.500 fiyatları tek yuva içindi, katalog değişmedi.

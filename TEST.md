@@ -1,3 +1,10 @@
+# 14 Aralık 2026 · [yagiz] · Y4 podyum kontrolü
+
+- Tek geçici Studio Play kopyasında beş yüzeyin konumu, yönü ve katı paneli doğrulandı. Podyumlar önden 2–1–3 sıralı. Döndürülmüş silindirlerin dünya eksenindeki yüksekliği hesaba katıldığında tüm süsler 4,7 stud sınırının altında.
+- Y4verified çıktısı 105 sabit dekor parçası (önceden var olan 10 parça dahil) ve 10 gölgesiz spot gösterdi. Dekorların çarpışma, dokunma, sorgu ve gölge özellikleri kapalı. Pano verilerine müdahale edilmedi.
+- 1452 × 764 masaüstü Studio görüntüsünde 3 saniye ısınmanın ardından 18 saniye RenderStepped ortalaması 59,73 FPS. Bu ölçüm yalnız pano görünümlerini kapsıyor. Fiziksel telefon ve sekiz dolu üs denenmedi.
+- 42 kaynak derlenmiş XML ile eşleşti. Geçici kamera ve denetim betikleri dağıtımda yok. Son turda CreatorError görülmedi. 58 birim testinin 57’si geçti. Config_Test içindeki fx_neon ve fx_smoke sıfır olasılık hatası önceki sürümden devam ediyor.
+
 # 13 Aralık 2026 · [yagiz] · Uzay limanı ve sıralama
 
 - Studio Play geçici kamera kopyasında PORTCHECK 356 dekor parçası ve 8 üs bildirdi. İlk iki z merkezi 106 ve 230. Üstten yerleşim ve bulvar iki yönden incelendi.

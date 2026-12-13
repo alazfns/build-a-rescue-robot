@@ -20,11 +20,11 @@ Kurallar `AGENTS.md`'de. Her görev ayrı commit; bitince `GUNLUK.md`'ye not ve 
 - [ ] **Y6.** Tezgâh ağ trafiğini azalt (`ProgressService`).
 - [ ] **Y7.** Ekonomi denge raporu (Python simülasyonu, kod değişikliği yok).
 
-## Codex-Y (Yağız): görsel paket (BEKLEMEDE: önce T1 tuğla tarzı bitecek, sonra bu tarza göre)
+## Codex-Y (Yağız): görsel paket · 14 Aralık 2026
 - [~] **Y1. Robot üsleri.** → Codex-A T4 olarak yapıyor. Arsalar düz zemin ve duvar. Tycoon hissi ver: çit ya da alçak duvar, giriş kapısı, pad'lerin altında şarj ünitesi, toplayıcıya kasa görünümü. Pad konumları ve boyutları değişmez. Arsa başına en fazla 40 yeni parça, hepsi çarpışmasız dekor.
-- [ ] **Y2. Güç tezgâhları sırası.** Halter, ağırlık rafı, zemin çizgileri, kademe arttıkça daha gösterişli. Tezgâh bölgeleri (`benchZones`) ve konumlar değişmez.
-- [ ] **Y3. Eğitim istasyonları.** `PLAN.md` → "Codex: görsel" 2. madde: her istasyona kendi kimliği. Konumlar değişmez.
-- [ ] **Y4. Liderlik panoları çevresi.** Podyum, spot ışığı, zemin. Pano yüzeyine dokunma.
+- [~] **Y2.** K1 güç tezgâhı sırasını kaldırdığı için uygulanmıyor. Garajdaki montaj masası farklı bir nesne.
+- [~] **Y3.** Eski eğitim alanı kaldırıldı. Oyuncular Mars sürüşünde gelişiyor. Haritada süslenecek istasyon bulunmuyor.
+- [x] **Y4.** Beş panoya madalya podyumu, spotlar ve zemin işaretleri eklendi. [Studio kontrolü](TEST.md).
 - Her iş için: `python tools/build_rbxlx.py`, Studio'da Play, konsolda kırmızı hata yok, ekran görüntüsü. Telefonda 60 fps hedefi: az parça, az Neon.
 
 ## Codex-A (Alaz, Claude üzerinden)
