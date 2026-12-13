@@ -26,6 +26,8 @@ Sinirlar: DataVersion degismez; kayit semasina yeni ZORUNLU alan ekleme (gerekir
 Her degisiklik icin birim testi (src/tests/Cases). 'python tools/build_rbxlx.py' ve 'python tools/luacheck.py <degisen dosyalar>' calistir; Studio'da ServerStorage.UnitTest'i calistir. Studio'da test kopyasini KAYDETME, bitince kapat. GUNLUK.md'nin en ustune [yagiz] girdisi (denendi / denenmedi ayri). Bitince DUR. Son mesajda: G1'in neyi karsiladigi, ne eklendigi, test sonucu (Turkce, kisa).
 ```
 
+- [x] M2 Mars 05, Studio 7/7. [Farklar](docs/mars/SAYI-FARKLARI.md)
+
 ## M2: Mars 05, sayısal sözleşme (M1 commit'lendikten sonra)
 ```
 Calisma klasoru bu repo. Once DEVIR.md, AGENTS.md, docs/mars/PLAN.md (05) ve docs/mars/ECONOMY.md'yi oku.

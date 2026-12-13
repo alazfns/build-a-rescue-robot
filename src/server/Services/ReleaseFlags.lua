@@ -16,4 +16,15 @@ function ReleaseFlags.IsEnabled(name)
 	return enabled[name] == true
 end
 
+-- Yeni servisler bu kapıdan katalogları alır. v2.0 modunda yükleme yok.
+function ReleaseFlags.GetMarsCatalogs()
+	if not ReleaseFlags.IsEnabled("MarsOpenWorld") then return nil end
+	local shared = game:GetService("ReplicatedStorage").Shared
+	return {
+		Economy = require(shared.EconomyConfig),
+		Robots = require(shared.RobotCatalog),
+		Planets = require(shared.PlanetCatalog),
+	}
+end
+
 return ReleaseFlags

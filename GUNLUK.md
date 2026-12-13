@@ -1,5 +1,10 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [yagiz] · M2 Mars 05
+- EconomyConfig, RobotCatalog, PlanetCatalog ve ReleaseFlags.GetMarsCatalogs eklendi. Eski Config, DataVersion ve varsayılan anahtarlar değişmedi. [Fark tablosu](docs/mars/SAYI-FARKLARI.md).
+- Denendi. Derleme ve beş dosyanın luacheck kontrolü geçti. Studio Play’de Economy_Test 7/7. T09, T10 (1 milyon çekilişte 2.027 Secret), T13, T16 ve T17 sayısal kontrolleri geçti. Genel 45/46. Bilinen fx_neon, fx_smoke testi kırmızı.
+- Denenmedi. Henüz bağlanmamış Mars servisleri ve canlı ödeme. Eski moda yeni fiyat uygulanmadı.
+
 ## 2026-12-13 · [yagiz] · M1, Mars 03–04 kayıt kilidi ve fişler
 - G1’in yazma sırası ve profil kopyası korundu. DataService her yüklemede ayrı kilit belirteci kullanıyor. Yazma işlemi dönen sahipliği, işlem kimliğini ve revision değerini doğruluyor. Kilit süresi 120 sn, yenileme 60 sn. Üç denemede kayıt doğrulanamazsa oturumda kayıt ve satış kapanır, yeniden giriş gerekir.
 - ShopService ve istemci kayıt kapalıyken satın almayı engelliyor. Fişler 50 kayıtta kesilmiyor. DataVersion 5, ekonomi değerleri ve ürün ID’leri aynı. Yeni alanlar profil zarfında, eski kayıtlarda zorunlu değil.

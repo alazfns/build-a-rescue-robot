@@ -33,7 +33,7 @@ P0 güvenlik ve ana oynanış, P1 pilot, P2 genişletme ve gelir, P3 sonraki iç
 - [x] **02 · P0 · Özellik anahtarları.** 01 sonrası. `src/server/Main.server.lua` ve `K/Config.lua`, yeni `S/ReleaseFlags.lua`. Açık dünya, v6 yazımı, mağaza ve çevrimdışı deney bağımsız ve başlangıçta kapalı. Eski akış T01 ile değişmeden çalışır. Kapalı ürün istemi yok.
 - [ ] **03 · P0 · Kayıt kilidi.** 02 sonrası. `S/DataService.lua`, yeni `T/Session_Test.lua`. Tek yazma kuyruğu, kilit nesli, revision, doğrulanmış yazma ve zaman payı. T20 ile yabancı yazma başarı sayılamaz. T30 kısa kesinti deneyi geçer.
 - [ ] **04 · P0 · Makbuz güvenliği.** 03 sonrası. `S/ShopService.lua` ve DataService, yeni `S/ReceiptService.lua` ile `T/Receipt_Test.lua`. Kayıtsızken ticaret kapalı. T18–19'da kalıcı teslim bir kez. Eski ürün eşlemesi korunur.
-- [ ] **05 · P0 · Sayısal sözleşme.** 02 sonrası. `K/Config.lua`, yeni `K/EconomyConfig.lua`, `K/RobotCatalog.lua`, `K/PlanetCatalog.lua`, `T/Economy_Test.lua`. 21 mevcut anahtar, tüm bedeller ve 7 sınıf tanımlı. T09–10, T13, T16–17 ve formül denetimi geçer. Eski modda fiyatlar değişmez.
+- [x] **05 · P0 · Sayısal sözleşme.** 02 sonrası. `K/Config.lua`, yeni `K/EconomyConfig.lua`, `K/RobotCatalog.lua`, `K/PlanetCatalog.lua`, `T/Economy_Test.lua`. 21 mevcut anahtar, tüm bedeller ve 7 sınıf tanımlı. T09–10, T13, T16–17 ve formül denetimi geçer. Eski modda fiyatlar değişmez.
 - [ ] **06 · P0 · Göç provası.** 03, 04 ve 05 sonrası. `S/DataService.lua` ve Config, yeni `S/ProfileMigration.lua`, `T/Migration_Test.lua`. Sentetik v4/v5 kopyasıyla T21–22. Kök kayıt sorumlusu onayı ve köprü okuyucusu gelmeden canlı DataVersion değişmez.
 
 ### B · İlk oynanabilir rota
