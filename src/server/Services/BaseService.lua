@@ -25,14 +25,11 @@ BaseService.OnNotify = function() end
 BaseService.GoldMult = function()
 	return 1
 end
-BaseService.HasPremiumSlots = function()
-	return 0
-end
 BaseService.Teleport = function() end
 
 local plots = {}      -- [i] = { cf, folder, owner, pads = {}, bankLabel, nameLabel }
 local plotOf = {}     -- [player] = i
-local PAD_COLS, PAD_ROWS = 4, 4
+local FLOOR_HEIGHT = 14
 
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -80,11 +77,46 @@ local function short(n)
 	return tostring(n)
 end
 
--- pad'in arsa içindeki yeri (4x4 ızgara, girişe yakın sıra 1-4)
-local function padOffset(i)
-	local col = (i - 1) % PAD_COLS
-	local row = math.floor((i - 1) / PAD_COLS)
-	return CFrame.new((col - 1.5) * 14, 0, 14 - row * 11)
+-- Üst katların ön kenarı z=18'de biter. Park, kasa ve kapı açıkta kalır.
+-- Rampalar sırayla sağ ve solda, +12'den -16'ya yükselir. Son 12 stud düz sahanlıktır.
+local function buildUpperFloor(folder, cf, level, navy, blue, yellow)
+	local side = level == 2 and 1 or -1
+	local y = (level - 1) * FLOOR_HEIGHT
+	local deck = make("Model", { Name = "Floor" .. level }, folder)
+	local function slab(name, size, x, dy, z, color)
+		return part(deck, name, size, cf * CFrame.new(x, y + dy, z), color)
+	end
+	slab("Deck", Vector3.new(62, 1, 46), -5 * side, -0.1, -5, navy)
+	slab("Landing", Vector3.new(10, 1, 12), side * 31, -0.1, -22, navy)
+	slab("BackRail", Vector3.new(72, 2.6, 0.6), 0, 1.7, -27.7, blue)
+	slab("SideRail", Vector3.new(0.6, 2.6, 45), -side * 35.7, 1.7, -5, blue)
+	local front = slab("FrontRail", Vector3.new(62, 2.4, 0.6), -5 * side, 1.6, 17.7, blue)
+	local face = make("SurfaceGui", { Face = Enum.NormalId.Back, MaxDistance = 180,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 18 }, front)
+	local number = label(face, { TextColor3 = yellow })
+
+	local ramp = Instance.new("Model")
+	ramp.Name = "Ramp" .. level
+	local length = math.sqrt(28 * 28 + FLOOR_HEIGHT * FLOOR_HEIGHT)
+	local slope = cf * CFrame.new(side * 31, y + 0.4 - FLOOR_HEIGHT / 2, -2)
+		* CFrame.Angles(math.atan(FLOOR_HEIGHT / 28), 0, 0)
+	part(ramp, "Slope", Vector3.new(10, 0.6, length), slope * CFrame.new(0, -0.3, 0), blue)
+	for _, edge in ipairs({ -1, 1 }) do
+		part(ramp, "Handrail", Vector3.new(0.4, 2, length), slope * CFrame.new(edge * 4.8, 1, 0), yellow)
+	end
+	local marker = part(ramp, "Direction", Vector3.new(5, 0.04, 7), slope * CFrame.new(0, 0, 10), blue, nil, false)
+	local top = make("SurfaceGui", { Face = Enum.NormalId.Top, MaxDistance = 85, LightInfluence = 0 }, marker)
+	label(top, { Text = "↑  " .. level, TextColor3 = yellow })
+	return { deck = deck, ramp = ramp, front = front, number = number, color = blue }
+end
+
+local function showFloors(plot, floors)
+	for level, f in pairs(plot.upper) do
+		local open = level <= floors
+		f.ramp.Parent = open and f.deck or nil
+		f.front.Color = open and f.color or Color3.fromRGB(64, 77, 96)
+		f.number.Text = (open and "▲  " or "🔒  ") .. string.format("%02d", level)
+	end
 end
 
 ---------------------------------------------------------------- arsa kurulumu
@@ -152,7 +184,7 @@ local function buildPlot(index, cf)
 	local back = part(folder, "BackWall", Vector3.new(76, 10, 1.4), cf * CFrame.new(0, 5, -31), navy)
 	back.CollisionGroup = "Solid"
 	brickWall(back, Enum.NormalId.Back, 6)
-	local sign = part(folder, "Sign", Vector3.new(34, 7, 0.6), cf * CFrame.new(0, 13, -31), navy)
+	local sign = part(folder, "Sign", Vector3.new(34, 4.5, 0.6), cf * CFrame.new(0, 12.25, 30.2), navy)
 	sign.CollisionGroup = "Solid"
 	local sg = make("SurfaceGui", { Face = Enum.NormalId.Back, SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 30, LightInfluence = 0 }, sign)
 	tile(sg, 0, 0.04, 1, 0.045, orange)
@@ -182,24 +214,30 @@ local function buildPlot(index, cf)
 		end
 	end
 
-	local pads = {}
-	local studRotation = CFrame.Angles(0, 0, math.pi / 2)
-	local dockColor = Color3.fromRGB(56, 104, 127)
-	for i = 1, Config.BaseMaxSlots do
-		local localPad = padOffset(i)
-		local pcf = cf * localPad
-		local pad = part(folder, "Pad" .. i, Vector3.new(9, 0.5, 8), pcf * CFrame.new(0, 0.45, 0), navy, Enum.Material.SmoothPlastic, false)
-		local rim = part(folder, "PadRim" .. i, Vector3.new(9.4, 0.2, 8.4), pcf * CFrame.new(0, 0.25, 0), Color3.fromRGB(90, 98, 120), Enum.Material.Neon, false)
-		brick("ChargerBase" .. i, Vector3.new(10.8, 0.22, 10.1), localPad * CFrame.new(0, 0.12, 0.45), dockColor)
-		for _, x in ipairs({ -2.7, 2.7 }) do
-			local stud = brick("ChargerStud", Vector3.new(0.36, 1.25, 1.25),
-				localPad * CFrame.new(x, 0.40, 4.83) * studRotation, dockColor)
-			stud.Shape = Enum.PartType.Cylinder
-			stud.CastShadow = false
+	local upper, pads = {}, {}
+	for _, x in ipairs({ -25.4, 25.4 }) do
+		for _, z in ipairs({ -26.5, 16.5 }) do
+			brick("Support", Vector3.new(1.5, 2 * FLOOR_HEIGHT, 1.5), CFrame.new(x, FLOOR_HEIGHT, z), blue)
 		end
-		local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 80)
-		local info = label(bb, { Text = "" })
-		pads[i] = { cf = pcf, pad = pad, rim = rim, info = info, model = nil, bot = nil }
+	end
+	for level, def in ipairs(Config.BaseFloors) do
+		if level > 1 then
+			upper[level] = buildUpperFloor(folder, cf, level, navy, blue, yellow)
+		end
+		local parent = level == 1 and folder or upper[level].deck
+		local columns = def.Slots / 2
+		for slot = 1, def.Slots do
+			local i = #pads + 1
+			local col = (slot - 1) % columns
+			local x = (col - (columns - 1) / 2) * (columns == 4 and 13 or 10)
+			local z = slot <= columns and 8 or -10
+			local pcf = cf * CFrame.new(x, (level - 1) * FLOOR_HEIGHT, z)
+			local pad = part(parent, "Pad" .. i, Vector3.new(9, 0.35, 8), pcf * CFrame.new(0, 0.525, 0), navy, nil, false)
+			local rim = part(parent, "PadRim" .. i, Vector3.new(9.4, 0.2, 8.4), pcf * CFrame.new(0, 0.45, 0),
+				Color3.fromRGB(60, 64, 78), Enum.Material.SmoothPlastic, false)
+			local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 65)
+			pads[i] = { cf = pcf, pad = pad, rim = rim, info = label(bb, { Text = "" }) }
+		end
 	end
 
 	-- Kasa giriş koridorunun yanında, kendi prompt ve tutar etiketiyle.
@@ -243,10 +281,12 @@ local function buildPlot(index, cf)
 	end
 	brick("ParkingLine", Vector3.new(9, 0.06, 0.3), bay * CFrame.new(0, 0.06, 6.9), yellow)
 	plots[index] = {
+		upper = upper,
 		parking = cf * bay * CFrame.new(0, 0.04, 0),
 		cf = cf, folder = folder, owner = nil, pads = pads, bankLabel = bankLabel, nameLabel = nameLabel,
 		entrance = cf * CFrame.new(0, 3.5, 36) * CFrame.Angles(0, 0, 0),
 	}
+	showFloors(plots[index], 1)
 end
 
 function BaseService.Build()
@@ -266,17 +306,7 @@ end
 ---------------------------------------------------------------- hesaplar
 function BaseService.Slots(player)
 	local data = DataService.Get(player)
-	if not data then
-		return Config.BaseStartSlots
-	end
-	local n = Config.BaseStartSlots + data.Base.SlotsBought
-	for _, r in ipairs(Config.RebirthSlots) do
-		if data.Rebirths >= r then
-			n = n + 1
-		end
-	end
-	n = n + BaseService.HasPremiumSlots(player)
-	return math.min(n, Config.BaseMaxSlots)
+	return Config.BaseCapacity(data and data.Base.Floors or 1)
 end
 
 -- Ham saniyelik gelir (premium/boost hariç)
@@ -362,16 +392,17 @@ function BaseService.Refresh(player)
 	if not plot or not data then
 		return
 	end
+	showFloors(plot, data.Base.Floors)
 	local slots = BaseService.Slots(player)
 	for idx, p in ipairs(plot.pads) do
-		local botId = data.Base.Placed[tostring(idx)]
 		local unlocked = idx <= slots
+		local botId = unlocked and data.Base.Placed[tostring(idx)] or nil
 		p.rim.Color = unlocked and (botId and Config.Rarities[Config.Bots[botId].Rarity].Color or Color3.fromRGB(70, 200, 255)) or Color3.fromRGB(60, 64, 78)
 		if p.bot ~= botId then
 			clearPadModel(p)
 			if botId then
 				-- robot girişe (+Z) bakar
-				p.model = buildBotModel(plot.folder, botId, p.cf * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, math.pi, 0))
+				p.model = buildBotModel(p.pad.Parent, botId, p.cf * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, math.pi, 0))
 				p.bot = botId
 			end
 		end
@@ -465,9 +496,12 @@ function BaseService.PlayerRemoving(player)
 	end
 	if i then
 		local plot = plots[i]
+		showFloors(plot, 1)
 		for _, p in ipairs(plot.pads) do
 			clearPadModel(p)
+			p.info:SetAttribute("Bot", nil)
 			p.info.Text = ""
+			p.rim.Color = Color3.fromRGB(60, 64, 78)
 		end
 		plot.owner = nil
 		plot.nameLabel.Text = "EMPTY BASE"
@@ -504,7 +538,7 @@ end
 function BaseService.Remove(player, slotIndex)
 	local data = DataService.Get(player)
 	slotIndex = math.floor(tonumber(slotIndex) or 0)
-	if not data or not data.Base.Placed[tostring(slotIndex)] then
+	if not data or slotIndex < 1 or slotIndex > BaseService.Slots(player) or not data.Base.Placed[tostring(slotIndex)] then
 		return { ok = false }
 	end
 	data.Base.Placed[tostring(slotIndex)] = nil
@@ -530,23 +564,23 @@ function BaseService.Collect(player)
 	return { ok = true, msg = "base_collected", args = { amount } }
 end
 
-function BaseService.BuySlot(player)
+-- İstemci yalnız istediği katı bildirir. Arsa, sıra ve fiyat sunucudan gelir.
+function BaseService.UnlockFloor(player, floor)
 	local data = DataService.Get(player)
-	if not data then
-		return { ok = false }
+	if not data then return { ok = false } end
+	local nextFloor = data.Base.Floors + 1
+	local def = Config.BaseFloors[nextFloor]
+	if not def or floor ~= nextFloor then
+		return { ok = false, msg = "floor_order" }
 	end
-	local price = Config.SlotPrices[data.Base.SlotsBought + 1]
-	if not price then
-		return { ok = false, msg = "slot_max" }
+	if data.Cash < def.Price then
+		return { ok = false, msg = "floor_funds", args = { def.Price - data.Cash } }
 	end
-	if data.Cash < price then
-		return { ok = false, msg = "not_enough_cash" }
-	end
-	data.Cash = data.Cash - price
-	data.Base.SlotsBought = data.Base.SlotsBought + 1
+	data.Cash = data.Cash - def.Price
+	data.Base.Floors = nextFloor
 	BaseService.Refresh(player)
 	BaseService.OnChanged(player)
-	return { ok = true, msg = "slot_bought" }
+	return { ok = true, msg = "floor_opened", args = { nextFloor } }
 end
 
 function BaseService.Visit(player, userId)

@@ -14,7 +14,7 @@ Config.MoveZones = {
 	DisableJump = true,
 	Zones = {
 		Spawn = { Min = Vector3.new(-42, -2, -51), Max = Vector3.new(42, 26, 14) },
-		Bases = { Min = Vector3.new(-218, -2, 75), Max = Vector3.new(218, 26, 261) },
+		Bases = { Min = Vector3.new(-218, -2, 75), Max = Vector3.new(218, 40, 261) },
 	},
 }
 
@@ -296,8 +296,8 @@ end
 -- ID 0 = kapalı, mağazada görünmez. Gerçek ID'ler Creator Dashboard'da ürün açılınca yazılır.
 Config.GamePasses = {
 	training2x = { Id = 0, Order = 1, Name = { en = "2x Training", tr = "2x Eğitim" }, Desc = { en = "Double driving XP, forever", tr = "Kalıcı 2 kat sürüş XP’si" } },
-	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "[VIP] tag, x1.25 Gold, +2 base slots, VIP skin and sparkle", tr = "[VIP] etiketi, x1,25 Gold, +2 üs yeri, VIP skin ve pırıltı" } },
-	mvp = { Id = 0, Order = 3, Name = { en = "MVP", tr = "MVP" }, Desc = { en = "Everything in VIP, [MVP] tag, x1.5 Gold, +4 base slots, MVP skin and aura", tr = "VIP'in hepsi, [MVP] etiketi, x1,5 Gold, +4 üs yeri, MVP skin ve aura" } },
+	vip = { Id = 0, Order = 2, Name = { en = "VIP", tr = "VIP" }, Desc = { en = "[VIP] tag, x1.25 Gold, VIP skin and sparkle", tr = "[VIP] etiketi, x1,25 Gold, VIP skin ve pırıltı" } },
+	mvp = { Id = 0, Order = 3, Name = { en = "MVP", tr = "MVP" }, Desc = { en = "Everything in VIP, [MVP] tag, x1.5 Gold, MVP skin and aura", tr = "VIP'in hepsi, [MVP] etiketi, x1,5 Gold, MVP skin ve aura" } },
 	petslot = { Id = 0, Order = 5, Name = { en = "+1 Pet Slot", tr = "+1 Pet Yuvası" }, Desc = { en = "Equip one more drone", tr = "Bir dron daha tak" } },
 	autogift = { Id = 0, Order = 6, Name = { en = "Auto Gifts", tr = "Otomatik Hediye" }, Desc = { en = "Playtime rewards are claimed for you", tr = "Oynama süresi ödülleri kendiliğinden alınır" } },
 }
@@ -582,15 +582,26 @@ end
 
 -- VIP / MVP (Game Pass, kalıcı). MVP, VIP'in her şeyini içerir.
 Config.Premium = {
-	vip = { CashMult = 1.25, Slots = 2, Tag = "[VIP]", TagColor = Color3.fromRGB(255, 205, 60), NameColor = Color3.fromRGB(255, 235, 150), Skin = "paint_vip", Effect = "fx_vip" },
-	mvp = { CashMult = 1.5, Slots = 4, Tag = "[MVP]", TagColor = Color3.fromRGB(80, 230, 255), NameColor = Color3.fromRGB(170, 245, 255), Skin = "paint_mvp", Effect = "fx_mvp" },
+	vip = { CashMult = 1.25, Tag = "[VIP]", TagColor = Color3.fromRGB(255, 205, 60), NameColor = Color3.fromRGB(255, 235, 150), Skin = "paint_vip", Effect = "fx_vip" },
+	mvp = { CashMult = 1.5, Tag = "[MVP]", TagColor = Color3.fromRGB(80, 230, 255), NameColor = Color3.fromRGB(170, 245, 255), Skin = "paint_mvp", Effect = "fx_mvp" },
 }
 
 -- Robot üssü (tycoon)
-Config.BaseStartSlots = 4
-Config.BaseMaxSlots = 16
-Config.SlotPrices = { 2500, 7500, 20000, 60000 } -- Gold ile açılan 4 ek yer
-Config.RebirthSlots = { 3, 6, 10 }              -- bu Rebirth sayılarında +1 yer
+Config.BaseFloors = {
+	{ Slots = 8, Price = 0 },
+	{ Slots = 8, Price = 10000 },
+	{ Slots = 10, Price = 30000 },
+}
+
+-- Yuva numaraları katlar boyunca devam eder. İlk katın öncesinde 0 yuva vardır.
+function Config.BaseCapacity(floors)
+	local total = 0
+	for i = 1, floors do
+		total = total + Config.BaseFloors[i].Slots
+	end
+	return total
+end
+
 Config.OfflineCapHours = 2
 Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir

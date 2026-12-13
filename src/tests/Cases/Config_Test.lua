@@ -315,14 +315,12 @@ return function(t)
 	end)
 
 	---------------------------------------------------------------- üs
-	-- Bütün yer kaynakları (başlangıç + Gold + rebirth + en iyi premium) üst sınırı aşmaz.
-	t.test("base slots never exceed the max", function()
-		local bestPrem = 0
-		for _, p in pairs(Config.Premium) do
-			bestPrem = math.max(bestPrem, p.Slots)
+	t.test("base floors start free and have increasing prices", function()
+		expect.equal(Config.BaseFloors[1].Price, 0)
+		for i = 2, #Config.BaseFloors do
+			expect.truthy(Config.BaseFloors[i].Price > Config.BaseFloors[i - 1].Price)
 		end
-		local total = Config.BaseStartSlots + #Config.SlotPrices + #Config.RebirthSlots + bestPrem
-		expect.truthy(total <= Config.BaseMaxSlots, "total slots " .. total .. " > max " .. Config.BaseMaxSlots)
+		expect.equal(Config.BaseCapacity(#Config.BaseFloors), 26)
 	end)
 
 	-- 8 arsa: 2 sıra x 4 sütun.

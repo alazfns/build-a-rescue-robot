@@ -92,7 +92,7 @@ local function defaultData()
 		Rebirths = 0,
 		Tanks = { Owned = { starter = true }, Equipped = "starter" },
 		Bots = {},                                  -- [botId] = kurtarılan adet
-		Base = { Placed = {}, SlotsBought = 0, Bank = 0, LastSeen = 0 }, -- Placed: ["1"] = botId
+		Base = { Placed = {}, Floors = 1, Bank = 0, LastSeen = 0 }, -- Placed: ["1"] = botId
 		IndexClaimed = {},                          -- ["25"] = true
 		Playtime = { Day = 0, Seconds = 0, Claimed = {} }, -- bugünkü oynama süresi ve alınan ödüller ["1"]=true
 		TotalPlaytime = 0,                          -- saniye
@@ -119,6 +119,21 @@ local function safeNumber(v, default, limit)
 		return default
 	end
 	return math.min(limit or math.huge, math.max(0, math.floor(v)))
+end
+
+-- Yalnız eski kayıtlar: 4 başlangıç yeri, satın alınanlar, Rebirth ve kalıcı premium ödülleri.
+local function legacyCapacity(base, data)
+	local slots = 4 + safeNumber(base.SlotsBought, 0, 12)
+	for _, threshold in ipairs({ 3, 6, 10 }) do
+		if data.Rebirths >= threshold then slots = slots + 1 end
+	end
+	local owned = data.Cosmetics.Owned
+	if owned[Config.Premium.mvp.Skin] then
+		slots = slots + 4
+	elseif owned[Config.Premium.vip.Skin] or data.Titles.vip then
+		slots = slots + 2
+	end
+	return math.max(slots, safeNumber(base.Slots, 0, 16))
 end
 
 -- Eksik alanları doldurur, bozuk/uydurma değerleri temizler, eski sürümü taşır.
@@ -308,28 +323,39 @@ local function reconcile(raw)
 		for i = 1, give do
 			local id = commons[(i - 1) % #commons + 1]
 			data.Bots[id] = (data.Bots[id] or 0) + 1
-			if i <= Config.BaseStartSlots then
+			if i <= 4 then
 				data.Base.Placed[tostring(i)] = id
 			end
 		end
 	end
 	if type(raw.Base) == "table" then
-		data.Base.SlotsBought = math.clamp(safeNumber(raw.Base.SlotsBought, 0), 0, #Config.SlotPrices)
-		data.Base.Bank = safeNumber(raw.Base.Bank, 0, LIMIT.Bank)
-		data.Base.LastSeen = safeNumber(raw.Base.LastSeen, 0)
-		if type(raw.Base.Placed) == "table" then
+		local old = raw.Base
+		local legacy = old.Floors == nil
+		local floors = math.max(1, safeNumber(old.Floors, 1, #Config.BaseFloors))
+		if legacy then
+			floors = legacyCapacity(old, data) > Config.BaseFloors[1].Slots and 2 or 1
+		end
+		-- Önceki satın alma bilgisini koru, yeni kapasite hesabında tekrar ekleme.
+		if old.SlotsBought ~= nil then
+			data.Base.SlotsBought = safeNumber(old.SlotsBought, 0, 12)
+		end
+		data.Base.Bank = safeNumber(old.Bank, 0, LIMIT.Bank)
+		data.Base.LastSeen = safeNumber(old.LastSeen, 0)
+		if type(old.Placed) == "table" then
 			local used = {}
-			for k, id in pairs(raw.Base.Placed) do
-				local idx = tonumber(k)
-				if idx and idx >= 1 and idx <= Config.BaseMaxSlots and Config.Bots[id] then
+			-- Eski 1..16 indekslerini aynen taşı. Yeni kayıtta kilitli kattan robot kabul etme.
+			local limit = legacy and 16 or Config.BaseCapacity(floors)
+			for i = 1, limit do
+				local key = tostring(i)
+				local id = old.Placed[key] or old.Placed[i]
+				if Config.Bots[id] and (used[id] or 0) < (data.Bots[id] or 0) then
 					used[id] = (used[id] or 0) + 1
-					-- elde olandan fazla yerleşim kabul edilmez (veri çoğaltma koruması)
-					if used[id] <= (data.Bots[id] or 0) then
-						data.Base.Placed[tostring(math.floor(idx))] = id
-					end
+					data.Base.Placed[key] = id
+					if legacy and i > Config.BaseFloors[1].Slots then floors = 2 end
 				end
 			end
 		end
+		data.Base.Floors = floors
 	end
 	if type(raw.IndexClaimed) == "table" then
 		for _, r in ipairs(Config.IndexRewards) do

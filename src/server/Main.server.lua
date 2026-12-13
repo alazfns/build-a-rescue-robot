@@ -233,10 +233,6 @@ ProgressService.BaseState = BaseService.State
 BaseService.OnChanged = pushState
 BaseService.OnNotify = notify
 BaseService.GoldMult = ProgressService.GoldMult
-BaseService.HasPremiumSlots = function(player)
-	local p = ProgressService.Premium(player)
-	return p and Config.Premium[p].Slots or 0
-end
 BaseService.Teleport = function(player, cf)
 	if not MissionService.GetRun(player) then
 		MissionService.Teleport(player, cf)
@@ -358,14 +354,14 @@ function handlers.BuySkin(player, id)
 end
 
 function handlers.PlaceBot(player, botId, slot)
-	if not Security.IsShortString(botId, 40) or not Security.IsFiniteInt(slot, 1, Config.BaseMaxSlots) then
+	if not Security.IsShortString(botId, 40) or not Security.IsFiniteInt(slot, 1, Config.BaseCapacity(#Config.BaseFloors)) then
 		return { ok = false }
 	end
 	return BaseService.Place(player, botId, slot)
 end
 
 function handlers.RemoveBot(player, slot)
-	if not Security.IsFiniteInt(slot, 1, Config.BaseMaxSlots) then
+	if not Security.IsFiniteInt(slot, 1, Config.BaseCapacity(#Config.BaseFloors)) then
 		return { ok = false }
 	end
 	return BaseService.Remove(player, slot)
@@ -375,8 +371,11 @@ function handlers.CollectBase(player)
 	return BaseService.Collect(player)
 end
 
-function handlers.BuySlot(player)
-	return BaseService.BuySlot(player)
+function handlers.UnlockFloor(player, floor)
+	if not Security.IsFiniteInt(floor, 2, #Config.BaseFloors) then
+		return { ok = false }
+	end
+	return BaseService.UnlockFloor(player, floor)
 end
 
 function handlers.VisitBase(player, userId)

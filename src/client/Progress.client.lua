@@ -183,7 +183,7 @@ local state = nil
 local EMPTY = {
 	power = 0, rebirths = 0, rebirthCost = Config.RebirthCost(0), rebirthMult = 1, powerCashMult = 1,
 	nextRebirthMult = Config.RebirthMult(1), tank = "starter", tanks = { starter = true }, bots = {}, placed = {},
-	slots = Config.BaseStartSlots, slotsBought = 0, bank = 0, income = 0, indexClaimed = {},
+	slots = Config.BaseFloors[1].Slots, floors = 1, bank = 0, income = 0, indexClaimed = {},
 	playtime = { seconds = 0, claimed = {} }, weekly = {}, boosts = {},
 }
 local function M()
@@ -226,6 +226,7 @@ end
 
 -- kısa bildirimler (istek sonuçları, x_bot)
 local toastBox = make("Frame", {
+	ZIndex = 2, -- Kat açma uyarısı Robot Üssü panelinin önünde kalsın.
 	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -130), Size = UDim2.fromOffset(480, 150),
 	BackgroundTransparency = 1,
 }, gui)
@@ -904,6 +905,7 @@ end
 
 ---------------------------------------------------------------- ROBOT ÜSSÜ
 local selSlot = nil
+local shownFloor = 1
 local visitOpen = false
 local visitList = nil
 local function placedCount(m, botId)
@@ -923,7 +925,8 @@ local function usedSlots(m)
 	return n
 end
 local function firstEmptySlot(m)
-	for i = 1, (m.slots or 0) do
+	if shownFloor > m.floors then return nil end
+	for i = Config.BaseCapacity(shownFloor - 1) + 1, Config.BaseCapacity(shownFloor) do
 		if not (m.placed and m.placed[tostring(i)]) then
 			return i
 		end
@@ -966,19 +969,18 @@ builders.bots = function(c)
 	refs.collect.TextSize = 17
 	fit(refs.collect, 17, 9)
 	-- ikinci satır
-	local price = Config.SlotPrices[(m.slotsBought or 0) + 1]
-	local slotLabel, slotColor, slotFn
-	if not price then
-		slotLabel, slotColor = L("p_slot_max"), TH.gray
-	elseif cash() >= price then
-		slotLabel, slotColor = L("p_slot_buy", abbr(price)), TH.orange
-		slotFn = function()
-			invoke("BuySlot")
-		end
-	else
-		slotLabel, slotColor = L("p_slot_buy", abbr(price)), TH.gray
-	end
-	local b1 = button(sum, slotLabel, slotColor, UDim2.fromOffset(240, 46), slotFn)
+	local nextFloor = m.floors + 1
+	local def = Config.BaseFloors[nextFloor]
+	local caption = def and L("p_floor_buy", nextFloor, tostring(def.Price)) or L("p_floor_max")
+	local b1 = button(sum, caption, def and cash() >= def.Price and TH.orange or TH.gray,
+		UDim2.fromOffset(240, 46), def and function()
+			invoke("UnlockFloor", nextFloor, nil, function(res)
+				if res and res.ok then
+					shownFloor, selSlot = nextFloor, nil
+					if current == "bots" then render() end
+				end
+			end)
+		end)
 	b1.Position = UDim2.fromOffset(14, 44)
 	fit(b1, 18, 9)
 	local b2 = button(sum, L("p_go_base"), TH.green, UDim2.fromOffset(240, 46), function()
@@ -1053,9 +1055,19 @@ builders.bots = function(c)
 	if not any then
 		text(inv, { Size = UDim2.new(1, -10, 0, 60), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, Text = L("p_no_bots") })
 	end
-	local slotsList = scroller(c, UDim2.fromOffset(376, 282), UDim2.fromOffset(384, 132))
+	for level in ipairs(Config.BaseFloors) do
+		local title = (level > m.floors and "🔒 " or "") .. L("p_floor", level)
+		local tab = button(c, title, shownFloor == level and TH.cyan or TH.card, UDim2.fromOffset(120, 36), function()
+			shownFloor, selSlot = level, nil
+			render()
+		end)
+		tab.Position = UDim2.fromOffset(384 + (level - 1) * 128, 132)
+		fit(tab, 16, 10)
+	end
+	local slotsList = scroller(c, UDim2.fromOffset(376, 238), UDim2.fromOffset(384, 176))
 	make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, slotsList)
-	for i = 1, (m.slots or 0) do
+	local locked = shownFloor > m.floors
+	for i = Config.BaseCapacity(shownFloor - 1) + 1, Config.BaseCapacity(shownFloor) do
 		local botId = m.placed and m.placed[tostring(i)]
 		local def = botId and Config.Bots[botId]
 		local row = make("TextButton", {
@@ -1076,12 +1088,14 @@ builders.bots = function(c)
 			fit(rb, 14, 8)
 		else
 			text(row, { Position = UDim2.fromOffset(80, 0), Size = UDim2.new(1, -90, 1, 0), Font = FONT_REG, TextSize = 15, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left,
-				Text = (selSlot == i) and L("p_pick_bot") or L("p_empty") })
+				Text = locked and L("p_locked_floor", shownFloor) or ((selSlot == i) and L("p_pick_bot") or L("p_empty")) })
 		end
-		row.Activated:Connect(function()
-			selSlot = (selSlot ~= i) and i or nil
-			render()
-		end)
+		if not locked then
+			row.Activated:Connect(function()
+				selSlot = (selSlot ~= i) and i or nil
+				render()
+			end)
+		end
 	end
 
 	-- üs ziyareti listesi (üstte açılır)
@@ -1132,8 +1146,9 @@ live.bots = function()
 end
 sigs.bots = function()
 	local m = M()
-	local parts = { m.slots or 0, m.slotsBought or 0, tostring(selSlot), visitOpen and 1 or 0, visitList and #visitList or -1 }
-	local price = Config.SlotPrices[(m.slotsBought or 0) + 1]
+	local parts = { m.slots or 0, m.floors, shownFloor, tostring(selSlot), visitOpen and 1 or 0, visitList and #visitList or -1 }
+	local nextFloor = Config.BaseFloors[m.floors + 1]
+	local price = nextFloor and nextFloor.Price
 	table.insert(parts, price and ((cash() >= price) and "a" or "n") or "max")
 	for i = 1, (m.slots or 0) do
 		table.insert(parts, tostring(m.placed and m.placed[tostring(i)] or "-"))
