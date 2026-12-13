@@ -1,3 +1,10 @@
+## 2026-12-14 · [yagiz] · N2 Genel sohbet etiketleri ve üs ziyareti kontrolleri
+İki istemcide karşılıklı ziyaret ve yerel VIP/MVP etiketleri doğrulandı. Mesajın karşı istemciye ulaşması doğrulanmadı. UnitTest 60/61, bilinen fx hatası.
+- Derleyici ve Rojo projesi TextChatService kullanıyor. Progress yalnız RBXGeneral mesajlarına etiket ekliyor. Studio test kopyasında ShopService.DebugGrant ile [Player1 MVP](gorseller/test-N2-Player1.png) ve [Player2 VIP](gorseller/test-N2-Player2.png) mesajları kendi ekranlarında Success döndü. Her iki ekranda yalnız kendi mesajı kayda geçti. Gerçek hesaplar arası teslim ve Rojo senkronu denenmedi.
+- Main.server içinde zaten mevcut olan Studio −1000…−1 istisnası Security.IsValidVisitUserId fonksiyonuna taşındı. Üç yeni test geçti. Canlıda negatif kimlikler reddediliyor.
+- İki yerel istemci Request üzerinden karşılıklı VisitBase çağırdı. İkisi de hedef arsanın merkezinden 36,19 stud uzaktaki girişe ulaştı. Yabancı aracın şasisiyle BoardVehicle, misafirde boş olan ev sahibi yuvası için RemoveBot ve kat 2 açılmadan UnlockFloor(3) reddedildi. Sunucu iki ev sahibinin de robot, kat ve aracını koruduğunu doğruladı. Kat ve yuva işlemleri yalnız çağıranın profiline bağlı.
+- Derleme, luacheck ve XML kaynak eşleşmesi geçti. Config_Test fx_neon ve fx_smoke için başarısız. Geçici istemciler ve sunucu kapandı.
+
 ## 2026-12-14 · [yagiz] · N1 PC ve telefon emülatöründe Ares ve katlı üs testi
 PC ve iPhone 17 Pro emülatöründe birer robot teslim edildi. Rampa görüşü N3-1 için açık. Fiziksel telefon ve sekiz gerçek istemci denenmedi.
 1. İyi. Garaj ve üslerde hız 28, zıplama kapalı. Arada hız 16 ve zıplama açık. Sunucu durumları okundu.

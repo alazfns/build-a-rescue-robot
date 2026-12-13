@@ -1665,6 +1665,10 @@ end)
 ---------------------------------------------------------------- sohbet etiketleri
 pcall(function()
 	TextChatService.OnIncomingMessage = function(message)
+		local channel = message.TextChannel
+		if not channel or channel.Name ~= "RBXGeneral" then
+			return nil
+		end
 		local src = message.TextSource
 		if not src then
 			return nil

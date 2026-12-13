@@ -1,3 +1,6 @@
+## 2026-12-14 · [yagiz] · N2 Genel sohbet etiketleri ve üs ziyareti kontrolleri
+İki istemcide karşılıklı ziyaret ve yerel VIP/MVP etiketleri doğrulandı. Mesajın karşı istemciye ulaşması doğrulanmadı. UnitTest 60/61, bilinen fx hatası. Ayrıntılar TEST.md içinde.
+
 ## 2026-12-14 · [yagiz] · N1 PC ve telefon emülatöründe Ares ve katlı üs testi
 PC ve iPhone 17 Pro emülatöründe birer robot teslim edildi. Rampa görüşü N3-1 için açık. Fiziksel telefon ve sekiz gerçek istemci denenmedi. Ayrıntılar TEST.md içinde.
 

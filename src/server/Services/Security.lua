@@ -35,6 +35,16 @@ function Security.IsFiniteInt(value, min, max)
 		and value <= max
 end
 
+function Security.IsValidVisitUserId(value, isStudio)
+	if value == nil then
+		return true
+	end
+	if isStudio and Security.IsFiniteInt(value, -1000, -1) then
+		return true
+	end
+	return Security.IsFiniteInt(value, 1, 2 ^ 53)
+end
+
 function Security.Flag(player, reason)
 	strikes[player] = (strikes[player] or 0) + 1
 	if strikes[player] <= 5 or strikes[player] % 20 == 0 then

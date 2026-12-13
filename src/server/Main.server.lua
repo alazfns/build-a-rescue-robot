@@ -379,8 +379,7 @@ function handlers.UnlockFloor(player, floor)
 end
 
 function handlers.VisitBase(player, userId)
-	local studioId = game:GetService("RunService"):IsStudio() and Security.IsFiniteInt(userId, -1000, -1)
-	if userId ~= nil and not studioId and not Security.IsFiniteInt(userId, 1, 2 ^ 53) then
+	if not Security.IsValidVisitUserId(userId, game:GetService("RunService"):IsStudio()) then
 		return { ok = false }
 	end
 	if MissionService.GetRun(player) then

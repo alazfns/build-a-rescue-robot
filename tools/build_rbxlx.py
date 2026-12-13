@@ -84,6 +84,8 @@ def main():
         item("ServerScriptService", "ServerScriptService", server),
         item("StarterPlayer", "StarterPlayer", item("StarterPlayerScripts", "StarterPlayerScripts", client)),
         item("ServerStorage", "ServerStorage", tests),
+        # Enable the chat system used by TextChatService.OnIncomingMessage.
+        item("TextChatService", "TextChatService", properties='<token name="ChatVersion">1</token>'),
         lighting_item(),
     ])
     xml = (

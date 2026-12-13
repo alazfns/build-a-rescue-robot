@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000032"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000033"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -2611,7 +2611,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000033"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000034"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2992,8 +2992,7 @@ function handlers.UnlockFloor(player, floor)
 end
 
 function handlers.VisitBase(player, userId)
-	local studioId = game:GetService("RunService"):IsStudio() and Security.IsFiniteInt(userId, -1000, -1)
-	if userId ~= nil and not studioId and not Security.IsFiniteInt(userId, 1, 2 ^ 53) then
+	if not Security.IsValidVisitUserId(userId, game:GetService("RunService"):IsStudio()) then
 		return { ok = false }
 	end
 	if MissionService.GetRun(player) then
@@ -7277,6 +7276,16 @@ function Security.IsFiniteInt(value, min, max)
 		and value <= max
 end
 
+function Security.IsValidVisitUserId(value, isStudio)
+	if value == nil then
+		return true
+	end
+	if isStudio and Security.IsFiniteInt(value, -1000, -1) then
+		return true
+	end
+	return Security.IsFiniteInt(value, 1, 2 ^ 53)
+end
+
 function Security.Flag(player, reason)
 	strikes[player] = (strikes[player] or 0) + 1
 	if strikes[player] <= 5 or strikes[player] % 20 == 0 then
@@ -8483,7 +8492,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000035"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000034"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000027"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000021"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000036"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000035"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000027"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000021"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -12551,6 +12560,10 @@ end)
 ---------------------------------------------------------------- sohbet etiketleri
 pcall(function()
 	TextChatService.OnIncomingMessage = function(message)
+		local channel = message.TextChannel
+		if not channel or channel.Name ~= "RBXGeneral" then
+			return nil
+		end
 		local src = message.TextSource
 		if not src then
 			return nil
@@ -12947,7 +12960,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 end
 
 return Hud
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000036"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000031"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000002F"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000028"><Properties><string name="Name">BaseFloors_Test</string><ProtectedString name="Source"><![CDATA[-- Profil kilidini ve gerçekten kaydedilen veriyi bellek içi bir depoyla sına.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000037"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000032"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000030"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000028"><Properties><string name="Name">BaseFloors_Test</string><ProtectedString name="Source"><![CDATA[-- Profil kilidini ve gerçekten kaydedilen veriyi bellek içi bir depoyla sına.
 return function(t)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	local modules = Instance.new("Folder")
@@ -13818,7 +13831,34 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+	local security = require(game.ServerScriptService.Server.Services.Security)
+	local expect = t.expect
+
+	t.test("base visit accepts live user IDs and self visit only", function()
+		expect.truthy(security.IsValidVisitUserId(nil, false))
+		expect.truthy(security.IsValidVisitUserId(1, false))
+		expect.truthy(security.IsValidVisitUserId(2 ^ 53, false))
+		expect.falsy(security.IsValidVisitUserId(-1, false))
+		expect.falsy(security.IsValidVisitUserId(0, false))
+	end)
+
+	t.test("base visit permits bounded negative Studio player IDs only in Studio", function()
+		expect.truthy(security.IsValidVisitUserId(-1, true))
+		expect.truthy(security.IsValidVisitUserId(-1000, true))
+		expect.falsy(security.IsValidVisitUserId(-1001, true))
+		expect.falsy(security.IsValidVisitUserId(0, true))
+		expect.falsy(security.IsValidVisitUserId(-1, false))
+	end)
+
+	t.test("base visit rejects malformed identity values", function()
+		expect.falsy(security.IsValidVisitUserId("-1", true))
+		expect.falsy(security.IsValidVisitUserId(1.5, false))
+		expect.falsy(security.IsValidVisitUserId(math.huge, false))
+		expect.falsy(security.IsValidVisitUserId(0 / 0, true))
+	end)
+end
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -13911,7 +13951,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000030"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -14021,4 +14061,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX00000039"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000037"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000038"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000038"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX0000003B"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000039"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX0000003A"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
