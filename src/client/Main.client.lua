@@ -50,7 +50,7 @@ local state = nil
 local openPanelName = nil
 local selectedSlot = "Drive"
 local selectedLevel = {} -- görev id -> seçilen seviye
-local boostLeft = { power = 0, cash = 0 } -- state geldiği andaki kalan saniyeler
+local cashBoostLeft = 0 -- State geldiği andaki kalan saniyeler
 local boostRecv = os.clock()
 local warnedSave = false
 
@@ -202,7 +202,6 @@ local function badge(color)
 	stroke(f, color, 2)
 	return text(f, { Size = UDim2.fromScale(1, 1), TextSize = 15, TextColor3 = color, Text = "" })
 end
-local powerBadge = badge(TH.orange)
 local cashBadge = badge(TH.green)
 
 -- Hızlı erişim ve katlanır menü
@@ -664,9 +663,6 @@ local function marsSky(enabled)
 	end
 end
 
-Remotes:WaitForChild("Bench").OnClientEvent:Connect(function(info)
-	if info and info.power then powerLabel.Text = "⚡ " .. abbr(info.power) end
-end)
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
@@ -675,8 +671,7 @@ local function applyState(s)
 	local mj = s.major
 	powerLabel.Text = "⚡ " .. abbr(mj and mj.power or 0)
 	rebirthLabel.Text = "♻ " .. tostring(mj and mj.rebirths or 0)
-	boostLeft.power = mj and mj.boosts and mj.boosts.power or 0
-	boostLeft.cash = mj and mj.boosts and mj.boosts.cash or 0
+	cashBoostLeft = mj and mj.boosts and mj.boosts.cash or 0
 	boostRecv = os.clock()
 	rescuedLabel.Text = L("rescued") .. ": " .. tostring(s.totalRescued)
 	if oldCash and s.cash > oldCash then
@@ -769,17 +764,12 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	toast(L(key, unpack(args)), color)
 end)
 
--- x2 takviye rozetleri: kalan süre her yarım saniyede güncellenir
+-- x2 Gold takviyesinin kalan süresi her yarım saniyede güncellenir.
 task.spawn(function()
 	while true do
 		local el = os.clock() - boostRecv
-		local pl = boostLeft.power - el
-		local cl = boostLeft.cash - el
-		powerBadge.Parent.Visible = pl > 0
+		local cl = cashBoostLeft - el
 		cashBadge.Parent.Visible = cl > 0
-		if pl > 0 then
-			powerBadge.Text = string.format("⚡ x2  %d:%02d", math.floor(pl / 60), math.floor(pl % 60))
-		end
 		if cl > 0 then
 			cashBadge.Text = string.format("💰 x2  %d:%02d", math.floor(cl / 60), math.floor(cl % 60))
 		end
@@ -917,14 +907,21 @@ local function onCharacter(char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if hum then
 		local function refreshMode()
-			if not char:GetAttribute("Driving") then
-				hum.WalkSpeed = 16
+			local driving = char:GetAttribute("Driving") == true
+			local inZone = char:GetAttribute("InMoveZone") == true
+			local settings = Config.MoveZones
+			local canJump = not (driving or (inZone and settings.DisableJump))
+			-- Humanoid durum izinleri sunucu ve istemci arasında kendiliğinden eşitlenmez.
+			hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, canJump)
+			if not canJump then hum.Jump = false end
+			if not driving then
+				hum.WalkSpeed = inZone and settings.WalkSpeed or settings.NormalWalkSpeed
 				hum.AutoRotate = true
 			end
 		end
 		char:GetAttributeChangedSignal("Driving"):Connect(refreshMode)
+		char:GetAttributeChangedSignal("InMoveZone"):Connect(refreshMode)
 		refreshMode()
-		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	end
 end
 player.CharacterAdded:Connect(onCharacter)
@@ -993,10 +990,6 @@ end)
 animateTag("Piston", function(part)
 	TweenService:Create(part, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = part.CFrame + Vector3.new(0, 0.8, 0) }):Play()
 end)
-animateTag("Pulse", function(part)
-	TweenService:Create(part, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6, Size = part.Size * 1.25 }):Play()
-end)
-
 -- Extras betiği kendi panelini açınca bizimki kapanır
 gui:GetAttributeChangedSignal("CloseMain"):Connect(function()
 	openPanel(nil)

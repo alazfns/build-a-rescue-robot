@@ -199,83 +199,6 @@ function WorldService.SetupLighting()
 	end
 end
 
----------------------------------------------------------------- v2.0: GÜÇ TEZGÂHLARI (Power Bench)
--- Eğitim alanının arkasında ayrı bir sıra. Üstünde durdukça Güç kazanılır (ProgressService).
--- Kilit oyuncuya göre değiştiği için yazıyı istemci günceller (BenchLabel etiketi, "Bench" özniteliği).
-local benchZones = {}
-
-local function buildBench(hub, index, def, x, z)
-	local folder = Instance.new("Model")
-	folder.Name = "PowerBench" .. index
-	folder.Parent = hub
-	local color = def.Color
-	block(folder, "Pad", Vector3.new(16, 0.6, 14), CFrame.new(x, 0.3, z), C.blue, Enum.Material.DiamondPlate)
-	decor(folder, "Rim", Vector3.new(16.4, 0.2, 14.4), CFrame.new(x, 0.05, z), color, Enum.Material.SmoothPlastic)
-	for _, side in ipairs({ -1, 1 }) do
-		local edge = CFrame.new(x + side * 6.9, 0.6, z) * CFrame.Angles(0, math.pi / 2, 0)
-		studRow(folder, edge, color, 5, 2.55, 1.65)
-	end
-	-- arka güç kulesi: kademe yükseldikçe daha uzun ve daha çok halka
-	local height = 6 + index * 1.5
-	solid(folder, "Pylon", Vector3.new(3, height, 3), CFrame.new(x, height / 2, z + 8.2), C.blue, Enum.Material.SmoothPlastic)
-	local rings = def.Pass and 3 or math.min(index, 5)
-	for r = 1, rings do
-		decor(folder, "Ring", Vector3.new(0.5, 5, 5), CFrame.new(x, 2 + r * (height - 2) / (rings + 1), z + 8.2) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Neon, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
-	end
-	local core = decor(folder, "Core", Vector3.new(2.6, 2.6, 2.6), CFrame.new(x, height + 1.6, z + 8.2), color, Enum.Material.Neon, { Shape = Enum.PartType.Ball })
-	CollectionService:AddTag(core, "Pulse")
-	-- zemindeki ağırlık plakaları (bench hissi)
-	for _, dx in ipairs({ -5, 5 }) do
-		decor(folder, "Plate", Vector3.new(0.8, 3.2, 3.2), CFrame.new(x + dx, 1.9, z + 4.5), color, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	end
-	decor(folder, "Bar", Vector3.new(11, 0.4, 0.4), CFrame.new(x, 1.9, z + 4.5), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
-
-	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(x, height + 5, z + 8.2), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
-	local bb = billboard(anchor, def.Pass and "PREMIUM" or ("BENCH " .. index), color, 1.5, UDim2.new(8, 70, 1.4, 16))
-	bb.Name = "BenchLabel"
-	bb.MaxDistance = 90
-	bb.AlwaysOnTop = false
-	bb:SetAttribute("Bench", index)
-	CollectionService:AddTag(bb, "BenchLabel")
-
-	local charge = Instance.new("ProximityPrompt")
-	charge.ActionText = "Charge • 10s"
-	charge:SetAttribute("ActionKey", "bench_charge")
-	charge.ObjectText = "Rebirth " .. index
-	charge.HoldDuration = 0.45
-	charge.MaxActivationDistance = 10
-	charge.RequiresLineOfSight = false
-	charge.Parent = folder.Pad
-	charge.Triggered:Connect(function(player)
-		WorldService.Charge(player, index)
-	end)
-	table.insert(benchZones, { index = index, minX = x - 8, maxX = x + 8, minZ = z - 7, maxZ = z + 7 })
-end
-
-function WorldService.BuildBenches(hub)
-	local z = Config.BenchRowZ
-	block(hub, "BenchFloor", Vector3.new(184, 0.2, 30), CFrame.new(0, 0.1, z + 2), C.navyLight, Enum.Material.Concrete)
-	for i, def in ipairs(Config.Benches) do
-		buildBench(hub, i, def, Config.BenchX[i], z)
-	end
-	sign(hub, "POWER BENCHES", Vector3.new(30, 4, 0.5), CFrame.new(0, 16, z + 14), Enum.NormalId.Front, C.navy, C.yellow)
-	for _, sx in ipairs({ -13, 13 }) do
-		solid(hub, "SignPost", Vector3.new(0.8, 14, 0.8), CFrame.new(sx, 7, z + 14), C.dark, Enum.Material.Metal)
-	end
-end
-
-function WorldService.BenchAt(position)
-	if position.Y > 12 then
-		return nil
-	end
-	for _, s in ipairs(benchZones) do
-		if position.X >= s.minX and position.X <= s.maxX and position.Z >= s.minZ and position.Z <= s.maxZ then
-			return s.index
-		end
-	end
-	return nil
-end
-
 local function buildGarageWall(parent, face, width, bricksPerRow, studCount, paletteOffset)
 	local palette = {
 		Color3.fromRGB(36, 97, 156), C.blue, C.navy, Color3.fromRGB(12, 143, 158),
@@ -430,7 +353,6 @@ function WorldService.BuildHub()
 	for _, x in ipairs({1,17}) do
 		decor(hub, "BayLight", Vector3.new(0.3,0.08,12), CFrame.new(x,0.27,-27), C.cyan, Enum.Material.Neon)
 	end
-	WorldService.BuildBenches(hub)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "GarageSpawn"

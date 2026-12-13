@@ -108,7 +108,7 @@ local T = {
 		daily = "DAILY", daily_claim = "DAY %d: $%d", daily_claimed = "Come back tomorrow", daily_got = "Day %d reward: +$%d!", daily_done = "TOMORROW",
 		new_level = "next level",
 		p_rescue = "Rescue", p_sos = "SOS Robot", p_clear = "Clear Debris", p_deliver = "Deliver", p_safe = "Safe Zone",
-		boarded = "Drive to launch the Mars mission!", drive_level = "Robot level %d!", bench_charge = "Charge for 10s", deep_water = "DEEP WATER - FLOATS ONLY",
+		boarded = "Drive to launch the Mars mission!", drive_level = "Robot level %d!", deep_water = "DEEP WATER - FLOATS ONLY",
 	},
 	tr = {
 		rare_count = "%d nadir", rare_gold = "%s ALTIN robot kurtardı!", rare_legend = "%s EFSANE robot kurtardı!",
@@ -211,7 +211,7 @@ local T = {
 		daily = "GÜNLÜK", daily_claim = "GÜN %d: $%d", daily_claimed = "Yarın gel", daily_got = "%d. gün ödülü: +$%d!", daily_done = "YARIN",
 		new_level = "sonraki seviye",
 		p_rescue = "Kurtar", p_sos = "SOS Robotu", p_clear = "Enkazı Kaldır", p_deliver = "Teslim Et", p_safe = "Güvenli Bölge",
-		boarded = "Mars görevi için aracı hareket ettir!", drive_level = "Robot seviye %d!", bench_charge = "10 sn şarj et", deep_water = "DERİN SU - YALNIZ YÜZDÜRÜCÜ",
+		boarded = "Mars görevi için aracı hareket ettir!", drive_level = "Robot seviye %d!", deep_water = "DERİN SU - YALNIZ YÜZDÜRÜCÜ",
 	},
 }
 

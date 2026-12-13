@@ -6,7 +6,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local LocalizationService = game:GetService("LocalizationService")
-local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -204,10 +203,6 @@ local function equippedPaint()
 	end
 	return TH.orange, Enum.Material.SmoothPlastic
 end
-local function hasPass(key)
-	return state and state.passes and state.passes[key] == true
-end
-
 ---------------------------------------------------------------- ekran
 local gui = make("ScreenGui", {
 	Name = "RescueProgress", ResetOnSpawn = false, IgnoreGuiInset = false,
@@ -579,7 +574,8 @@ end
 ---------------------------------------------------------------- REBIRTH
 builders.rebirth = function(c)
 	local m = M()
-	local left = make("Frame", { Size = UDim2.fromOffset(380, 416), BackgroundColor3 = TH.card }, c)
+	local left = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(380, 416), BackgroundColor3 = TH.card }, c)
 	corner(left, 14)
 	stroke(left, TH.purple, 2)
 	live.rbRefs = {}
@@ -611,38 +607,6 @@ builders.rebirth = function(c)
 	refs.btn.Position = UDim2.new(0, 16, 1, -78)
 	refs.btn.TextSize = 24
 
-	-- tezgâh listesi
-	text(c, { Position = UDim2.fromOffset(392, 0), Size = UDim2.fromOffset(368, 28), Font = FONT_TITLE, TextSize = 22, TextColor3 = TH.yellow,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = L("p_rb_benches") })
-	local list = scroller(c, UDim2.fromOffset(368, 380), UDim2.fromOffset(392, 36))
-	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	local mult = m.rebirthMult or Config.RebirthMult(m.rebirths or 0)
-	local tank = Config.Tanks[m.tank or "starter"] or Config.Tanks.starter
-	for i, b in ipairs(Config.Benches) do
-		local open, status, scol
-		if b.Pass then
-			open = hasPass(b.Pass)
-			status = open and L("p_open") or L("p_bench_premium")
-			scol = open and TH.green or TH.pink
-		else
-			open = (m.rebirths or 0) >= b.Rebirths
-			status = open and L("p_open") or L("p_bench_locked", b.Rebirths)
-			scol = open and TH.green or TH.muted
-		end
-		local soon = (not open) and (not b.Pass) and b.Rebirths == (m.rebirths or 0) + 1
-		local row = make("Frame", { Size = UDim2.new(1, -8, 0, 56), BackgroundColor3 = TH.card, LayoutOrder = i }, list)
-		corner(row, 10)
-		stroke(row, soon and TH.yellow or (open and b.Color or TH.gray), soon and 3 or 2)
-		local chip = make("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = b.Color, BackgroundTransparency = open and 0 or 0.6 }, row)
-		corner(chip, 8)
-		text(row, { Position = UDim2.fromOffset(56, 6), Size = UDim2.new(1, -190, 0, 22), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
-			Text = L("p_bench_name", i) })
-		text(row, { Position = UDim2.fromOffset(56, 28), Size = UDim2.new(1, -190, 0, 20), Font = FONT_REG, TextSize = 15, TextColor3 = TH.cyan,
-			TextXAlignment = Enum.TextXAlignment.Left, Text = L("p_bench_gain", abbr(b.Power * mult * tank.PowerMult)) })
-		local st = text(row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(120, 44), TextSize = 15,
-			TextColor3 = scol, TextXAlignment = Enum.TextXAlignment.Right, Text = status })
-		fit(st, 16, 9)
-	end
 	live.rebirth()
 end
 live.rebirth = function()
@@ -665,14 +629,13 @@ end
 sigs.rebirth = function()
 	local m = M()
 	local cost = m.rebirthCost or 0
-	return table.concat({ m.rebirths or 0, m.tank or "", hasPass("premiumbench") and 1 or 0, (m.power or 0) >= cost and 1 or 0, cost }, ",")
+	return table.concat({ m.rebirths or 0, (m.power or 0) >= cost and 1 or 0, cost }, ",")
 end
 
 ---------------------------------------------------------------- TANKLAR
 local selTank = nil
 local TANK_STATS = {
 	{ key = "p_st_speed", color = TH.cyan, max = 1.3, val = function(t) return t.Speed end, txt = function(t) return "x" .. f2(t.Speed) end },
-	{ key = "p_st_power", color = TH.orange, max = 3, val = function(t) return t.PowerMult end, txt = function(t) return "x" .. f2(t.PowerMult) end },
 	{ key = "p_st_cap", color = TH.green, max = 3, val = function(t) return 1 + t.Capacity end, txt = function(t) return "+" .. t.Capacity end },
 	{ key = "p_st_rescue", color = TH.purple, max = 2, val = function(t) return 1 / t.RescueSpeed end, txt = function(t) return "x" .. f2(1 / t.RescueSpeed) end },
 	{ key = "p_st_dur", color = TH.yellow, max = 50, val = function(t) return t.Durability end, txt = function(t) return "+" .. t.Durability .. L("p_sec") end },
@@ -1539,68 +1502,6 @@ task.spawn(function()
 	updateDots()
 end)
 
----------------------------------------------------------------- tezgâh etiketleri + HUD
-local function benchText(i)
-	local b = Config.Benches[i]
-	if not b then
-		return ""
-	end
-	local m = M()
-	local open
-	if b.Pass then
-		open = hasPass(b.Pass)
-		if not open then
-			return L("p_bench_premium")
-		end
-	else
-		open = (m.rebirths or 0) >= b.Rebirths
-		if not open then
-			return L("p_bench_label_locked", b.Rebirths)
-		end
-	end
-	local mult = m.rebirthMult or Config.RebirthMult(m.rebirths or 0)
-	local tank = Config.Tanks[m.tank or "starter"] or Config.Tanks.starter
-	return L("p_bench_label", i, abbr(b.Power * mult * tank.PowerMult))
-end
-local function applyBenchLabel(bb)
-	local idx = bb:GetAttribute("Bench")
-	local label = bb:FindFirstChild("Label")
-	if label and label:IsA("TextLabel") and idx then
-		label.Text = benchText(idx)
-	end
-end
-local function updateBenchLabels()
-	for _, bb in ipairs(CollectionService:GetTagged("BenchLabel")) do
-		applyBenchLabel(bb)
-	end
-end
-CollectionService:GetInstanceAddedSignal("BenchLabel"):Connect(function(bb)
-	task.defer(applyBenchLabel, bb)
-end)
-
-local benchHud = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(440, 58),
-	BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05, Visible = false,
-}, gui)
-corner(benchHud, 14)
-stroke(benchHud, TH.orange, 3)
-local benchText1 = text(benchHud, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), TextSize = 22, TextColor3 = TH.orange, Text = "" })
-fit(benchText1, 22, 10)
-local lastBenchAt = 0
-task.spawn(function()
-	local ev = Remotes:WaitForChild("Bench")
-	ev.OnClientEvent:Connect(function(info)
-		if type(info) ~= "table" or (state and state.run) then
-			benchHud.Visible = false
-			return
-		end
-		M().power = info.power
-		lastBenchAt = os.clock()
-		benchHud.Visible = true
-		benchText1.Text = L("p_bench_hud", abbr(info.gain or 0), abbr(info.power or 0))
-	end)
-end)
-
 ---------------------------------------------------------------- nadir robot duyuru şeridi
 local banner = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.28, -60), Size = UDim2.fromOffset(660, 62),
@@ -1892,12 +1793,10 @@ end)
 local function onState(s)
 	state = s
 
-	updateBenchLabels()
 	updateRewardButtons()
 	updateDots()
 	if s.run then
 		closePanel(true)
-		benchHud.Visible = false
 		return
 	end
 	if current then
@@ -1928,7 +1827,7 @@ task.spawn(function()
 	end
 end)
 
--- saniyelik döngü: geri sayımlar, banka, tezgâh HUD zaman aşımı
+-- saniyelik döngü: geri sayımlar ve banka
 task.spawn(function()
 	while true do
 		task.wait(1)
@@ -1938,9 +1837,6 @@ task.spawn(function()
 			if current and live[current] then
 				live[current]()
 			end
-		end
-		if benchHud.Visible and os.clock() - lastBenchAt > 3 then
-			benchHud.Visible = false
 		end
 	end
 end)

@@ -1,6 +1,6 @@
 -- ProgressService (v2.0 Major Update)
---  * Güç (Power): yalnız GÜÇ TEZGÂHLARI'nda kazanılır; görev Gold'una çarpan verir.
---  * Rebirth: güç sıfırlanır, kalıcı güç çarpanı + yeni tezgâhlar. Tank/skin/robot/premium kalır.
+--  * Güç (Power): süre ve giriş ödüllerinden kazanılır, görev Gold'una çarpan verir.
+--  * Rebirth: güç sıfırlanır, kalıcı güç çarpanı artar. Tank/skin/robot/premium kalır.
 --  * Günlük oynama süresi ödülleri (12 ödül / 120 dk, her gün sıfırlanır, çıkıp girince kaybolmaz).
 --  * Haftalık giriş ödülleri (7 gün; gün kaçarsa seri baştan).
 --  * Tanklar, skin/efekt mağazası, kutular (skin / efekt / robot), Robot Index ödülleri, VIP/MVP.
@@ -16,38 +16,19 @@ local ProgressService = {}
 ProgressService.OnChanged = function() end
 ProgressService.OnNotify = function() end
 ProgressService.OnLook = function() end      -- robot görünüşü değişti
-ProgressService.OnBench = function() end     -- (player, info|nil) tezgâh HUD'u
 ProgressService.HasPass = function()
 	return false
 end
 ProgressService.InMission = function()
 	return false
 end
-ProgressService.BenchAt = function()
-	return nil
-end
 ProgressService.BaseState = function()
 	return {}
 end
 
 local rng = Random.new()
-local onBench = {}
-local charge = {}
 local previous = {}
 ProgressService.OnActive = function() end
-
-function ProgressService.Charge(player, index)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not root or char:GetAttribute("Driving") or ProgressService.InMission(player) then return end
-	if ProgressService.BenchAt(root.Position) ~= index then return end
-	if not ProgressService.BenchUnlocked(player, index) then
-		local def = Config.Benches[index]
-		ProgressService.OnNotify(player, def.Pass and "bench_premium" or "bench_locked", {def.Rebirths})
-		return
-	end
-	charge[player] = { index = index, remaining = 10, character = char }
-end
 
 local function today()
 	return math.floor(os.time() / 86400)
@@ -84,32 +65,6 @@ function ProgressService.MissionMult(player)
 		return 1
 	end
 	return ProgressService.GoldMult(player) * Config.PowerCashMult(data.Power)
-end
-
-function ProgressService.PowerRate(player, benchIndex)
-	local data = DataService.Get(player)
-	local bench = Config.Benches[benchIndex]
-	if not data or not bench then
-		return 0
-	end
-	local tank = Config.Tanks[data.Tanks.Equipped] or Config.Tanks.starter
-	local rate = bench.Power * Config.RebirthMult(data.Rebirths) * tank.PowerMult
-	if data.Boosts.Power > os.time() then
-		rate = rate * 2
-	end
-	return rate
-end
-
-function ProgressService.BenchUnlocked(player, index)
-	local data = DataService.Get(player)
-	local bench = Config.Benches[index]
-	if not data or not bench then
-		return false
-	end
-	if bench.Pass then
-		return ProgressService.HasPass(player, bench.Pass)
-	end
-	return data.Rebirths >= bench.Rebirths
 end
 
 -- Premium kozmetiklerini ve etiketini uygula (oturum başında ve satın alınca)
@@ -385,9 +340,6 @@ function ProgressService.Rebirth(player)
 	if data.Power < cost then
 		return { ok = false, msg = "rebirth_need", args = { tostring(cost) } }
 	end
-	charge[player] = nil
-	onBench[player] = nil
-	ProgressService.OnBench(player, nil)
 	data.Power = 0
 	data.Rebirths = data.Rebirths + 1
 	data.Cosmetics.Owned.fx_rebirth = true
@@ -516,7 +468,6 @@ function ProgressService.ClaimIndex(player, pct)
 end
 
 ---------------------------------------------------------------- saniyelik döngü
-local lastBenchSend = {}
 local function tick(player)
 	local data = DataService.Get(player)
 	if not data then
@@ -526,25 +477,15 @@ local function tick(player)
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or hum.Health <= 0 then
-		previous[player], charge[player] = nil, nil
+		previous[player] = nil
 		return
 	end
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	local distance = previous[player] and (pos - previous[player]).Magnitude or 0
 	previous[player] = pos
-	local session = charge[player]
-	local bench = session and ProgressService.BenchAt(root.Position)
-	if session and (char ~= session.character or char:GetAttribute("Driving") or bench ~= session.index or session.remaining <= 0 or not ProgressService.BenchUnlocked(player, bench)) then
-		charge[player], bench = nil, nil
-	end
-	if not bench and onBench[player] then
-		onBench[player] = nil
-		ProgressService.OnBench(player, nil)
-		ProgressService.OnChanged(player)
-	end
 	local moving = distance >= 1 and distance <= 100 and not root.Anchored
-	if not moving and not bench then return end
-	ProgressService.OnActive(player, moving)
+	if not moving then return end
+	ProgressService.OnActive(player)
 	rollPlaytimeDay(data)
 	data.Playtime.Seconds = data.Playtime.Seconds + 1
 	data.TotalPlaytime = data.TotalPlaytime + 1
@@ -563,22 +504,10 @@ local function tick(player)
 		player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
 		player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
 	end
-	if not bench then return end
-	session.remaining = session.remaining - 1
-	local changed = onBench[player] ~= bench
-	onBench[player] = bench
-	local gain = ProgressService.PowerRate(player, bench)
-	data.Power = data.Power + gain
-	if changed or os.clock() - (lastBenchSend[player] or 0) >= 1.9 then
-		lastBenchSend[player] = os.clock()
-		ProgressService.OnBench(player, { bench = bench, gain = gain, power = data.Power })
-	end
 end
 
 function ProgressService.PlayerRemoving(player)
-	charge[player], previous[player] = nil, nil
-	lastBenchSend[player] = nil
-	onBench[player] = nil
+	previous[player] = nil
 end
 
 function ProgressService.Start()

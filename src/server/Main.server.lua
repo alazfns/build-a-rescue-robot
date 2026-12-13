@@ -12,6 +12,7 @@ local DataService = require(Services.DataService)
 local WorldService = require(Services.WorldService)
 local RobotService = require(Services.RobotService)
 local MissionService = require(Services.MissionService)
+local MoveZoneService = require(Services.MoveZoneService)
 local LeaderboardService = require(Services.LeaderboardService)
 local Security = require(Services.Security)
 local TrainingService = require(Services.TrainingService)
@@ -42,9 +43,6 @@ endedEvent.Parent = remotes
 local milestoneEvent = Instance.new("RemoteEvent")
 milestoneEvent.Name = "Milestone"
 milestoneEvent.Parent = remotes
-local benchEvent = Instance.new("RemoteEvent")
-benchEvent.Name = "Bench"
-benchEvent.Parent = remotes
 local request = Instance.new("RemoteFunction")
 request.Name = "Request"
 request.Parent = remotes
@@ -223,19 +221,12 @@ ProgressService.HasPass = ShopService.HasPass
 ProgressService.InMission = function(player)
 	return MissionService.GetRun(player) ~= nil
 end
-ProgressService.BenchAt = WorldService.BenchAt
-WorldService.Charge = ProgressService.Charge
-ProgressService.OnActive = function(player, moving)
+ProgressService.OnActive = function(player)
 	RetentionService.ActiveSecond(player)
 	BaseService.Accrue(player)
-	if moving then TrainingService.Drive(player) end
+	TrainingService.Drive(player)
 end
 ProgressService.BaseState = BaseService.State
-ProgressService.OnBench = function(player, info)
-	if player.Parent then
-		benchEvent:FireClient(player, info)
-	end
-end
 BaseService.OnChanged = pushState
 BaseService.OnNotify = notify
 BaseService.GoldMult = ProgressService.GoldMult
@@ -257,12 +248,12 @@ ShopService.OnTank = ProgressService.GrantTank
 local function onCharacter(player, char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	local hrp = char:WaitForChild("HumanoidRootPart", 10)
-	if not hum or not hrp then
+	if not hum or not hrp or char ~= player.Character then
 		return
 	end
-	RobotService.SetupHumanoid(hum)
 	if not char:GetAttribute("Driving") then
 		char:PivotTo(WorldService.HomeCFrame)
+		MoveZoneService.Update(player)
 		rebuildRobot(player)
 	end
 end
@@ -536,6 +527,7 @@ ProgressService.Start()
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
+MoveZoneService.Start()
 ShopService.Start()
 RetentionService.Start(function()
 	return Players:GetPlayers()

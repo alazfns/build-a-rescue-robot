@@ -6,6 +6,12 @@
 
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [codex] · K1 tezgâh kaldırma ve yaya hareket bölgeleri
+- Garaj önündeki Power Bench modelleri, zemin, tabelalar, istemler ve etiketler kaldırıldı. Tezgâh şarjı, Rebirth tezgâh açılımları, `Bench` yayını ve istemci HUD’u kaldırıldı. Rebirth, mevcut süre ve giriş ödüllerinden gelen güçle çalışıyor. Tezgâha özgü tank güç bonusu ve x2 güç takviyesi devre dışı. Takviye ödüllerinin kayıt alanı ve Robux kataloğu korundu.
+- `Config.MoveZones` garajı ve sekiz üssün bulunduğu alanı kapsıyor. Sunucu yaya hızı için içeride 28, dışarıda 16 uyguluyor. Zıplama içeride kapalı. Araç ve görev hareketi mevcut sürüş akışında.
+- **Denendi.** Derleme ve 11 Lua dosyasında `luacheck` geçti. Tek Studio Play’de garaj ve üslerde 28, dışarıda 16 ölçüldü. Space garajda yükselme üretmedi, dışarıda 7,27 stud yükseltti. W ile Mars aracı 18’e ulaştı, Ares SV1’de 3 robot teslim edildi ve garaja dönüşte yaya kuralı yeniden uygulandı. Ölümden sonra garajda 28 hız ve kapalı zıplama doğrulandı. Mevcut ödüllerden 300 ve 600 güç alınıp Rebirth yapıldı. UnitTest 48/49. Bilinen `fx_neon` ve `fx_smoke` düşme testi kırmızı, çalışma zamanı hatası 0. Play durduruldu ve test penceresi kaydedilmeden kapatıldı.
+- **Denenmedi.** Fiziksel mobil cihaz, çok oyunculu oturum ve canlı kayıt. [Garaj](gorseller/test-K1-garaj.png), [üsler](gorseller/test-K1-usler.png), [bölge dışı](gorseller/test-K1-bolge-disi.png), [Mars aracı](gorseller/test-K1-arac.png).
+
 ## 2026-12-13 · [yagiz] · Garaj, Mars ve kurtarma kazıcısı
 - [x] Garajda yaya doğuş, görev seçiminde araca geçiş, 2 stud yatay hareket sonrası pil ve görev, dönüşte avatar ve ekipmanların geri gelmesi. Başlangıç tankının standart aleti eklemli kol ve beş dişli kova oldu. Mıknatıs ve vinç seçenekleri korundu.
 - [x] Karşılıklı 4+4 arsa. Eski eğitim sahası ve çevrim dışı üretim kaldırıldı. Aktif saniyeler üs geliri, ısınma ve oyun süresini ilerletir. Mars sürüşü XP verir. Tezgâh etkileşimi 10 saniyelik güç üretimi başlatır. Rebirth tek işlemde çarpan, efekt ve uygun tezgâhları açar.

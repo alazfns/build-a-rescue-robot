@@ -183,12 +183,17 @@ return function(t)
 		expect.equal(Config.PowerCashMult(nil), 1)
 	end)
 
-	-- Hiç rebirth yokken en az bir tezgâh açık; açık tezgâh sayısı rebirth'le azalmaz.
-	t.test("benches unlock monotonically", function()
-		expect.truthy(#Config.BenchesUnlockedAt(0) >= 1)
-		for i = 1, 20 do
-			expect.truthy(#Config.BenchesUnlockedAt(i) >= #Config.BenchesUnlockedAt(i - 1))
+	-- Mevcut oynama süresi ve giriş ödülleri ilk Rebirth için güç sağlar.
+	t.test("power rewards can fund the first rebirth", function()
+		local power = 0
+		for _, rewards in ipairs({ Config.PlaytimeRewards, Config.WeeklyRewards }) do
+			for _, reward in ipairs(rewards) do
+				if reward.Kind == "power" then
+					power = power + reward.Amount
+				end
+			end
 		end
+		expect.truthy(power >= Config.RebirthCost(0))
 	end)
 
 	---------------------------------------------------------------- kozmetik, kutular
@@ -250,11 +255,6 @@ return function(t)
 			end
 			if not Config.Cosmetics[p.Effect] then
 				table.insert(bad, "Premium." .. id .. ".Effect")
-			end
-		end
-		for _, b in ipairs(Config.Benches) do
-			if b.Pass and not Config.GamePasses[b.Pass] then
-				table.insert(bad, "Bench pass " .. b.Pass)
 			end
 		end
 		expect.empty(bad, "dangling references")

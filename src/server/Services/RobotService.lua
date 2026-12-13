@@ -54,6 +54,8 @@ function RobotService.HideCharacter(character)
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	session.walk, session.slope = hum.WalkSpeed, hum.MaxSlopeAngle
 	character:SetAttribute("Driving", true)
+	hum.JumpPower, hum.JumpHeight, hum.Jump = 0, 0, false
+	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 end
 
 function RobotService.Dismount(character)
@@ -406,12 +408,6 @@ function RobotService.CargoOffset(character, slotIndex, capacity)
 	local x = RobotService.SlotX(slotIndex, capacity)
 	-- kabin üstü 4.1, robot gövdesinin yarı yüksekliği 0.9
 	return CFrame.new(x, 4.1 + 0.95 - g, 0.7)
-end
-
-function RobotService.SetupHumanoid(humanoid)
-	humanoid.UseJumpPower = true
-	humanoid.JumpPower = 0
-	humanoid.AutoRotate = true
 end
 
 -- İstemci bu öznitelikleri okuyup ivme ve dönüş sınırını uygular (Handling)

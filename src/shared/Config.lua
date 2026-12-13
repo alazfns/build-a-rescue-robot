@@ -7,6 +7,17 @@ Config.Version = "2.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
 
+-- Yaya hareketi için dünya koordinatlarında sınır kutuları.
+Config.MoveZones = {
+	WalkSpeed = 28,
+	NormalWalkSpeed = 16,
+	DisableJump = true,
+	Zones = {
+		Spawn = { Min = Vector3.new(-42, -2, -51), Max = Vector3.new(42, 26, 14) },
+		Bases = { Min = Vector3.new(-218, -2, 75), Max = Vector3.new(218, 26, 261) },
+	},
+}
+
 -- Mars anahtarları farklı yayın adımlarını kontrol eder. Sunucu açılışta bunları okur.
 Config.ReleaseFlags = {
 	MarsOpenWorld = false,
@@ -440,17 +451,7 @@ Config.IndexRewards = {
 }
 
 -- Güç (Power) ve Rebirth
--- Güç yalnız GÜÇ TEZGÂHLARI'nda kazanılır. Görev ödemesine çarpan verir; Rebirth'te sıfırlanır.
-Config.Benches = {
-	{ Id = "b1", Rebirths = 0, Power = 1, Color = Color3.fromRGB(200, 205, 215) },
-	{ Id = "b2", Rebirths = 1, Power = 4, Color = Color3.fromRGB(90, 220, 120) },
-	{ Id = "b3", Rebirths = 2, Power = 12, Color = Color3.fromRGB(70, 160, 255) },
-	{ Id = "b4", Rebirths = 5, Power = 40, Color = Color3.fromRGB(175, 100, 255) },
-	{ Id = "b5", Rebirths = 10, Power = 120, Color = Color3.fromRGB(255, 190, 50) },
-	{ Id = "premium", Pass = "premiumbench", Power = 20, Color = Color3.fromRGB(255, 70, 160) },
-}
-Config.BenchRowZ = 38
-Config.BenchX = { -75, -45, -15, 15, 45, 75 }
+-- Güç süre ve giriş ödüllerinden kazanılır. Görev ödemesine çarpan verir.
 Config.RebirthBase = 500
 Config.RebirthGrowth = 2.2
 Config.RebirthMultPer = 0.5
@@ -463,15 +464,6 @@ end
 -- Gücün görev Gold'una etkisi: 1.000 güç +%75, 1.000.000 güç +%150
 function Config.PowerCashMult(power)
 	return 1 + 0.25 * math.log10(1 + math.max(0, power or 0))
-end
-function Config.BenchesUnlockedAt(rebirths)
-	local list = {}
-	for i, b in ipairs(Config.Benches) do
-		if not b.Pass and (rebirths or 0) >= b.Rebirths then
-			table.insert(list, i)
-		end
-	end
-	return list
 end
 
 -- Tanklar. Speed: hız çarpanı, PowerMult: güç kazanma, Capacity: +taşıma, RescueSpeed: kurtarma

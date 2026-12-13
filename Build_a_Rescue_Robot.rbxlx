@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000030"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000031"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -360,6 +360,17 @@ local Config = {}
 Config.Version = "2.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
+
+-- Yaya hareketi için dünya koordinatlarında sınır kutuları.
+Config.MoveZones = {
+	WalkSpeed = 28,
+	NormalWalkSpeed = 16,
+	DisableJump = true,
+	Zones = {
+		Spawn = { Min = Vector3.new(-42, -2, -51), Max = Vector3.new(42, 26, 14) },
+		Bases = { Min = Vector3.new(-218, -2, 75), Max = Vector3.new(218, 26, 261) },
+	},
+}
 
 -- Mars anahtarları farklı yayın adımlarını kontrol eder. Sunucu açılışta bunları okur.
 Config.ReleaseFlags = {
@@ -794,17 +805,7 @@ Config.IndexRewards = {
 }
 
 -- Güç (Power) ve Rebirth
--- Güç yalnız GÜÇ TEZGÂHLARI'nda kazanılır. Görev ödemesine çarpan verir; Rebirth'te sıfırlanır.
-Config.Benches = {
-	{ Id = "b1", Rebirths = 0, Power = 1, Color = Color3.fromRGB(200, 205, 215) },
-	{ Id = "b2", Rebirths = 1, Power = 4, Color = Color3.fromRGB(90, 220, 120) },
-	{ Id = "b3", Rebirths = 2, Power = 12, Color = Color3.fromRGB(70, 160, 255) },
-	{ Id = "b4", Rebirths = 5, Power = 40, Color = Color3.fromRGB(175, 100, 255) },
-	{ Id = "b5", Rebirths = 10, Power = 120, Color = Color3.fromRGB(255, 190, 50) },
-	{ Id = "premium", Pass = "premiumbench", Power = 20, Color = Color3.fromRGB(255, 70, 160) },
-}
-Config.BenchRowZ = 38
-Config.BenchX = { -75, -45, -15, 15, 45, 75 }
+-- Güç süre ve giriş ödüllerinden kazanılır. Görev ödemesine çarpan verir.
 Config.RebirthBase = 500
 Config.RebirthGrowth = 2.2
 Config.RebirthMultPer = 0.5
@@ -817,15 +818,6 @@ end
 -- Gücün görev Gold'una etkisi: 1.000 güç +%75, 1.000.000 güç +%150
 function Config.PowerCashMult(power)
 	return 1 + 0.25 * math.log10(1 + math.max(0, power or 0))
-end
-function Config.BenchesUnlockedAt(rebirths)
-	local list = {}
-	for i, b in ipairs(Config.Benches) do
-		if not b.Pass and (rebirths or 0) >= b.Rebirths then
-			table.insert(list, i)
-		end
-	end
-	return list
 end
 
 -- Tanklar. Speed: hız çarpanı, PowerMult: güç kazanma, Capacity: +taşıma, RescueSpeed: kurtarma
@@ -1278,7 +1270,7 @@ local T = {
 		daily = "DAILY", daily_claim = "DAY %d: $%d", daily_claimed = "Come back tomorrow", daily_got = "Day %d reward: +$%d!", daily_done = "TOMORROW",
 		new_level = "next level",
 		p_rescue = "Rescue", p_sos = "SOS Robot", p_clear = "Clear Debris", p_deliver = "Deliver", p_safe = "Safe Zone",
-		boarded = "Drive to launch the Mars mission!", drive_level = "Robot level %d!", bench_charge = "Charge for 10s", deep_water = "DEEP WATER - FLOATS ONLY",
+		boarded = "Drive to launch the Mars mission!", drive_level = "Robot level %d!", deep_water = "DEEP WATER - FLOATS ONLY",
 	},
 	tr = {
 		rare_count = "%d nadir", rare_gold = "%s ALTIN robot kurtardı!", rare_legend = "%s EFSANE robot kurtardı!",
@@ -1381,7 +1373,7 @@ local T = {
 		daily = "GÜNLÜK", daily_claim = "GÜN %d: $%d", daily_claimed = "Yarın gel", daily_got = "%d. gün ödülü: +$%d!", daily_done = "YARIN",
 		new_level = "sonraki seviye",
 		p_rescue = "Kurtar", p_sos = "SOS Robotu", p_clear = "Enkazı Kaldır", p_deliver = "Teslim Et", p_safe = "Güvenli Bölge",
-		boarded = "Mars görevi için aracı hareket ettir!", drive_level = "Robot seviye %d!", bench_charge = "10 sn şarj et", deep_water = "DERİN SU - YALNIZ YÜZDÜRÜCÜ",
+		boarded = "Mars görevi için aracı hareket ettir!", drive_level = "Robot seviye %d!", deep_water = "DERİN SU - YALNIZ YÜZDÜRÜCÜ",
 	},
 }
 
@@ -1439,14 +1431,12 @@ return {
 		playtime_taken = "Already claimed today",
 		weekly_claimed = "Day %d login reward claimed!",
 		weekly_done = "Come back tomorrow for the next reward",
-		boost_power_on = "x2 POWER for %d minutes!",
+		boost_power_on = "%d-minute power boost recorded. Power boosts are paused.",
 		boost_cash_on = "x2 GOLD for %d minutes!",
 		power_got = "+%s power!",
 		cash_got = "+$%s!",
 		index_claimed = "Index reward %d%% claimed!",
 		index_not_ready = "Discover more robots first",
-		bench_locked = "Bench locked: %d rebirths needed",
-		bench_premium = "Premium bench: buy the Game Pass to use it",
 		visit_none = "Base not found",
 		base_empty_label = "EMPTY BASE", base_owner_label = "%s'S BASE", base_bot_info = "%s\n%s · $%s/s",
 		board_global = "GLOBAL", board_server = "SERVER", board_minutes = "%s min",
@@ -1458,10 +1448,8 @@ return {
 		p_rewards_in = "REWARDS %s", p_rewards_claim = "CLAIM REWARD!", p_rewards_done = "REWARDS ✓", p_weekly_btn = "LOGIN",
 		p_rb_count = "Rebirths: %d", p_rb_power = "Power: %s / %s", p_rb_mult = "Multiplier: x%s → x%s",
 		p_rb_cashmult = "Power Gold bonus: x%s", p_rb_go = "REBIRTH!", p_rb_need = "%s MORE POWER NEEDED",
-		p_rb_reset = "Activate a bench for 10s. Rebirth resets power. You keep your tanks, skins, robots, base and premium.", p_rb_benches = "POWER BENCHES",
-		p_open = "OPEN ✓", p_bench_name = "Bench %d", p_bench_gain = "+%s power/s", p_bench_locked = "🔒 %d REBIRTH", p_bench_premium = "PREMIUM · ROBUX",
-		p_bench_label = "BENCH %d · +%s power/s", p_bench_label_locked = "🔒 %d REBIRTH", p_bench_hud = "+%s power/s · Total %s",
-		p_st_speed = "Speed", p_st_power = "Power gain", p_st_cap = "Capacity", p_st_rescue = "Rescue speed", p_st_dur = "Durability", p_sec = "s",
+		p_rb_reset = "Earn power from playtime and login rewards. Rebirth resets power. You keep your tanks, skins, robots, base and premium.",
+		p_st_speed = "Speed", p_st_cap = "Capacity", p_st_rescue = "Rescue speed", p_st_dur = "Durability", p_sec = "s",
 		p_owned = "OWNED", p_robux_tank = "ROBUX", p_tk_locked = "🔒 %d REBIRTH", p_tk_need_rb = "NEEDS %d REBIRTHS", p_need_gold = "NEED $%s",
 		p_soon = "COMING SOON",
 		p_tab_skin = "SKINS", p_tab_effect = "EFFECTS", p_how = "How to get:", p_src_crate = "From crates", p_src_gold = "Buy for $%s",
@@ -1475,7 +1463,7 @@ return {
 		p_idx_found = "Found %d/%d (%s)", p_claim = "CLAIM", p_claimed = "claimed",
 		p_idx_skin = "Skin", p_idx_effect = "Effect", p_idx_title = "Title",
 		p_minutes = "%d min", p_rw_head = "Time played today: %s · resets daily", p_rw_claim = "CLAIM!",
-		p_rw_power = "%s power", p_rw_boost_power = "x2 POWER · %d min", p_rw_boost_cash = "x2 GOLD · %d min",
+		p_rw_power = "%s power", p_rw_boost_power = "Power boost · %d min (paused)", p_rw_boost_cash = "x2 GOLD · %d min",
 		p_rw_skin_crate = "Skin Crate", p_rw_effect_crate = "Effect Crate", p_rw_special_crate = "Special Crate", p_rw_bot_crate = "Robot Crate",
 		p_wk_streak = "Streak: %d days", p_wk_day = "DAY %d", p_wk_today = "TODAY", p_wk_special = "SPECIAL", p_wk_claim = "CLAIM DAY %d REWARD",
 		p_wk_done = "COME BACK TOMORROW", p_wk_tip = "Miss a day and the streak starts over. Day 7: special tank skin + big Gold.",
@@ -1507,14 +1495,12 @@ return {
 		playtime_taken = "Bugün zaten alındı",
 		weekly_claimed = "%d. gün giriş ödülü alındı!",
 		weekly_done = "Sıradaki ödül için yarın gel",
-		boost_power_on = "%d dakika x2 GÜÇ!",
+		boost_power_on = "%d dakikalık güç takviyesi kaydedildi. Güç takviyeleri kapalı.",
 		boost_cash_on = "%d dakika x2 GOLD!",
 		power_got = "+%s güç!",
 		cash_got = "+$%s!",
 		index_claimed = "Index ödülü %%%d alındı!",
 		index_not_ready = "Önce daha fazla robot keşfet",
-		bench_locked = "Tezgâh kilitli: %d rebirth gerekli",
-		bench_premium = "Premium tezgâh: kullanmak için Game Pass al",
 		visit_none = "Üs bulunamadı",
 		base_empty_label = "BOŞ ÜS", base_owner_label = "ÜS · %s", base_bot_info = "%s\n%s · $%s/sn",
 		board_global = "GENEL", board_server = "SUNUCU", board_minutes = "%s dk",
@@ -1526,10 +1512,8 @@ return {
 		p_rewards_in = "ÖDÜLLER %s", p_rewards_claim = "ÖDÜL AL!", p_rewards_done = "ÖDÜLLER ✓", p_weekly_btn = "GİRİŞ",
 		p_rb_count = "Rebirth: %d", p_rb_power = "Güç: %s / %s", p_rb_mult = "Çarpan: x%s → x%s",
 		p_rb_cashmult = "Güç Gold bonusu: x%s", p_rb_go = "REBIRTH!", p_rb_need = "%s GÜÇ DAHA GEREK",
-		p_rb_reset = "Tezgâhı 10 sn çalıştır. Rebirth gücü sıfırlar. Tank, skin, robot, üs ve premium kalır.", p_rb_benches = "GÜÇ TEZGÂHLARI",
-		p_open = "AÇIK ✓", p_bench_name = "Tezgâh %d", p_bench_gain = "+%s güç/sn", p_bench_locked = "🔒 %d REBIRTH", p_bench_premium = "PREMIUM · ROBUX",
-		p_bench_label = "TEZGÂH %d · +%s güç/sn", p_bench_label_locked = "🔒 %d REBIRTH", p_bench_hud = "+%s güç/sn · Toplam %s",
-		p_st_speed = "Hız", p_st_power = "Güç kazancı", p_st_cap = "Kapasite", p_st_rescue = "Kurtarma hızı", p_st_dur = "Dayanıklılık", p_sec = " sn",
+		p_rb_reset = "Oynama süresi ve giriş ödüllerinden güç kazan. Rebirth gücü sıfırlar. Tank, kaplama, robot, üs ve premium kalır.",
+		p_st_speed = "Hız", p_st_cap = "Kapasite", p_st_rescue = "Kurtarma hızı", p_st_dur = "Dayanıklılık", p_sec = " sn",
 		p_owned = "SENDE", p_robux_tank = "ROBUX", p_tk_locked = "🔒 %d REBIRTH", p_tk_need_rb = "%d REBIRTH GEREKLİ", p_need_gold = "$%s GEREK",
 		p_soon = "YAKINDA",
 		p_tab_skin = "SKİNLER", p_tab_effect = "EFEKTLER", p_how = "Nasıl alınır:", p_src_crate = "Kutudan çıkar", p_src_gold = "$%s'a satın al",
@@ -1543,7 +1527,7 @@ return {
 		p_idx_found = "Keşfedilen %d/%d (%s)", p_claim = "AL", p_claimed = "alındı",
 		p_idx_skin = "Skin", p_idx_effect = "Efekt", p_idx_title = "Unvan",
 		p_minutes = "%d dk", p_rw_head = "Bugün oynadığın süre: %s · her gün sıfırlanır", p_rw_claim = "AL!",
-		p_rw_power = "%s güç", p_rw_boost_power = "x2 GÜÇ · %d dk", p_rw_boost_cash = "x2 GOLD · %d dk",
+		p_rw_power = "%s güç", p_rw_boost_power = "Güç takviyesi · %d dk (kapalı)", p_rw_boost_cash = "x2 GOLD · %d dk",
 		p_rw_skin_crate = "Skin Kutusu", p_rw_effect_crate = "Efekt Kutusu", p_rw_special_crate = "Özel Kutu", p_rw_bot_crate = "Robot Kutusu",
 		p_wk_streak = "Seri: %d gün", p_wk_day = "GÜN %d", p_wk_today = "BUGÜN", p_wk_special = "ÖZEL", p_wk_claim = "%d. GÜN ÖDÜLÜNÜ AL",
 		p_wk_done = "YARIN GEL", p_wk_tip = "Bir gün kaçırırsan seri baştan başlar. 7. gün: özel tank skini + büyük Gold.",
@@ -2602,7 +2586,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000031"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001F"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000032"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000020"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2616,6 +2600,7 @@ local DataService = require(Services.DataService)
 local WorldService = require(Services.WorldService)
 local RobotService = require(Services.RobotService)
 local MissionService = require(Services.MissionService)
+local MoveZoneService = require(Services.MoveZoneService)
 local LeaderboardService = require(Services.LeaderboardService)
 local Security = require(Services.Security)
 local TrainingService = require(Services.TrainingService)
@@ -2646,9 +2631,6 @@ endedEvent.Parent = remotes
 local milestoneEvent = Instance.new("RemoteEvent")
 milestoneEvent.Name = "Milestone"
 milestoneEvent.Parent = remotes
-local benchEvent = Instance.new("RemoteEvent")
-benchEvent.Name = "Bench"
-benchEvent.Parent = remotes
 local request = Instance.new("RemoteFunction")
 request.Name = "Request"
 request.Parent = remotes
@@ -2827,19 +2809,12 @@ ProgressService.HasPass = ShopService.HasPass
 ProgressService.InMission = function(player)
 	return MissionService.GetRun(player) ~= nil
 end
-ProgressService.BenchAt = WorldService.BenchAt
-WorldService.Charge = ProgressService.Charge
-ProgressService.OnActive = function(player, moving)
+ProgressService.OnActive = function(player)
 	RetentionService.ActiveSecond(player)
 	BaseService.Accrue(player)
-	if moving then TrainingService.Drive(player) end
+	TrainingService.Drive(player)
 end
 ProgressService.BaseState = BaseService.State
-ProgressService.OnBench = function(player, info)
-	if player.Parent then
-		benchEvent:FireClient(player, info)
-	end
-end
 BaseService.OnChanged = pushState
 BaseService.OnNotify = notify
 BaseService.GoldMult = ProgressService.GoldMult
@@ -2861,12 +2836,12 @@ ShopService.OnTank = ProgressService.GrantTank
 local function onCharacter(player, char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	local hrp = char:WaitForChild("HumanoidRootPart", 10)
-	if not hum or not hrp then
+	if not hum or not hrp or char ~= player.Character then
 		return
 	end
-	RobotService.SetupHumanoid(hum)
 	if not char:GetAttribute("Driving") then
 		char:PivotTo(WorldService.HomeCFrame)
+		MoveZoneService.Update(player)
 		rebuildRobot(player)
 	end
 end
@@ -3140,6 +3115,7 @@ ProgressService.Start()
 DataService.Start()
 LeaderboardService.Start(DataService)
 MissionService.Start_Loop()
+MoveZoneService.Start()
 ShopService.Start()
 RetentionService.Start(function()
 	return Players:GetPlayers()
@@ -3257,7 +3233,7 @@ if game:GetService("RunService"):IsStudio() then
 end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000001E"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve aktif oyun geliri.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000001F"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve aktif oyun geliri.
 --  * Sunucuda 8 arsa; oyuncu girince boş bir arsa alır, çıkınca arsa boşalır.
 --  * Kurtarılan robotlar envanterde durur; üsse yerleştirilenler saniyelik Gold üretir.
 --  * Gold arsadaki toplayıcıda birikir (üst sınırlı), oyuncu TOPLA ile alır.
@@ -5280,9 +5256,70 @@ function MissionService.Start_Loop()
 end
 
 return MissionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">ProgressService</string><ProtectedString name="Source"><![CDATA[-- ProgressService (v2.0 Major Update)
---  * Güç (Power): yalnız GÜÇ TEZGÂHLARI'nda kazanılır; görev Gold'una çarpan verir.
---  * Rebirth: güç sıfırlanır, kalıcı güç çarpanı + yeni tezgâhlar. Tank/skin/robot/premium kalır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000014"><Properties><string name="Name">MoveZoneService</string><ProtectedString name="Source"><![CDATA[-- Yaya hareketini sunucu konumuna göre ayarla. Araç ve görev hareketine dokunma.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterPlayer = game:GetService("StarterPlayer")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local MissionService = require(script.Parent.MissionService)
+
+local MoveZoneService = {}
+local settings = Config.MoveZones
+local jumping = Enum.HumanoidStateType.Jumping
+
+local function contains(position)
+	for _, zone in pairs(settings.Zones) do
+		local min, max = zone.Min, zone.Max
+		if position.X >= min.X and position.X <= max.X
+			and position.Y >= min.Y and position.Y <= max.Y
+			and position.Z >= min.Z and position.Z <= max.Z then
+			return true
+		end
+	end
+	return false
+end
+
+function MoveZoneService.Update(player)
+	local character = player.Character
+	if not character or character:GetAttribute("Driving") or MissionService.GetRun(player) then
+		return
+	end
+	local human = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not human or not root or human.Health <= 0 then
+		return
+	end
+
+	local inZone = contains(root.Position)
+	local canJump = not (inZone and settings.DisableJump)
+	local speed = inZone and settings.WalkSpeed or settings.NormalWalkSpeed
+	local jumpPower = canJump and StarterPlayer.CharacterJumpPower or 0
+	local jumpHeight = canJump and StarterPlayer.CharacterJumpHeight or 0
+	if human.WalkSpeed ~= speed then human.WalkSpeed = speed end
+	if human.JumpPower ~= jumpPower then human.JumpPower = jumpPower end
+	if human.JumpHeight ~= jumpHeight then human.JumpHeight = jumpHeight end
+	if human:GetStateEnabled(jumping) ~= canJump then human:SetStateEnabled(jumping, canJump) end
+	if character:GetAttribute("InMoveZone") ~= inZone then
+		character:SetAttribute("InMoveZone", inZone)
+	end
+end
+
+function MoveZoneService.Start()
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			for _, player in ipairs(Players:GetPlayers()) do
+				MoveZoneService.Update(player)
+			end
+		end
+	end)
+end
+
+return MoveZoneService
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">ProgressService</string><ProtectedString name="Source"><![CDATA[-- ProgressService (v2.0 Major Update)
+--  * Güç (Power): süre ve giriş ödüllerinden kazanılır, görev Gold'una çarpan verir.
+--  * Rebirth: güç sıfırlanır, kalıcı güç çarpanı artar. Tank/skin/robot/premium kalır.
 --  * Günlük oynama süresi ödülleri (12 ödül / 120 dk, her gün sıfırlanır, çıkıp girince kaybolmaz).
 --  * Haftalık giriş ödülleri (7 gün; gün kaçarsa seri baştan).
 --  * Tanklar, skin/efekt mağazası, kutular (skin / efekt / robot), Robot Index ödülleri, VIP/MVP.
@@ -5298,38 +5335,19 @@ local ProgressService = {}
 ProgressService.OnChanged = function() end
 ProgressService.OnNotify = function() end
 ProgressService.OnLook = function() end      -- robot görünüşü değişti
-ProgressService.OnBench = function() end     -- (player, info|nil) tezgâh HUD'u
 ProgressService.HasPass = function()
 	return false
 end
 ProgressService.InMission = function()
 	return false
 end
-ProgressService.BenchAt = function()
-	return nil
-end
 ProgressService.BaseState = function()
 	return {}
 end
 
 local rng = Random.new()
-local onBench = {}
-local charge = {}
 local previous = {}
 ProgressService.OnActive = function() end
-
-function ProgressService.Charge(player, index)
-	local char = player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not root or char:GetAttribute("Driving") or ProgressService.InMission(player) then return end
-	if ProgressService.BenchAt(root.Position) ~= index then return end
-	if not ProgressService.BenchUnlocked(player, index) then
-		local def = Config.Benches[index]
-		ProgressService.OnNotify(player, def.Pass and "bench_premium" or "bench_locked", {def.Rebirths})
-		return
-	end
-	charge[player] = { index = index, remaining = 10, character = char }
-end
 
 local function today()
 	return math.floor(os.time() / 86400)
@@ -5366,32 +5384,6 @@ function ProgressService.MissionMult(player)
 		return 1
 	end
 	return ProgressService.GoldMult(player) * Config.PowerCashMult(data.Power)
-end
-
-function ProgressService.PowerRate(player, benchIndex)
-	local data = DataService.Get(player)
-	local bench = Config.Benches[benchIndex]
-	if not data or not bench then
-		return 0
-	end
-	local tank = Config.Tanks[data.Tanks.Equipped] or Config.Tanks.starter
-	local rate = bench.Power * Config.RebirthMult(data.Rebirths) * tank.PowerMult
-	if data.Boosts.Power > os.time() then
-		rate = rate * 2
-	end
-	return rate
-end
-
-function ProgressService.BenchUnlocked(player, index)
-	local data = DataService.Get(player)
-	local bench = Config.Benches[index]
-	if not data or not bench then
-		return false
-	end
-	if bench.Pass then
-		return ProgressService.HasPass(player, bench.Pass)
-	end
-	return data.Rebirths >= bench.Rebirths
 end
 
 -- Premium kozmetiklerini ve etiketini uygula (oturum başında ve satın alınca)
@@ -5667,9 +5659,6 @@ function ProgressService.Rebirth(player)
 	if data.Power < cost then
 		return { ok = false, msg = "rebirth_need", args = { tostring(cost) } }
 	end
-	charge[player] = nil
-	onBench[player] = nil
-	ProgressService.OnBench(player, nil)
 	data.Power = 0
 	data.Rebirths = data.Rebirths + 1
 	data.Cosmetics.Owned.fx_rebirth = true
@@ -5798,7 +5787,6 @@ function ProgressService.ClaimIndex(player, pct)
 end
 
 ---------------------------------------------------------------- saniyelik döngü
-local lastBenchSend = {}
 local function tick(player)
 	local data = DataService.Get(player)
 	if not data then
@@ -5808,25 +5796,15 @@ local function tick(player)
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or hum.Health <= 0 then
-		previous[player], charge[player] = nil, nil
+		previous[player] = nil
 		return
 	end
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	local distance = previous[player] and (pos - previous[player]).Magnitude or 0
 	previous[player] = pos
-	local session = charge[player]
-	local bench = session and ProgressService.BenchAt(root.Position)
-	if session and (char ~= session.character or char:GetAttribute("Driving") or bench ~= session.index or session.remaining <= 0 or not ProgressService.BenchUnlocked(player, bench)) then
-		charge[player], bench = nil, nil
-	end
-	if not bench and onBench[player] then
-		onBench[player] = nil
-		ProgressService.OnBench(player, nil)
-		ProgressService.OnChanged(player)
-	end
 	local moving = distance >= 1 and distance <= 100 and not root.Anchored
-	if not moving and not bench then return end
-	ProgressService.OnActive(player, moving)
+	if not moving then return end
+	ProgressService.OnActive(player)
 	rollPlaytimeDay(data)
 	data.Playtime.Seconds = data.Playtime.Seconds + 1
 	data.TotalPlaytime = data.TotalPlaytime + 1
@@ -5845,22 +5823,10 @@ local function tick(player)
 		player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
 		player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
 	end
-	if not bench then return end
-	session.remaining = session.remaining - 1
-	local changed = onBench[player] ~= bench
-	onBench[player] = bench
-	local gain = ProgressService.PowerRate(player, bench)
-	data.Power = data.Power + gain
-	if changed or os.clock() - (lastBenchSend[player] or 0) >= 1.9 then
-		lastBenchSend[player] = os.clock()
-		ProgressService.OnBench(player, { bench = bench, gain = gain, power = data.Power })
-	end
 end
 
 function ProgressService.PlayerRemoving(player)
-	charge[player], previous[player] = nil, nil
-	lastBenchSend[player] = nil
-	onBench[player] = nil
+	previous[player] = nil
 end
 
 function ProgressService.Start()
@@ -5917,7 +5883,7 @@ function ProgressService.State(player)
 end
 
 return ProgressService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000015"><Properties><string name="Name">ReleaseFlags</string><ProtectedString name="Source"><![CDATA[-- Mars özellikleri için karar sunucudaki başlangıç ayarından alınır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">ReleaseFlags</string><ProtectedString name="Source"><![CDATA[-- Mars özellikleri için karar sunucudaki başlangıç ayarından alınır.
 local ReleaseFlags = {}
 local enabled = {}
 
@@ -5947,7 +5913,7 @@ function ReleaseFlags.GetMarsCatalogs()
 end
 
 return ReleaseFlags
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000016"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">RetentionService</string><ProtectedString name="Source"><![CDATA[-- RetentionService: oyuncuyu ilk oturumda (en az ~10 dk) döngüde tutan sistemler.
 --  1) Çaylak görev zinciri: her an görünür tek bir "sıradaki hedef", küçük ödüller, sonda Keşif Dronu.
 --  2) Isınma: oyunda kaldıkça eğitim XP'si ve görev parası artar (çıkınca sıfırlanır).
 --  3) Seri: görev bitince kısa sürede yenisini başlatana ek para.
@@ -6197,7 +6163,7 @@ function RetentionService.Start(getPlayers)
 end
 
 return RetentionService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000017"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">RewardService</string><ProtectedString name="Source"><![CDATA[-- RewardService: robot seviyesi ödülleri, görev yıldızları, günlük görevler, kozmetik ve pet'ler.
 -- Bütün kararlar sunucuda. İstemci yalnız istek gönderir.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -6592,7 +6558,7 @@ function RewardService.State(player)
 end
 
 return RewardService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000018"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000019"><Properties><string name="Name">RobotService</string><ProtectedString name="Source"><![CDATA[-- RobotService: oyuncunun karakterini görünmez yapar ve takılı parçalara göre
 -- low poly robot gövdesini HumanoidRootPart'a kaynaklar.
 -- Hareket Humanoid ile yapılır (kinematik, kontrollü çarpışma). Bu tam fizik
 -- mühendisliği DEĞİLDİR; v0.1 için bilinçli seçim.
@@ -6648,6 +6614,8 @@ function RobotService.HideCharacter(character)
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	session.walk, session.slope = hum.WalkSpeed, hum.MaxSlopeAngle
 	character:SetAttribute("Driving", true)
+	hum.JumpPower, hum.JumpHeight, hum.Jump = 0, 0, false
+	hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 end
 
 function RobotService.Dismount(character)
@@ -7002,12 +6970,6 @@ function RobotService.CargoOffset(character, slotIndex, capacity)
 	return CFrame.new(x, 4.1 + 0.95 - g, 0.7)
 end
 
-function RobotService.SetupHumanoid(humanoid)
-	humanoid.UseJumpPower = true
-	humanoid.JumpPower = 0
-	humanoid.AutoRotate = true
-end
-
 -- İstemci bu öznitelikleri okuyup ivme ve dönüş sınırını uygular (Handling)
 function RobotService.ApplySpeed(humanoid, speed)
 	if not humanoid then
@@ -7038,7 +7000,7 @@ function RobotService.ApplyClimb(humanoid, degrees)
 end
 
 return RobotService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000019"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001A"><Properties><string name="Name">Security</string><ProtectedString name="Source"><![CDATA[-- Security: istek hız sınırı ve istemci verisi doğrulama.
 -- İstemciden gelen her şey güvenilmez kabul edilir.
 
 local Security = {}
@@ -7088,7 +7050,7 @@ function Security.Cleanup(player)
 end
 
 return Security
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001A"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">ShopService</string><ProtectedString name="Source"><![CDATA[-- ShopService: Robux gamepass'leri ve Developer Product'lar.
 -- Config.GamePasses / Config.Products içindeki Id 0 ise ürün kapalıdır (mağazada görünmez).
 -- Gerçek ID'ler Creator Dashboard'da ürün açıldıktan sonra Config'e yazılır; burada uydurma ID yok.
 -- ProcessReceipt: aynı fiş iki kez işlenmez (oyuncu kaydındaki Receipts listesi).
@@ -7271,7 +7233,7 @@ function ShopService.Start(marketplace, players, products)
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">Spaceport</string><ProtectedString name="Source"><![CDATA[-- Garaj ve karşılıklı üsler arasındaki yaya yolları ve fırlatma sahası.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">Spaceport</string><ProtectedString name="Source"><![CDATA[-- Garaj ve karşılıklı üsler arasındaki yaya yolları ve fırlatma sahası.
 local Spaceport = {}
 local rgb, v, cf, rot = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local ink, deck, ice = rgb(26,39,61), rgb(68,91,118), rgb(219,237,247)
@@ -7426,7 +7388,7 @@ function Spaceport.Build(hub, config, decor, block)
 end
 
 return Spaceport
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- Mars sürüş XP’si yalnız sunucunun ölçtüğü aktif görev saniyelerinde verilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001D"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- Mars sürüş XP’si yalnız sunucunun ölçtüğü aktif görev saniyelerinde verilir.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -7471,7 +7433,7 @@ function TrainingService.Drive(player)
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001D"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: garajı, güç tezgâhlarını ve Mars bölgelerini kodla kurar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001E"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: garajı, güç tezgâhlarını ve Mars bölgelerini kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -7672,83 +7634,6 @@ function WorldService.SetupLighting()
 	end
 end
 
----------------------------------------------------------------- v2.0: GÜÇ TEZGÂHLARI (Power Bench)
--- Eğitim alanının arkasında ayrı bir sıra. Üstünde durdukça Güç kazanılır (ProgressService).
--- Kilit oyuncuya göre değiştiği için yazıyı istemci günceller (BenchLabel etiketi, "Bench" özniteliği).
-local benchZones = {}
-
-local function buildBench(hub, index, def, x, z)
-	local folder = Instance.new("Model")
-	folder.Name = "PowerBench" .. index
-	folder.Parent = hub
-	local color = def.Color
-	block(folder, "Pad", Vector3.new(16, 0.6, 14), CFrame.new(x, 0.3, z), C.blue, Enum.Material.DiamondPlate)
-	decor(folder, "Rim", Vector3.new(16.4, 0.2, 14.4), CFrame.new(x, 0.05, z), color, Enum.Material.SmoothPlastic)
-	for _, side in ipairs({ -1, 1 }) do
-		local edge = CFrame.new(x + side * 6.9, 0.6, z) * CFrame.Angles(0, math.pi / 2, 0)
-		studRow(folder, edge, color, 5, 2.55, 1.65)
-	end
-	-- arka güç kulesi: kademe yükseldikçe daha uzun ve daha çok halka
-	local height = 6 + index * 1.5
-	solid(folder, "Pylon", Vector3.new(3, height, 3), CFrame.new(x, height / 2, z + 8.2), C.blue, Enum.Material.SmoothPlastic)
-	local rings = def.Pass and 3 or math.min(index, 5)
-	for r = 1, rings do
-		decor(folder, "Ring", Vector3.new(0.5, 5, 5), CFrame.new(x, 2 + r * (height - 2) / (rings + 1), z + 8.2) * CFrame.Angles(0, 0, math.rad(90)), color, Enum.Material.Neon, { Shape = Enum.PartType.Cylinder, Transparency = 0.25 })
-	end
-	local core = decor(folder, "Core", Vector3.new(2.6, 2.6, 2.6), CFrame.new(x, height + 1.6, z + 8.2), color, Enum.Material.Neon, { Shape = Enum.PartType.Ball })
-	CollectionService:AddTag(core, "Pulse")
-	-- zemindeki ağırlık plakaları (bench hissi)
-	for _, dx in ipairs({ -5, 5 }) do
-		decor(folder, "Plate", Vector3.new(0.8, 3.2, 3.2), CFrame.new(x + dx, 1.9, z + 4.5), color, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	end
-	decor(folder, "Bar", Vector3.new(11, 0.4, 0.4), CFrame.new(x, 1.9, z + 4.5), C.steel, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
-
-	local anchor = decor(folder, "LabelAnchor", Vector3.new(1, 1, 1), CFrame.new(x, height + 5, z + 8.2), color, Enum.Material.SmoothPlastic, { Transparency = 1 })
-	local bb = billboard(anchor, def.Pass and "PREMIUM" or ("BENCH " .. index), color, 1.5, UDim2.new(8, 70, 1.4, 16))
-	bb.Name = "BenchLabel"
-	bb.MaxDistance = 90
-	bb.AlwaysOnTop = false
-	bb:SetAttribute("Bench", index)
-	CollectionService:AddTag(bb, "BenchLabel")
-
-	local charge = Instance.new("ProximityPrompt")
-	charge.ActionText = "Charge • 10s"
-	charge:SetAttribute("ActionKey", "bench_charge")
-	charge.ObjectText = "Rebirth " .. index
-	charge.HoldDuration = 0.45
-	charge.MaxActivationDistance = 10
-	charge.RequiresLineOfSight = false
-	charge.Parent = folder.Pad
-	charge.Triggered:Connect(function(player)
-		WorldService.Charge(player, index)
-	end)
-	table.insert(benchZones, { index = index, minX = x - 8, maxX = x + 8, minZ = z - 7, maxZ = z + 7 })
-end
-
-function WorldService.BuildBenches(hub)
-	local z = Config.BenchRowZ
-	block(hub, "BenchFloor", Vector3.new(184, 0.2, 30), CFrame.new(0, 0.1, z + 2), C.navyLight, Enum.Material.Concrete)
-	for i, def in ipairs(Config.Benches) do
-		buildBench(hub, i, def, Config.BenchX[i], z)
-	end
-	sign(hub, "POWER BENCHES", Vector3.new(30, 4, 0.5), CFrame.new(0, 16, z + 14), Enum.NormalId.Front, C.navy, C.yellow)
-	for _, sx in ipairs({ -13, 13 }) do
-		solid(hub, "SignPost", Vector3.new(0.8, 14, 0.8), CFrame.new(sx, 7, z + 14), C.dark, Enum.Material.Metal)
-	end
-end
-
-function WorldService.BenchAt(position)
-	if position.Y > 12 then
-		return nil
-	end
-	for _, s in ipairs(benchZones) do
-		if position.X >= s.minX and position.X <= s.maxX and position.Z >= s.minZ and position.Z <= s.maxZ then
-			return s.index
-		end
-	end
-	return nil
-end
-
 local function buildGarageWall(parent, face, width, bricksPerRow, studCount, paletteOffset)
 	local palette = {
 		Color3.fromRGB(36, 97, 156), C.blue, C.navy, Color3.fromRGB(12, 143, 158),
@@ -7903,7 +7788,6 @@ function WorldService.BuildHub()
 	for _, x in ipairs({1,17}) do
 		decor(hub, "BayLight", Vector3.new(0.3,0.08,12), CFrame.new(x,0.27,-27), C.cyan, Enum.Material.Neon)
 	end
-	WorldService.BuildBenches(hub)
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "GarageSpawn"
@@ -8367,7 +8251,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000033"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000032"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000026"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000020"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000034"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000033"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000027"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000021"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -9470,7 +9354,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000021"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000022"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
 -- Kütüphane: Sleitnick/RbxCameraShaker (MIT), src/shared/Vendor/CameraShaker.
 -- Yalnız istemcide, yalnız kamerayı oynatır; oyun durumuna dokunmaz.
 --
@@ -9595,7 +9479,7 @@ player:GetAttributeChangedSignal("FeelTest"):Connect(function()
 		rarityShake(v)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000022"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
@@ -9741,7 +9625,7 @@ end
 workspace:GetAttributeChangedSignal("RescueCount"):Connect(updateEvent)
 workspace:GetAttributeChangedSignal("RescueGoal"):Connect(updateEvent)
 updateEvent()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -9793,7 +9677,7 @@ local state = nil
 local openPanelName = nil
 local selectedSlot = "Drive"
 local selectedLevel = {} -- görev id -> seçilen seviye
-local boostLeft = { power = 0, cash = 0 } -- state geldiği andaki kalan saniyeler
+local cashBoostLeft = 0 -- State geldiği andaki kalan saniyeler
 local boostRecv = os.clock()
 local warnedSave = false
 
@@ -9945,7 +9829,6 @@ local function badge(color)
 	stroke(f, color, 2)
 	return text(f, { Size = UDim2.fromScale(1, 1), TextSize = 15, TextColor3 = color, Text = "" })
 end
-local powerBadge = badge(TH.orange)
 local cashBadge = badge(TH.green)
 
 -- Hızlı erişim ve katlanır menü
@@ -10407,9 +10290,6 @@ local function marsSky(enabled)
 	end
 end
 
-Remotes:WaitForChild("Bench").OnClientEvent:Connect(function(info)
-	if info and info.power then powerLabel.Text = "⚡ " .. abbr(info.power) end
-end)
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
@@ -10418,8 +10298,7 @@ local function applyState(s)
 	local mj = s.major
 	powerLabel.Text = "⚡ " .. abbr(mj and mj.power or 0)
 	rebirthLabel.Text = "♻ " .. tostring(mj and mj.rebirths or 0)
-	boostLeft.power = mj and mj.boosts and mj.boosts.power or 0
-	boostLeft.cash = mj and mj.boosts and mj.boosts.cash or 0
+	cashBoostLeft = mj and mj.boosts and mj.boosts.cash or 0
 	boostRecv = os.clock()
 	rescuedLabel.Text = L("rescued") .. ": " .. tostring(s.totalRescued)
 	if oldCash and s.cash > oldCash then
@@ -10512,17 +10391,12 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	toast(L(key, unpack(args)), color)
 end)
 
--- x2 takviye rozetleri: kalan süre her yarım saniyede güncellenir
+-- x2 Gold takviyesinin kalan süresi her yarım saniyede güncellenir.
 task.spawn(function()
 	while true do
 		local el = os.clock() - boostRecv
-		local pl = boostLeft.power - el
-		local cl = boostLeft.cash - el
-		powerBadge.Parent.Visible = pl > 0
+		local cl = cashBoostLeft - el
 		cashBadge.Parent.Visible = cl > 0
-		if pl > 0 then
-			powerBadge.Text = string.format("⚡ x2  %d:%02d", math.floor(pl / 60), math.floor(pl % 60))
-		end
 		if cl > 0 then
 			cashBadge.Text = string.format("💰 x2  %d:%02d", math.floor(cl / 60), math.floor(cl % 60))
 		end
@@ -10660,14 +10534,21 @@ local function onCharacter(char)
 	local hum = char:WaitForChild("Humanoid", 10)
 	if hum then
 		local function refreshMode()
-			if not char:GetAttribute("Driving") then
-				hum.WalkSpeed = 16
+			local driving = char:GetAttribute("Driving") == true
+			local inZone = char:GetAttribute("InMoveZone") == true
+			local settings = Config.MoveZones
+			local canJump = not (driving or (inZone and settings.DisableJump))
+			-- Humanoid durum izinleri sunucu ve istemci arasında kendiliğinden eşitlenmez.
+			hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, canJump)
+			if not canJump then hum.Jump = false end
+			if not driving then
+				hum.WalkSpeed = inZone and settings.WalkSpeed or settings.NormalWalkSpeed
 				hum.AutoRotate = true
 			end
 		end
 		char:GetAttributeChangedSignal("Driving"):Connect(refreshMode)
+		char:GetAttributeChangedSignal("InMoveZone"):Connect(refreshMode)
 		refreshMode()
-		hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
 	end
 end
 player.CharacterAdded:Connect(onCharacter)
@@ -10736,10 +10617,6 @@ end)
 animateTag("Piston", function(part)
 	TweenService:Create(part, TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = part.CFrame + Vector3.new(0, 0.8, 0) }):Play()
 end)
-animateTag("Pulse", function(part)
-	TweenService:Create(part, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.6, Size = part.Size * 1.25 }):Play()
-end)
-
 -- Extras betiği kendi panelini açınca bizimki kapanır
 gui:GetAttributeChangedSignal("CloseMain"):Connect(function()
 	openPanel(nil)
@@ -10760,7 +10637,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000025"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
 -- nadir robot duyuruları, kutu açılış kartı, tezgâh etiketleri + HUD, sohbet etiketleri, başlık çevirisi.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve state.major'ı gösterir.
 
@@ -10768,7 +10645,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local LocalizationService = game:GetService("LocalizationService")
-local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -10966,10 +10842,6 @@ local function equippedPaint()
 	end
 	return TH.orange, Enum.Material.SmoothPlastic
 end
-local function hasPass(key)
-	return state and state.passes and state.passes[key] == true
-end
-
 ---------------------------------------------------------------- ekran
 local gui = make("ScreenGui", {
 	Name = "RescueProgress", ResetOnSpawn = false, IgnoreGuiInset = false,
@@ -11341,7 +11213,8 @@ end
 ---------------------------------------------------------------- REBIRTH
 builders.rebirth = function(c)
 	local m = M()
-	local left = make("Frame", { Size = UDim2.fromOffset(380, 416), BackgroundColor3 = TH.card }, c)
+	local left = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0),
+		Size = UDim2.fromOffset(380, 416), BackgroundColor3 = TH.card }, c)
 	corner(left, 14)
 	stroke(left, TH.purple, 2)
 	live.rbRefs = {}
@@ -11373,38 +11246,6 @@ builders.rebirth = function(c)
 	refs.btn.Position = UDim2.new(0, 16, 1, -78)
 	refs.btn.TextSize = 24
 
-	-- tezgâh listesi
-	text(c, { Position = UDim2.fromOffset(392, 0), Size = UDim2.fromOffset(368, 28), Font = FONT_TITLE, TextSize = 22, TextColor3 = TH.yellow,
-		TextXAlignment = Enum.TextXAlignment.Left, Text = L("p_rb_benches") })
-	local list = scroller(c, UDim2.fromOffset(368, 380), UDim2.fromOffset(392, 36))
-	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, list)
-	local mult = m.rebirthMult or Config.RebirthMult(m.rebirths or 0)
-	local tank = Config.Tanks[m.tank or "starter"] or Config.Tanks.starter
-	for i, b in ipairs(Config.Benches) do
-		local open, status, scol
-		if b.Pass then
-			open = hasPass(b.Pass)
-			status = open and L("p_open") or L("p_bench_premium")
-			scol = open and TH.green or TH.pink
-		else
-			open = (m.rebirths or 0) >= b.Rebirths
-			status = open and L("p_open") or L("p_bench_locked", b.Rebirths)
-			scol = open and TH.green or TH.muted
-		end
-		local soon = (not open) and (not b.Pass) and b.Rebirths == (m.rebirths or 0) + 1
-		local row = make("Frame", { Size = UDim2.new(1, -8, 0, 56), BackgroundColor3 = TH.card, LayoutOrder = i }, list)
-		corner(row, 10)
-		stroke(row, soon and TH.yellow or (open and b.Color or TH.gray), soon and 3 or 2)
-		local chip = make("Frame", { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = b.Color, BackgroundTransparency = open and 0 or 0.6 }, row)
-		corner(chip, 8)
-		text(row, { Position = UDim2.fromOffset(56, 6), Size = UDim2.new(1, -190, 0, 22), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left,
-			Text = L("p_bench_name", i) })
-		text(row, { Position = UDim2.fromOffset(56, 28), Size = UDim2.new(1, -190, 0, 20), Font = FONT_REG, TextSize = 15, TextColor3 = TH.cyan,
-			TextXAlignment = Enum.TextXAlignment.Left, Text = L("p_bench_gain", abbr(b.Power * mult * tank.PowerMult)) })
-		local st = text(row, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(120, 44), TextSize = 15,
-			TextColor3 = scol, TextXAlignment = Enum.TextXAlignment.Right, Text = status })
-		fit(st, 16, 9)
-	end
 	live.rebirth()
 end
 live.rebirth = function()
@@ -11427,14 +11268,13 @@ end
 sigs.rebirth = function()
 	local m = M()
 	local cost = m.rebirthCost or 0
-	return table.concat({ m.rebirths or 0, m.tank or "", hasPass("premiumbench") and 1 or 0, (m.power or 0) >= cost and 1 or 0, cost }, ",")
+	return table.concat({ m.rebirths or 0, (m.power or 0) >= cost and 1 or 0, cost }, ",")
 end
 
 ---------------------------------------------------------------- TANKLAR
 local selTank = nil
 local TANK_STATS = {
 	{ key = "p_st_speed", color = TH.cyan, max = 1.3, val = function(t) return t.Speed end, txt = function(t) return "x" .. f2(t.Speed) end },
-	{ key = "p_st_power", color = TH.orange, max = 3, val = function(t) return t.PowerMult end, txt = function(t) return "x" .. f2(t.PowerMult) end },
 	{ key = "p_st_cap", color = TH.green, max = 3, val = function(t) return 1 + t.Capacity end, txt = function(t) return "+" .. t.Capacity end },
 	{ key = "p_st_rescue", color = TH.purple, max = 2, val = function(t) return 1 / t.RescueSpeed end, txt = function(t) return "x" .. f2(1 / t.RescueSpeed) end },
 	{ key = "p_st_dur", color = TH.yellow, max = 50, val = function(t) return t.Durability end, txt = function(t) return "+" .. t.Durability .. L("p_sec") end },
@@ -12301,68 +12141,6 @@ task.spawn(function()
 	updateDots()
 end)
 
----------------------------------------------------------------- tezgâh etiketleri + HUD
-local function benchText(i)
-	local b = Config.Benches[i]
-	if not b then
-		return ""
-	end
-	local m = M()
-	local open
-	if b.Pass then
-		open = hasPass(b.Pass)
-		if not open then
-			return L("p_bench_premium")
-		end
-	else
-		open = (m.rebirths or 0) >= b.Rebirths
-		if not open then
-			return L("p_bench_label_locked", b.Rebirths)
-		end
-	end
-	local mult = m.rebirthMult or Config.RebirthMult(m.rebirths or 0)
-	local tank = Config.Tanks[m.tank or "starter"] or Config.Tanks.starter
-	return L("p_bench_label", i, abbr(b.Power * mult * tank.PowerMult))
-end
-local function applyBenchLabel(bb)
-	local idx = bb:GetAttribute("Bench")
-	local label = bb:FindFirstChild("Label")
-	if label and label:IsA("TextLabel") and idx then
-		label.Text = benchText(idx)
-	end
-end
-local function updateBenchLabels()
-	for _, bb in ipairs(CollectionService:GetTagged("BenchLabel")) do
-		applyBenchLabel(bb)
-	end
-end
-CollectionService:GetInstanceAddedSignal("BenchLabel"):Connect(function(bb)
-	task.defer(applyBenchLabel, bb)
-end)
-
-local benchHud = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(440, 58),
-	BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05, Visible = false,
-}, gui)
-corner(benchHud, 14)
-stroke(benchHud, TH.orange, 3)
-local benchText1 = text(benchHud, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -24, 1, 0), TextSize = 22, TextColor3 = TH.orange, Text = "" })
-fit(benchText1, 22, 10)
-local lastBenchAt = 0
-task.spawn(function()
-	local ev = Remotes:WaitForChild("Bench")
-	ev.OnClientEvent:Connect(function(info)
-		if type(info) ~= "table" or (state and state.run) then
-			benchHud.Visible = false
-			return
-		end
-		M().power = info.power
-		lastBenchAt = os.clock()
-		benchHud.Visible = true
-		benchText1.Text = L("p_bench_hud", abbr(info.gain or 0), abbr(info.power or 0))
-	end)
-end)
-
 ---------------------------------------------------------------- nadir robot duyuru şeridi
 local banner = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.28, -60), Size = UDim2.fromOffset(660, 62),
@@ -12654,12 +12432,10 @@ end)
 local function onState(s)
 	state = s
 
-	updateBenchLabels()
 	updateRewardButtons()
 	updateDots()
 	if s.run then
 		closePanel(true)
-		benchHud.Visible = false
 		return
 	end
 	if current then
@@ -12690,7 +12466,7 @@ task.spawn(function()
 	end
 end)
 
--- saniyelik döngü: geri sayımlar, banka, tezgâh HUD zaman aşımı
+-- saniyelik döngü: geri sayımlar ve banka
 task.spawn(function()
 	while true do
 		task.wait(1)
@@ -12701,12 +12477,9 @@ task.spawn(function()
 				live[current]()
 			end
 		end
-		if benchHud.Visible and os.clock() - lastBenchAt > 3 then
-			benchHud.Visible = false
-		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000025"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000026"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
 local Hud = {}
 local ink = Color3.fromRGB(16, 24, 47)
 local white = Color3.fromRGB(249, 253, 255)
@@ -12914,7 +12687,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 end
 
 return Hud
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000034"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000002F"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000002D"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000027"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000035"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX00000030"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000002E"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000028"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -13099,12 +12872,17 @@ return function(t)
 		expect.equal(Config.PowerCashMult(nil), 1)
 	end)
 
-	-- Hiç rebirth yokken en az bir tezgâh açık; açık tezgâh sayısı rebirth'le azalmaz.
-	t.test("benches unlock monotonically", function()
-		expect.truthy(#Config.BenchesUnlockedAt(0) >= 1)
-		for i = 1, 20 do
-			expect.truthy(#Config.BenchesUnlockedAt(i) >= #Config.BenchesUnlockedAt(i - 1))
+	-- Mevcut oynama süresi ve giriş ödülleri ilk Rebirth için güç sağlar.
+	t.test("power rewards can fund the first rebirth", function()
+		local power = 0
+		for _, rewards in ipairs({ Config.PlaytimeRewards, Config.WeeklyRewards }) do
+			for _, reward in ipairs(rewards) do
+				if reward.Kind == "power" then
+					power = power + reward.Amount
+				end
+			end
 		end
+		expect.truthy(power >= Config.RebirthCost(0))
 	end)
 
 	---------------------------------------------------------------- kozmetik, kutular
@@ -13166,11 +12944,6 @@ return function(t)
 			end
 			if not Config.Cosmetics[p.Effect] then
 				table.insert(bad, "Premium." .. id .. ".Effect")
-			end
-		end
-		for _, b in ipairs(Config.Benches) do
-			if b.Pass and not Config.GamePasses[b.Pass] then
-				table.insert(bad, "Bench pass " .. b.Pass)
 			end
 		end
 		expect.empty(bad, "dangling references")
@@ -13245,7 +13018,7 @@ return function(t)
 		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000028"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000029"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local config = require(shared.Config)
 	local module = game.ServerScriptService.Server.Services.ReleaseFlags:Clone()
@@ -13364,7 +13137,7 @@ end
 	end)
 	module:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000029"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002A"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local tanks = require(shared.TankModels)
 	local config = require(shared.Config)
@@ -13412,7 +13185,7 @@ end
 		t.expect.equal(config.OfflineRate, 0)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002A"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002B"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
 -- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
 return function(t)
 	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -13454,7 +13227,7 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002B"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002C"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
 return function(t)
 	local services = game:GetService("ServerScriptService").Server.Services
 	local dataModule = services.DataService:Clone()
@@ -13647,7 +13420,7 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002C"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002D"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -13740,7 +13513,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -13850,4 +13623,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX00000037"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000035"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000036"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX00000038"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000036"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000037"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
