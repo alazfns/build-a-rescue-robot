@@ -1,5 +1,10 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [yagiz] · Sade oyun ekranı
+- [x] Main, Extras, Progress ve yeni RescueHud modülüyle Garaj, Robot, Görevler ve Rebirth solda. Diğer seçenekler ve hedef kartı oklu menüde. Para, kurtarılan, güç, Rebirth sayısı ve robot seviyesi sol altta.
+- [x] Derleme ve dört dosya için luacheck geçti. Studio Play’de PC'de menü açılıp kapandı. iPhone 17 Pro simülasyonunda hareket çubuğu ile kart ayrıldı, açık menü ortalandı. iPad Air 5 simülasyonunda Günlük ve Rebirth açıldı, Rebirth kapanınca kısayollar geri geldi. Geçici Studio kopyası kaydedilmedi.
+- [ ] Fiziksel cihaz, dikey ekran ve FPS ölçümü yapılmadı. Canlı ödeme ve kayıt denenmedi. Yerel Studio dosyasının önceki değişiklikleri korundu, repoya kaynaklardan ayrı üretilen sürüm hazırlandı.
+
 ## 2026-12-13 · [yagiz] · M3 iki oyunculu test
 - İki tur, dört senaryo ve beş ekran görüntüsü [TEST.md](TEST.md) içinde. İki oyuncuya da 425 ödül geldi. Nova olayı iki istemciye ulaştı, şerit Player2 ekranında doğrulandı.
 - Negatif Studio kimlikleriyle ziyaret reddedildi. Ziyaretçi yetkisi doğrulanamadı. LegacyChatService sohbetinde VIP ve MVP etiketleri çıkmadı. Oyun koduna dokunulmadı. Studio kaydetmeden kapatıldı.

@@ -147,27 +147,23 @@ if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 end
 
--- Üst şerit: para, seviye, kurtarılan
-local topBar = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
-	Size = UDim2.fromOffset(780, 46),
-	BackgroundTransparency = 1,
+local Hud = require(script.Parent:WaitForChild("RescueHud"))
+local stats = make("Frame", {
+	Name = "Stats", AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromOffset(316, 98),
+	BackgroundColor3 = TH.bg, BackgroundTransparency = 0.1,
 }, gui)
-make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
-	HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	Padding = UDim.new(0, 8),
-}, topBar)
-
-local function pill(color, width)
-	local f = make("Frame", { Size = UDim2.fromOffset(width, 46), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08 }, topBar)
-	corner(f, 23)
-	stroke(f, color, 2)
-	local lbl = text(f, { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextSize = 22, TextColor3 = color, Text = "", TextWrapped = false })
-	lbl.TextScaled = true
-	make("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 9 }, lbl)
-	make("UIScale", { Scale = 1 }, f)
+corner(stats, 16)
+stroke(stats, TH.card, 2)
+local function stat(name, color, x, y, width, height, fontSize)
+	local f = make("Frame", {
+		Name = name, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(width, height),
+		BackgroundTransparency = 1,
+	}, stats)
+	local lbl = text(f, {
+		Size = UDim2.fromScale(1, 1), Font = FONT_TITLE, TextColor3 = color,
+		TextScaled = true, Text = "", TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Left,
+	})
+	make("UITextSizeConstraint", { MaxTextSize = fontSize, MinTextSize = 9 }, lbl)
 	return lbl
 end
 local function abbr(n)
@@ -188,18 +184,18 @@ local function abbr(n)
 	out = string.gsub(out, "%.0(%a)$", "%1")
 	return out
 end
-local cashLabel = pill(TH.green, 170)
-local powerLabel = pill(TH.orange, 140)
-local rebirthLabel = pill(Color3.fromRGB(190, 120, 255), 110)
-local levelLabel = pill(TH.yellow, 130)
-local rescuedLabel = pill(TH.cyan, 150)
-
--- x2 takviye rozetleri (üst şeridin altında)
+local cashLabel = stat("Cash", TH.green, 12, 4, 152, 46, 34)
+make("UIScale", { Scale = 1 }, cashLabel.Parent)
+local rescuedLabel = stat("Rescued", TH.cyan, 172, 6, 134, 42, 19)
+local powerLabel = stat("Power", TH.orange, 12, 54, 102, 34, 21)
+local rebirthLabel = stat("Rebirth", Color3.fromRGB(204, 157, 255), 118, 54, 74, 34, 20)
+local levelLabel = stat("Level", TH.yellow, 196, 54, 110, 34, 18)
+make("Frame", { Size = UDim2.fromOffset(292, 2), Position = UDim2.fromOffset(12, 50), BackgroundColor3 = TH.card, BorderSizePixel = 0 }, stats)
 local badges = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(400, 22), BackgroundTransparency = 1,
-}, gui)
+	Position = UDim2.fromOffset(0, -28), Size = UDim2.fromOffset(316, 22), BackgroundTransparency = 1,
+}, stats)
 make("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8),
+	FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8),
 }, badges)
 local function badge(color)
 	local f = make("Frame", { Size = UDim2.fromOffset(150, 22), BackgroundColor3 = TH.panel, Visible = false }, badges)
@@ -210,29 +206,22 @@ end
 local powerBadge = badge(TH.orange)
 local cashBadge = badge(TH.green)
 
--- Sol menü
+-- Hızlı erişim ve katlanır menü
 local menu = make("Frame", {
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 16, 0.52, -12), -- Kısa ekranlarda alt hedef kartına yer bırakır.
-	Size = UDim2.fromOffset(190, 346),
-	BackgroundTransparency = 1,
+	Name = "Menu", AnchorPoint = Vector2.new(0, 0.5), BackgroundTransparency = 1,
 }, gui)
-menu.Name = "Menu"
-make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
-
-local openPanel -- ileri bildirim
-button(menu, L("garage"), TH.orange, UDim2.fromOffset(190, 56), function()
-	openPanel("garage")
-end).LayoutOrder = 1
-button(menu, L("robot"), TH.green, UDim2.fromOffset(190, 56), function()
-	openPanel("robot")
-end).LayoutOrder = 2
-button(menu, L("missions"), TH.cyan, UDim2.fromOffset(190, 56), function()
-	openPanel("missions")
-end).LayoutOrder = 3
--- Progress.client.lua buraya TANKLAR / ROBOTLARIM / REBIRTH / KOZMETİK / INDEX düğmelerini koyar
-local dock = make("Frame", { Name = "ProgressDock", Size = UDim2.fromOffset(190, 148), BackgroundTransparency = 1, LayoutOrder = 10 }, menu)
-make("UIGridLayout", { CellSize = UDim2.fromOffset(91, 44), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }, dock)
+local quick = make("Frame", { Name = "Quick", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, menu)
+local openPanel
+local function shortcut(name, color, slot)
+	local b = button(quick, L(name), color, UDim2.fromOffset(102, 91), function()
+		openPanel(name)
+	end)
+	Hud.tile(b, name, slot)
+end
+shortcut("garage", TH.orange, 1)
+shortcut("robot", TH.green, 2)
+shortcut("missions", TH.cyan, 3)
+Hud.mount(gui, menu, quick, stats, uiScale)
 
 -- Panel
 local panel = make("Frame", {
@@ -658,14 +647,6 @@ Remotes:WaitForChild("MissionEnded").OnClientEvent:Connect(function(s)
 	TweenService:Create(summary, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(520, 330) }):Play()
 end)
 
----------------------------------------------------------------- Sağ sütun: ÖDÜLLER ve GİRİŞ düğmelerini Progress.client.lua doldurur
-local rewardCol = make("Frame", {
-	Name = "RewardCol",
-	AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -16, 0.38, 0), Size = UDim2.fromOffset(200, 122),
-	BackgroundTransparency = 1,
-}, gui)
-make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, rewardCol)
-
 local trainHud = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(460, 92),
 	BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05, Visible = false,
@@ -726,10 +707,9 @@ local function applyState(s)
 	end
 
 	local inRun = s.run ~= nil
-	menu.Visible = not inRun
+	menu:SetAttribute("InRun", inRun)
 	missionHud.Visible = inRun
 	returnBtn.Visible = inRun
-	rewardCol.Visible = not inRun
 	if inRun then
 		trainHud.Visible = false
 	end

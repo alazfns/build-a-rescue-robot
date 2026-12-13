@@ -1428,7 +1428,7 @@ end
 ---------------------------------------------------------------- sol dock + sağ ödül düğmeleri (Main'in çerçevelerine yerleşir)
 local dockDots = {}
 local function addDot(btn)
-	local d = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = TH.red, Visible = false, ZIndex = 3 }, btn)
+	local d = make("Frame", { Name = "Notice", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = TH.red, Visible = false, ZIndex = 3 }, btn)
 	corner(d, 7)
 	return d
 end
@@ -1452,6 +1452,7 @@ local function updateRewardButtons()
 			end
 		end
 	end
+	rewardsBtn.Notice.Visible = ready
 	if ready then
 		setBtn(rewardsBtn, L("p_rewards_claim"), TH.yellow)
 		if not rewardsPulse then
@@ -1500,7 +1501,10 @@ task.spawn(function()
 		closePanel(false)
 	end)
 	local menu = main:WaitForChild("Menu")
-	local dock = menu:WaitForChild("ProgressDock")
+	local drawer = menu:WaitForChild("Drawer")
+	local dock = drawer:WaitForChild("ProgressDock")
+	local quick = menu:WaitForChild("Quick")
+	local Hud = require(script.Parent:WaitForChild("RescueHud"))
 	local defs = {
 		{ "tanks", "p_dock_tanks", TH.orange },
 		{ "bots", "p_dock_bots", TH.green },
@@ -1509,17 +1513,22 @@ task.spawn(function()
 		{ "index", "p_dock_index", TH.cyan },
 	}
 	for i, d in ipairs(defs) do
-		local b = button(dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
+		local b = button(d[1] == "rebirth" and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
 			toggle(d[1])
 		end)
 		b.LayoutOrder = i
-		fit(b, 15, 8)
+		if d[1] == "rebirth" then
+			Hud.tile(b, d[1], 4)
+		else
+			fit(b, 18, 9)
+		end
 		dockDots[d[1]] = addDot(b)
 	end
-	local rc = main:WaitForChild("RewardCol")
+	local rc = drawer:WaitForChild("RewardCol")
 	rewardsBtn = button(rc, L("p_rewards_done"), TH.gray, UDim2.fromOffset(200, 56), function()
 		toggle("rewards")
 	end)
+	addDot(rewardsBtn)
 	rewardsBtn.LayoutOrder = 1
 	fit(rewardsBtn, 20, 10)
 	rewardsStroke = stroke(rewardsBtn, TH.text, 0)

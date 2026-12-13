@@ -267,11 +267,10 @@ if workspace.CurrentCamera then
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
 end
 
--- Sağda, hediye/günlük ödül sütununun altında
-local menu = make("Frame", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0.38, 80), Size = UDim2.fromOffset(200, 170), BackgroundTransparency = 1 }, gui)
-make("UIListLayout", { Padding = UDim.new(0, 8) }, menu)
+local drawer = player.PlayerGui:WaitForChild("RescueRobotUI"):WaitForChild("Menu"):WaitForChild("Drawer")
+local menu = drawer:WaitForChild("Extras")
 
-local panel = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(800, 500), BackgroundColor3 = TH.panel, Visible = false }, gui)
+local panel = make("Frame", { Name = "ExtrasPanel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(800, 500), BackgroundColor3 = TH.panel, Visible = false }, gui)
 corner(panel, 18)
 local panelStroke = stroke(panel, TH.purple, 3)
 local panelTitle = text(panel, { Position = UDim2.fromOffset(24, 12), Size = UDim2.new(1, -110, 0, 44), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 32, TextColor3 = TH.yellow, Text = "" })
@@ -347,7 +346,7 @@ end
 local dailyBtn = button(menu, L("m_daily"), TH.yellow, UDim2.fromOffset(200, 48), function()
 	togglePanel("daily")
 end)
-local dailyDot = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
+local dailyDot = make("Frame", { Name = "Notice", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
 corner(dailyDot, 9)
 button(menu, L("m_collection"), TH.purple, UDim2.fromOffset(200, 48), function()
 	togglePanel("collection")
@@ -891,7 +890,7 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- sıradaki hedef + ısınma / seri / acil çağrı
-local tracker = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 16, 1, -16), Size = UDim2.fromOffset(340, 104), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08, Visible = false }, gui)
+local tracker = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(340, 104), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08, Visible = false }, drawer)
 corner(tracker, 14)
 local trackerStroke = stroke(tracker, TH.yellow, 2)
 local trHead = text(tracker, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 20), TextSize = 14, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
@@ -903,7 +902,7 @@ local trFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = 
 corner(trFill, 6)
 
 -- ısınma satırı (tracker'ın üstünde)
-local boostLine = text(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -124), Size = UDim2.fromOffset(340, 22), TextSize = 16, TextColor3 = TH.orange, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.5, Text = "" })
+local boostLine = text(drawer, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -122), Size = UDim2.fromOffset(340, 22), TextSize = 16, TextColor3 = TH.orange, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.5, Text = "" })
 
 -- acil çağrı / seri şeridi (üst orta, görev HUD'unun altında kalmasın diye garajda)
 local alert = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86), Size = UDim2.fromOffset(560, 46), BackgroundColor3 = TH.red, Visible = false }, gui)
@@ -1101,6 +1100,7 @@ local function applyState(s)
 	local q = s.rewards and s.rewards.quests
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
 	shopBtn.Visible = s.catalog ~= nil and (#s.catalog.passes + #s.catalog.products) > 0
+	drawer:SetAttribute("HasShop", shopBtn.Visible)
 	updateTutorial(s)
 	onRetention(s)
 	if not inRun then
@@ -1132,7 +1132,7 @@ task.spawn(function()
 		return
 	end
 	for _, d in ipairs(main:GetDescendants()) do
-		if d:IsA("TextButton") then
+		if d:IsA("TextButton") and not d:IsDescendantOf(menu) then
 			d.Activated:Connect(function()
 				if panel.Visible then
 					openPanel(nil)
