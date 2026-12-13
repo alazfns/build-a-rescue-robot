@@ -596,8 +596,8 @@ Config.RebirthSlots = { 3, 6, 10 }              -- bu Rebirth sayılarında +1 y
 Config.OfflineCapHours = 2
 Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
-Config.PlotRows = { 99, 175 }
-Config.PlotCols = { -40, 40, -120, 120 }
+Config.PlotRows = { 106, 230 }
+Config.PlotCols = { -60, 60, -180, 180 }
 
 -- Global liderlik panoları (OrderedDataStore)
 Config.BoardOrder = { "cash", "power", "rebirths", "rescued", "playtime" }

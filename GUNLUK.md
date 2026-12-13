@@ -1,3 +1,9 @@
+## 2026-12-13 · [yagiz] · Uzay limanı
+- [x] Config ve BaseService ile 8 üssün yan boşluğu 4 → 44, karşılıklı boşluğu 14 → 62 stud oldu. Garaj ve tezgâhlar sabit.
+- [x] WorldService ve Spaceport artık iki roket rampası, kontrol kulesi, güneş panelleri, kargo alanları, kayalıklar ve yaya geçitli bulvarı kuruyor.
+- [x] LeaderboardService içindeki beş sıralama panosu bulvarın iki ucuna taşındı. Puan hesabı aynı kaldı. MarsRescue_Test yeni aralıkları denetliyor.
+- Studio Play ve kaynak doğrulaması TEST.md başında. Fiziksel mobil performans testi açık.
+
 # Değişiklik günlüğü (Claude + Codex ortak)
 
 ## 2026-12-13 · [yagiz] · Garaj, Mars ve kurtarma kazıcısı

@@ -343,7 +343,7 @@ function WorldService.BuildHub()
 	hub.Name = "Hub"
 	hub.Parent = workspace
 
-	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), C.grass, Enum.Material.Concrete)
+	require(script.Parent.Spaceport).Build(hub, Config, decor, block)
 	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), Color3.fromRGB(26, 43, 64), Enum.Material.Plastic)
 
 

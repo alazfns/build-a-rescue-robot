@@ -250,16 +250,6 @@ function BaseService.Build()
 			buildPlot(i, CFrame.new(x, 0, z) * CFrame.Angles(0, row == 1 and 0 or math.pi, 0))
 		end
 	end
-	-- garajdan üslere giden yol (görsel)
-	local road = Instance.new("Part")
-	road.Name = "BaseRoad"
-	road.Size = Vector3.new(320, 0.25, 12)
-	road.CFrame = CFrame.new(0, 0.12, (Config.PlotRows[1] + Config.PlotRows[2]) / 2)
-	road.Color = Color3.fromRGB(58, 61, 68)
-	road.Material = Enum.Material.Asphalt
-	road.Anchored = true
-	road.CanCollide = false
-	road.Parent = folder
 end
 
 ---------------------------------------------------------------- hesaplar

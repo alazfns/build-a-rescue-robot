@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000002F"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000030"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -950,8 +950,8 @@ Config.RebirthSlots = { 3, 6, 10 }              -- bu Rebirth sayılarında +1 y
 Config.OfflineCapHours = 2
 Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
-Config.PlotRows = { 99, 175 }
-Config.PlotCols = { -40, 40, -120, 120 }
+Config.PlotRows = { 106, 230 }
+Config.PlotCols = { -60, 60, -180, 180 }
 
 -- Global liderlik panoları (OrderedDataStore)
 Config.BoardOrder = { "cash", "power", "rebirths", "rescued", "playtime" }
@@ -2602,7 +2602,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000030"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001E"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000031"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX0000001F"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -3257,7 +3257,7 @@ if game:GetService("RunService"):IsStudio() then
 end
 
 print("[Build a Rescue Robot] v" .. Config.Version .. " sunucu hazır")
-]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000001D"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve aktif oyun geliri.
+]]></ProtectedString></Properties></Item><Item class="Folder" referent="RBX0000001E"><Properties><string name="Name">Services</string></Properties><Item class="ModuleScript" referent="RBX0000000F"><Properties><string name="Name">BaseService</string><ProtectedString name="Source"><![CDATA[-- BaseService (v2.0): her oyuncunun robot üssü (tycoon alanı) ve aktif oyun geliri.
 --  * Sunucuda 8 arsa; oyuncu girince boş bir arsa alır, çıkınca arsa boşalır.
 --  * Kurtarılan robotlar envanterde durur; üsse yerleştirilenler saniyelik Gold üretir.
 --  * Gold arsadaki toplayıcıda birikir (üst sınırlı), oyuncu TOPLA ile alır.
@@ -3509,16 +3509,6 @@ function BaseService.Build()
 			buildPlot(i, CFrame.new(x, 0, z) * CFrame.Angles(0, row == 1 and 0 or math.pi, 0))
 		end
 	end
-	-- garajdan üslere giden yol (görsel)
-	local road = Instance.new("Part")
-	road.Name = "BaseRoad"
-	road.Size = Vector3.new(320, 0.25, 12)
-	road.CFrame = CFrame.new(0, 0.12, (Config.PlotRows[1] + Config.PlotRows[2]) / 2)
-	road.Color = Color3.fromRGB(58, 61, 68)
-	road.Material = Enum.Material.Asphalt
-	road.Anchored = true
-	road.CanCollide = false
-	road.Parent = folder
 end
 
 ---------------------------------------------------------------- hesaplar
@@ -4624,16 +4614,20 @@ function LeaderboardService.Refresh(key)
 	end
 end
 
--- Panolar: güç tezgâhlarının arkasında, garaja dönük bir sıra. Uzaktan okunur.
+-- Bulvarın iki ucunda, merkeze dönük üç ve iki pano.
 function LeaderboardService.Build()
 	local folder = Instance.new("Folder")
 	folder.Name = "Leaderboards"
 	folder.Parent = workspace
-	local z = Config.BenchRowZ + 42
+	local mid = (Config.PlotRows[1] + Config.PlotRows[2]) / 2
 	for i, key in ipairs(Config.BoardOrder) do
-		local x = (i - 3) * 40
-		-- ön yüz (-Z) garaja bakar
-		buildBoard(folder, key, CFrame.new(x, 0, z) * CFrame.Angles(0, 0, 0))
+		local side = i <= 3 and -1 or 1
+		local z = mid + (i <= 3 and i - 2 or i - 4.5) * 44
+		local frame = CFrame.new(side * 262, 0, z) * CFrame.Angles(0, side * math.pi / 2, 0)
+		buildBoard(folder, key, frame)
+		local pad = part(folder, "Podium", Vector3.new(35, 0.4, 10), frame * CFrame.new(0, 0.2, -1), Color3.fromRGB(26,39,61))
+		local rim = part(folder, "PodiumTrim", Vector3.new(33, 0.1, 1), frame * CFrame.new(0, 0.43, -5), Config.Boards[key].Color, Enum.Material.Neon)
+		pad.CanCollide, rim.CanCollide = false, false
 	end
 end
 
@@ -7277,7 +7271,162 @@ function ShopService.Start(marketplace, players, products)
 end
 
 return ShopService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- Mars sürüş XP’si yalnız sunucunun ölçtüğü aktif görev saniyelerinde verilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001B"><Properties><string name="Name">Spaceport</string><ProtectedString name="Source"><![CDATA[-- Garaj ve karşılıklı üsler arasındaki yaya yolları ve fırlatma sahası.
+local Spaceport = {}
+local rgb, v, cf, rot = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
+local ink, deck, ice = rgb(26,39,61), rgb(68,91,118), rgb(219,237,247)
+local amber, teal, coral = rgb(255,174,40), rgb(43,231,222), rgb(244,74,45)
+local glow = Enum.Material.Neon
+local upright = rot(0,0,math.pi/2)
+
+function Spaceport.Build(hub, config, decor, block)
+	block(hub, "Ground", v(600,2,460), cf(0,-1,70), rgb(185,103,73), Enum.Material.Sand)
+	local site = Instance.new("Folder")
+	site.Name = "Spaceport"
+	site.Parent = hub
+	local function part(name, size, frame, color, mat)
+		return decor(site, name, size, frame, color, mat, { CastShadow = size.Y > 2 })
+	end
+	local function disc(name, x,y,z, diameter, height, color, mat)
+		local p = part(name, v(height,diameter,diameter), cf(x,y,z)*upright, color, mat)
+		p.Shape = Enum.PartType.Cylinder
+		p.CastShadow = height > 2
+		return p
+	end
+	local function stripe(x,z,w,d,color)
+		part("Marking", v(w,0.04,d), cf(x,0.18,z), color)
+	end
+	local function road(x,z,w,d)
+		part("BaseRoad", v(w,0.12,d), cf(x,0.06,z), deck, Enum.Material.Asphalt)
+	end
+	local mid = (config.PlotRows[1]+config.PlotRows[2])/2
+	road(0,mid,512,32)
+	road(0,35.5,28,43)
+	road(0,112.5,28,79)
+	road(0,65,472,16)
+	for _,x in ipairs(config.PlotCols) do
+		for _,s in ipairs({-1,1}) do
+			road(x,mid+s*23.5,26,15)
+			for i=-2,2 do stripe(x+i*4,mid+s*16,2,10,ice) end
+			-- Kapı yanlarındaki işaretler görüş hattının dışında.
+			local px,pz = x+18,mid+s*24
+			part("Beacon",v(1.5,9,1.5),cf(px,4.5,pz),ink)
+			part("Signal",v(1.7,3,1.7),cf(px,8,pz),s==1 and teal or amber,glow)
+		end
+	end
+	for i=-12,12 do
+		if i~=0 then stripe(i*20,mid,10,0.9,amber) end
+	end
+	disc("Junction",0,0.14,mid,32,0.04,teal)
+	disc("Inset",0,0.18,mid,29,0.04,ink)
+	for _,s in ipairs({-1,1}) do
+		part("RescueCross",v(6,0.06,19),cf(0,0.25+s*0.01,mid)*rot(0,(s+1)*math.pi/4,0),ice)
+		road(s*120,108.5,18,87)
+		road(s*120,225,18,82)
+		road(s*246,87,20,130)
+		road(s*246,204,20,40)
+		road(s*149,14,214,16)
+		stripe(s*120,111,1,68,teal)
+		stripe(s*120,225,1,64,teal)
+		stripe(s*12,103,1,88,amber)
+		stripe(s*246,112,1,70,amber)
+		stripe(s*246,204,1,32,amber)
+		-- Apron walkways and return loop behind the second row.
+		road(s*149,39.5,20,35)
+		road(s*55.5,271,111,10)
+		road(s*180,271,102,10)
+		road(s*120,271,18,10)
+		road(s*240,250,18,52)
+		stripe(s*120,271,230,0.8,ice)
+		-- Two parking bays beside the workshop.
+		local x = s*78
+		part("ServiceBay",v(55,0.12,60),cf(x,0.06,-25),deck)
+		for j=-1,1 do
+			stripe(x+j*20,-25,0.9,44,ice)
+		end
+		for _,offset in ipairs({-10,10}) do
+			local frame = cf(x+offset,0,-38)
+			part("Cargo",v(15,9,16),frame*cf(0,4.5,0),offset<0 and amber or teal)
+			for _,k in ipairs({-5,5}) do
+				part("Clamp",v(1.5,9.3,16.3),frame*cf(k,4.65,0),ink)
+			end
+		end
+	end
+
+	local function launch(x,z,color)
+		disc("LaunchPad",x,0.1,z,92,0.2,ink)
+		disc("SafetyRing",x,0.23,z,75,0.08,color)
+		disc("Apron",x,0.3,z,70,0.08,deck)
+		disc("BlastPlate",x,0.39,z,44,0.12,ink)
+		for i=1,8 do
+			part("PadLight",v(6,0.3,1),cf(x,0.45,z)*rot(0,i*math.pi/4,0)*cf(0,0,41),ice,glow)
+		end
+		disc("Engine",x,5,z,15,9,ink)
+		disc("Booster",x,28,z,20,40,ice)
+		disc("Band",x,15,z,20.4,6,color)
+		disc("Collar",x,49,z,20,3,ink)
+		disc("Capsule",x,56,z,19,11,ice)
+		disc("Glass",x,56,z,19.4,5,rgb(22,83,130))
+		disc("Roof",x,63,z,17,4,color)
+		disc("Nose",x,67,z,12,5,color)
+		disc("Tip",x,71,z,6,4,ice)
+		for _,s in ipairs({-1,1}) do
+			local bx = x+s*13
+			disc("SideEngine",bx,4,z,7,7,ink)
+			disc("SideTank",bx,20,z,8,27,color)
+			disc("Cap",bx,35,z,6,4,ice)
+			part("Fin",v(5,19,7),cf(x+s*18,11,z)*rot(0,0,s*0.44),color)
+		end
+		local tx = x+math.sign(x)*29
+		part("Gantry",v(8,58,10),cf(tx,29,z),ink)
+		for i=1,4 do
+			part("Platform",v(13,2,14),cf(tx,i*14,z),color)
+		end
+		part("Bridge",v(18,3,5),cf((tx+x)/2,43,z),deck)
+		part("Warning",v(2,3,2),cf(tx,59,z),coral,glow)
+	end
+	launch(-160,-30,coral)
+	launch(160,-30,amber)
+
+	-- Uçuş kontrol kulesi ve güneş çiftliği.
+	disc("TowerBase",0,2,-100,56,4,ink)
+	disc("Tower",0,24,-100,20,42,ice)
+	disc("Balcony",0,44,-100,42,4,amber)
+	disc("Control",0,51,-100,38,10,rgb(25,99,146))
+	disc("Roof",0,57,-100,44,3,ink)
+	disc("Trim",0,59,-100,42,1,teal,glow)
+	disc("Mast",0,67,-100,2,16,ice)
+	disc("Light",0,76,-100,3,3,coral,glow)
+	for _,s in ipairs({-1,1}) do
+		for i=1,3 do
+			local x = s*(i*48+28)
+			local frame = cf(x,7,-107)*rot(-0.38,0,0)
+			part("Support",v(5,7,5),cf(x,3.5,-107),ink)
+			part("Solar",v(42,1,23),frame,rgb(39,73,151))
+			for j=-2,2 do
+				part("Grid",v(0.5,0.2,23),frame*cf(j*10,0.55,0),ice)
+			end
+			part("Bus",v(42,0.2,0.5),frame*cf(0,0.56,0),ice)
+		end
+	end
+
+	local rng = Random.new(419)
+	for _,s in ipairs({-1,1}) do
+		for i=-5,5 do
+			local function ridge(x,z,w,d)
+				local h = rng:NextNumber(14,46)
+				local frame = cf(x,0,z)*rot(0,rng:NextNumber(-0.15,0.15),0)
+				part("Mesa",v(w,h,d),frame,rgb(144,68,54),Enum.Material.Slate)
+				part("Sandstone",v(w*0.84,h*0.38,d*0.84),frame*cf(0,h*0.65,0),rgb(215,122,74),Enum.Material.Sandstone)
+			end
+			ridge(i*54,70+s*219,58,24)
+			if math.abs(i)<5 then ridge(s*285,70+i*46,30,51) end
+		end
+	end
+end
+
+return Spaceport
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">TrainingService</string><ProtectedString name="Source"><![CDATA[-- Mars sürüş XP’si yalnız sunucunun ölçtüğü aktif görev saniyelerinde verilir.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
@@ -7322,7 +7471,7 @@ function TrainingService.Drive(player)
 end
 
 return TrainingService
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001C"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: garajı, güç tezgâhlarını ve Mars bölgelerini kodla kurar.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001D"><Properties><string name="Name">WorldService</string><ProtectedString name="Source"><![CDATA[-- WorldService: garajı, güç tezgâhlarını ve Mars bölgelerini kodla kurar.
 -- Bütün harita bloklardan oluşur (low poly), dışarıdan model/Free Model yok.
 --
 -- Fizik kuralları (v0.2):
@@ -7667,7 +7816,7 @@ function WorldService.BuildHub()
 	hub.Name = "Hub"
 	hub.Parent = workspace
 
-	block(hub, "Ground", Vector3.new(600, 2, 600), CFrame.new(0, -1, 0), C.grass, Enum.Material.Concrete)
+	require(script.Parent.Spaceport).Build(hub, Config, decor, block)
 	block(hub, "WorkshopFloor", Vector3.new(84, 0.2, 64), CFrame.new(0, 0.1, -18), Color3.fromRGB(26, 43, 64), Enum.Material.Plastic)
 
 
@@ -8218,7 +8367,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000032"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000031"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000025"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX0000001F"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000033"><Properties><string name="Name">StarterPlayer</string></Properties><Item class="StarterPlayerScripts" referent="RBX00000032"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000026"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000020"><Properties><string name="Name">Extras</string><ProtectedString name="Source"><![CDATA[-- Extras (v0.3): seviye ödül kartı, KOLEKSİYON / GÜNLÜK / MAĞAZA panelleri, dron pet'ler, rehber yol izi.
 -- Main.client.lua'dan bağımsız çalışır; durumu aynı State olayından okur.
 
 local Players = game:GetService("Players")
@@ -9321,7 +9470,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000020"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000021"><Properties><string name="Name">Feel</string><ProtectedString name="Source"><![CDATA[-- Feel: oyun hissi için kamera sarsıntısı (12 Aralık 2026, Claude).
 -- Kütüphane: Sleitnick/RbxCameraShaker (MIT), src/shared/Vendor/CameraShaker.
 -- Yalnız istemcide, yalnız kamerayı oynatır; oyun durumuna dokunmaz.
 --
@@ -9446,7 +9595,7 @@ player:GetAttributeChangedSignal("FeelTest"):Connect(function()
 		rarityShake(v)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000021"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000022"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
@@ -9592,7 +9741,7 @@ end
 workspace:GetAttributeChangedSignal("RescueCount"):Connect(updateEvent)
 workspace:GetAttributeChangedSignal("RescueGoal"):Connect(updateEvent)
 updateEvent()
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000022"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -10611,7 +10760,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
 -- nadir robot duyuruları, kutu açılış kartı, tezgâh etiketleri + HUD, sohbet etiketleri, başlık çevirisi.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve state.major'ı gösterir.
 
@@ -12557,7 +12706,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000024"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000025"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
 local Hud = {}
 local ink = Color3.fromRGB(16, 24, 47)
 local white = Color3.fromRGB(249, 253, 255)
@@ -12765,7 +12914,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 end
 
 return Hud
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000033"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000002E"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000002C"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000026"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000034"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000002F"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000002D"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000027"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -13096,7 +13245,7 @@ return function(t)
 		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000027"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000028"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local config = require(shared.Config)
 	local module = game.ServerScriptService.Server.Services.ReleaseFlags:Clone()
@@ -13215,7 +13364,7 @@ end
 	end)
 	module:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000028"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000029"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local tanks = require(shared.TankModels)
 	local config = require(shared.Config)
@@ -13251,19 +13400,19 @@ end
 		parent:Destroy()
 	end)
 
-	t.test("eight adjacent plots leave a shared aisle", function()
+	t.test("eight plots leave room for the boulevard and side streets", function()
 		t.expect.equal(#config.PlotCols * #config.PlotRows, 8)
 		local gap = math.abs(config.PlotRows[1] - config.PlotRows[2]) - 62
-		t.expect.truthy(gap >= 10 and gap <= 20)
+		t.expect.truthy(gap >= 60 and gap <= 70)
 		for i, x in ipairs(config.PlotCols) do
 			for j = i + 1, #config.PlotCols do
-				t.expect.truthy(math.abs(x - config.PlotCols[j]) >= 76)
+				t.expect.truthy(math.abs(x - config.PlotCols[j]) >= 116)
 			end
 		end
 		t.expect.equal(config.OfflineRate, 0)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000029"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002A"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
 -- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
 return function(t)
 	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -13305,7 +13454,7 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002A"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002B"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
 return function(t)
 	local services = game:GetService("ServerScriptService").Server.Services
 	local dataModule = services.DataService:Clone()
@@ -13498,7 +13647,7 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002B"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002C"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -13591,7 +13740,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000002D"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -13701,4 +13850,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX00000036"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000034"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000035"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="Lighting" referent="RBX00000037"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000035"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000036"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>

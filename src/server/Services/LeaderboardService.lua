@@ -182,16 +182,20 @@ function LeaderboardService.Refresh(key)
 	end
 end
 
--- Panolar: güç tezgâhlarının arkasında, garaja dönük bir sıra. Uzaktan okunur.
+-- Bulvarın iki ucunda, merkeze dönük üç ve iki pano.
 function LeaderboardService.Build()
 	local folder = Instance.new("Folder")
 	folder.Name = "Leaderboards"
 	folder.Parent = workspace
-	local z = Config.BenchRowZ + 42
+	local mid = (Config.PlotRows[1] + Config.PlotRows[2]) / 2
 	for i, key in ipairs(Config.BoardOrder) do
-		local x = (i - 3) * 40
-		-- ön yüz (-Z) garaja bakar
-		buildBoard(folder, key, CFrame.new(x, 0, z) * CFrame.Angles(0, 0, 0))
+		local side = i <= 3 and -1 or 1
+		local z = mid + (i <= 3 and i - 2 or i - 4.5) * 44
+		local frame = CFrame.new(side * 262, 0, z) * CFrame.Angles(0, side * math.pi / 2, 0)
+		buildBoard(folder, key, frame)
+		local pad = part(folder, "Podium", Vector3.new(35, 0.4, 10), frame * CFrame.new(0, 0.2, -1), Color3.fromRGB(26,39,61))
+		local rim = part(folder, "PodiumTrim", Vector3.new(33, 0.1, 1), frame * CFrame.new(0, 0.43, -5), Config.Boards[key].Color, Enum.Material.Neon)
+		pad.CanCollide, rim.CanCollide = false, false
 	end
 end
 

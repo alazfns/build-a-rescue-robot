@@ -1,3 +1,10 @@
+# 13 Aralık 2026 · [yagiz] · Uzay limanı ve sıralama
+
+- Studio Play geçici kamera kopyasında PORTCHECK 356 dekor parçası ve 8 üs bildirdi. İlk iki z merkezi 106 ve 230. Üstten yerleşim ve bulvar iki yönden incelendi.
+- PORTBOARDS 5. Beş pano da merkeze dönük. Bir uçta rebirth, güç, Gold ve diğerinde kurtarma, süre başlıkları okundu. Oyun betiği hatası görülmedi.
+- Değişen 6 Lua dosyası tools/luacheck.py kontrolünü geçti. Derlenmiş XML içindeki 40 kaynak src ile eşleşti. Geçici kamera betiği dağıtıma eklenmedi.
+- Tam birim paketi, canlı global veri ve fiziksel mobil FPS bu turda sınanmadı. Sonraki kontrol mobilde bulvar boyunca kare süresi.
+
 # 13 Aralık 2026 · [yagiz] · Mars sürüşü ve kazıcı
 
 Tek Studio penceresinde geçici test kopyasıyla denendi. Sunucu testi konumları CFrame ile değiştirdi. Bazı görevleri bitirmek ve rebirth gücünü hazırlamak için RRDebug kullanıldı. Test yardımcıları dağıtım dosyasında yok.

@@ -34,13 +34,13 @@ return function(t)
 		parent:Destroy()
 	end)
 
-	t.test("eight adjacent plots leave a shared aisle", function()
+	t.test("eight plots leave room for the boulevard and side streets", function()
 		t.expect.equal(#config.PlotCols * #config.PlotRows, 8)
 		local gap = math.abs(config.PlotRows[1] - config.PlotRows[2]) - 62
-		t.expect.truthy(gap >= 10 and gap <= 20)
+		t.expect.truthy(gap >= 60 and gap <= 70)
 		for i, x in ipairs(config.PlotCols) do
 			for j = i + 1, #config.PlotCols do
-				t.expect.truthy(math.abs(x - config.PlotCols[j]) >= 76)
+				t.expect.truthy(math.abs(x - config.PlotCols[j]) >= 116)
 			end
 		end
 		t.expect.equal(config.OfflineRate, 0)
