@@ -1,3 +1,11 @@
+## 2026-12-14 · [yagiz] · N1 PC ve telefon emülatöründe Ares ve katlı üs testi
+PC ve iPhone 17 Pro emülatöründe birer robot teslim edildi. Rampa görüşü N3-1 için açık. Fiziksel telefon ve sekiz gerçek istemci denenmedi.
+1. İyi. Garaj ve üslerde hız 28, zıplama kapalı. Arada hız 16 ve zıplama açık. Sunucu durumları okundu.
+2. İyi, kısmi rota. Menüden görev aldım, yürüdüm, kendi aracımla hareket ettim, SOS robotunu aldım, geri viteste teslim alanına döndüm, 1/3 sonrası üsse döndüm. PC ödülü 187 Gold. Yön ve süreleri operatör seçti. Geçici kopyada yardımcı giriş betiği hareket girdisini basılı tuttu ve emülatör istemlerini tetikledi. Konum atama veya otomatik bitirme yok. Tam 3/3, fiziksel dokunmatik sürüş denenmedi. [Araç](gorseller/test-N1-park.png) · [Mars](gorseller/test-N1-mars.png) · [Teslim](gorseller/test-N1-teslim.png) · [Dönüş](gorseller/test-N1-donus.png) · [Mobil](gorseller/test-N1-mobildonus.png)
+3. Kötü, N3-1. İki cihaz profilinde RRDebug ile 50.000 Gold ekleyip katları sırayla açtım, rampaları zıplamadan çıktım, 9 ve 17 numaralı yuvalara robot yerleştirdim. İkinci katta üçüncü kat rampasının altında karakter kapanıyor (x −87, z 106). [PC](gorseller/test-N1-rampa.png) · [Telefon](gorseller/test-N1-mobilrampa.png) · [Kat 3](gorseller/test-N1-mobilkat3.png)
+4. İyi. 8 açık katlı üs, her birinde 26 kopya robot modeli. Sabit geniş açı, 6 sn ısınma ve 12 sn RenderStepped. [PC 1452×764](gorseller/test-N1-yuk.png) 59,99 FPS, [emülatör 750×381](gorseller/test-N1-mobilyuk.png) 60,00 FPS. Görüntü yükü, gerçek çok oyunculu ağ veya telefon GPU ölçümü değil.
+5. İyi, ön değerlendirme. 0,5 Gold/sn sıradan robotlarla dolu 8 ve 16 yuvada yalnız aktif üs üretimiyle 10.000 ve 30.000 Gold yaklaşık 42 ve 63 dk gerektiriyor. x2 Gold bu hedefe doğrudan katkı sağlıyor. Uzun oturumda ekonomi testi yapılmadı. Fiyatlar değişmedi.
+
 # 14 Aralık 2026 · [yagiz] · Y4 podyum kontrolü
 
 - Tek geçici Studio Play kopyasında beş yüzeyin konumu, yönü ve katı paneli doğrulandı. Podyumlar önden 2–1–3 sıralı. Döndürülmüş silindirlerin dünya eksenindeki yüksekliği hesaba katıldığında tüm süsler 4,7 stud sınırının altında.

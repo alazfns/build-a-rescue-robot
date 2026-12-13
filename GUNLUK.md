@@ -1,3 +1,6 @@
+## 2026-12-14 · [yagiz] · N1 PC ve telefon emülatöründe Ares ve katlı üs testi
+PC ve iPhone 17 Pro emülatöründe birer robot teslim edildi. Rampa görüşü N3-1 için açık. Fiziksel telefon ve sekiz gerçek istemci denenmedi. Ayrıntılar TEST.md içinde.
+
 ## 2026-12-14 · [yagiz] · Y4 liderlik panoları
 - [x] LeaderboardService beş panonun önüne 2–1–3 sıralı tuğla podyum, kategori renkli zemin ve gölgesiz spotlar kuruyor. Pano yüzeyleri, veri akışı ve katı parçalar korundu.
 - [~] Y2 ve Y3 için hedef kalmadı. K1 güç tezgâhlarını kaldırdı. TrainingService artık Mars sürüşüyle gelişim sağlıyor. Eski alanlar geri getirilmedi. GOREVLER.md ile GOREV-YAGIZ.md güncellendi.
