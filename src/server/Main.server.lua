@@ -86,7 +86,7 @@ local function buildState(player)
 		rewards = RewardService.State(player),
 		retention = RetentionService.State(player),
 		passes = ShopService.PassList(player),
-		catalog = ShopService.Catalog(),
+		catalog = ShopService.Catalog(player),
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
 	}
@@ -111,6 +111,7 @@ local function pushState(player)
 	end
 end
 
+DataService.OnSaveDisabled = pushState
 MissionService.OnChanged = pushState
 MissionService.OnNotify = notify
 MissionService.OnEnded = function(player, summary)

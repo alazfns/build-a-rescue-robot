@@ -77,16 +77,20 @@ return function(t)
 		expect.equal(data.Receipts[50], "old_50")
 
 		store.conflict = nil
+		expect.equal(DataService.CanSave(player), false)
+		store.value.Lock = nil
+		store.value.Data = data
+		data = DataService.Load(player, store, {}).data
 		expect.equal(marketplace.ProcessReceipt(receipt), decision.PurchaseGranted)
 		expect.equal(marketplace.ProcessReceipt(receipt), decision.PurchaseGranted)
 		expect.equal(data.Cash, cash + 10)
 		expect.equal(store.value.Data.Cash, cash + 10)
-		expect.equal(store.value.Data.Receipts[50], "test_receipt")
-		expect.equal(store.calls, 3) -- yükleme, başarısız kayıt, başarılı kayıt
+		expect.equal(store.value.Data.Receipts[51], "test_receipt")
+		expect.equal(store.calls, 4) -- iki yükleme ve iki yazma
 	end)
 
-	-- Studio'da kayıt kapalıysa ürün ve fiş oturumda tutulur.
-	t.test("disabled saving still grants the receipt in memory", function()
+	-- Studio'da kayıt kapalıysa teslim ertelenir.
+	t.test("T18 disabled saving hides catalog and defers receipt", function()
 		local player = { UserId = 3, Name = "Test", Parent = true }
 		local store = mockStore()
 		store.unavailable = true
@@ -94,10 +98,94 @@ return function(t)
 		local cash = data.Cash
 		local marketplace = mockMarketplace(player)
 
-		expect.equal(marketplace.ProcessReceipt({ PlayerId = 3, ProductId = 1, PurchaseId = "studio_receipt" }), decision.PurchaseGranted)
-		expect.equal(data.Cash, cash + 10)
-		expect.equal(data.Receipts[1], "studio_receipt")
+		expect.equal(marketplace.ProcessReceipt({ PlayerId = 3, ProductId = 1, PurchaseId = "studio_receipt" }), decision.NotProcessedYet)
+		expect.equal(data.Cash, cash)
+		expect.equal(#data.Receipts, 0)
+		expect.equal(#ShopService.Catalog(player).products, 0)
 		expect.equal(store.calls, 1) -- yalnız başarısız yükleme
+	end)
+
+	t.test("T19 oldest receipt survives 51 later grants and reload", function()
+		local player = { UserId = 4, Name = "Test", Parent = true }
+		local store = mockStore()
+		local cash = DataService.Load(player, store, {}).data.Cash
+		local market = mockMarketplace(player)
+		for n = 1, 52 do
+			expect.equal(market.ProcessReceipt({PlayerId = 4, ProductId = 1, PurchaseId = "id"..n}), decision.PurchaseGranted)
+		end
+		DataService.Release(player)
+		local data = DataService.Load(player, store, {}).data
+		expect.equal(market.ProcessReceipt({PlayerId = 4, ProductId = 1, PurchaseId = "id1"}), decision.PurchaseGranted)
+		expect.equal(data.Cash, cash + 520)
+		expect.equal(#data.Receipts, 52)
+	end)
+
+	t.test("T20 legacy saves load and stale sessions cannot write after takeover", function()
+		local a = { UserId = 5, Name = "A", Parent = true }
+		local b = { UserId = 5, Name = "B", Parent = true }
+		local store = mockStore()
+		store.value.Data = { Cash = 99, Version = 5 }
+		expect.equal(DataService.Load(a, store, {}).data.Cash, 99)
+		store.value.Lock.Time = 0
+		DataService.Load(b, store, {}).data.Cash = 333
+		expect.equal(DataService.Save(b, true), true)
+		expect.equal(DataService.Save(a, false), false)
+		expect.equal(store.value.Data.Cash, 333)
+		expect.equal(store.value.Revision, 1)
+	end)
+
+	t.test("T20 unexpected revision or unverified return disables writes", function()
+		for _, mode in ipairs({"stale", "unverified"}) do
+			local player = { UserId = 6, Name = "Test", Parent = true }
+			local store = mockStore()
+			DataService.Load(player, store, {})
+			if mode == "stale" then
+				store.value.Revision = 3
+			else
+				local update = store.UpdateAsync
+				function store:UpdateAsync(key, transform)
+					update(self, key, transform)
+					return {}
+				end
+			end
+			expect.equal(DataService.Save(player, false), false)
+			expect.equal(DataService.CanSave(player), false)
+		end
+	end)
+
+	t.test("T30 response loss after commit retries the same receipt once", function()
+		local player = { UserId = 7, Name = "Test", Parent = true }
+		local store = mockStore()
+		local data = DataService.Load(player, store, {}).data
+		local cash = data.Cash
+		local update = store.UpdateAsync
+		function store:UpdateAsync(key, transform)
+			local value = update(self, key, transform)
+			if self.calls == 2 then error("mock response lost") end
+			return value
+		end
+		local market = mockMarketplace(player)
+		expect.equal(market.ProcessReceipt({PlayerId = 7, ProductId = 1, PurchaseId = "lost"}), decision.PurchaseGranted)
+		expect.equal(store.calls, 3)
+		expect.equal(store.value.Revision, 1)
+		expect.equal(data.Cash, cash + 10)
+		expect.equal(store.value.Data.Cash, cash + 10)
+	end)
+
+	t.test("T30 eight profiles handle 30 simulated minutes and final release", function()
+		for i = 1, 8 do
+			local player = { UserId = 100+i, Name = "Load", Parent = true }
+			local store = mockStore()
+			local data = DataService.Load(player, store, {}).data
+			for n = 1, 60 do
+				data.TotalRescued = n
+				expect.equal(DataService.Save(player, false), true)
+			end
+			DataService.Release(player)
+			expect.equal(store.value.Data.TotalRescued, 60)
+			expect.equal(store.value.Revision, 61)
+			expect.equal(store.value.Lock, nil)
+		end
 	end)
 
 	shopModule:Destroy()

@@ -526,6 +526,7 @@ renderers.shop = function()
 		text(card, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 28), Font = FONT_TITLE, TextSize = 21, Text = "⭐ " .. N(p.Name) })
 		text(card, { Position = UDim2.fromOffset(10, 36), Size = UDim2.new(1, -20, 0, 54), Font = FONT_REG, TextSize = 14, TextColor3 = TH.muted, Text = N(p.Desc) })
 		local b = button(card, owned and L("owned") or L("buy_robux"), owned and TH.gray or TH.green, UDim2.new(1, -20, 0, 40), (not owned) and function()
+			if not state or state.saveEnabled ~= true then return end
 			MarketplaceService:PromptGamePassPurchase(player, p.Id)
 		end or nil)
 		b.Position = UDim2.new(0, 10, 1, -48)
@@ -539,6 +540,7 @@ renderers.shop = function()
 			stroke(card, TH.cyan, 2)
 			text(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 60), Font = FONT_TITLE, TextSize = 22, Text = N(p.Name) })
 			local b = button(card, L("buy_robux"), TH.cyan, UDim2.new(1, -20, 0, 40), function()
+				if not state or state.saveEnabled ~= true then return end
 				MarketplaceService:PromptProductPurchase(player, p.Id)
 			end)
 			b.Position = UDim2.new(0, 10, 1, -48)
@@ -554,6 +556,7 @@ end
 local batteryBtn = button(gui, L("battery_refill"), TH.yellow, UDim2.fromOffset(240, 52), function()
 	local p = Config.Products.battery
 	if p and p.Id ~= 0 then
+		if not state or state.saveEnabled ~= true then return end
 		MarketplaceService:PromptProductPurchase(player, p.Id)
 	end
 end)

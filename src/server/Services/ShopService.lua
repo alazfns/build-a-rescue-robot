@@ -52,7 +52,8 @@ function ShopService.PassList(player)
 end
 
 -- İstemcinin göstereceği, açık (Id > 0) ürünler
-function ShopService.Catalog()
+function ShopService.Catalog(player)
+	if not DataService.CanSave(player) then return { passes = {}, products = {} } end
 	local passes, products = {}, {}
 	for key, p in pairs(Config.GamePasses) do
 		if p.Id ~= 0 then
@@ -126,9 +127,10 @@ function ShopService.Start(marketplace, players, products)
 			task.wait()
 		end
 		local data = player and DataService.Get(player)
-		if not data then
+		if not data or not DataService.CanSave(player) then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
+		if not info.PurchaseId or info.PurchaseId == "" then return Enum.ProductPurchaseDecision.NotProcessedYet end
 		local receiptId = tostring(info.PurchaseId)
 		if table.find(data.Receipts, receiptId) then
 			return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -142,20 +144,13 @@ function ShopService.Start(marketplace, players, products)
 		local function applyPurchase(target)
 			grantProduct(target, product, purchaseTime)
 			table.insert(target.Receipts, receiptId)
-			while #target.Receipts > 50 do
-				table.remove(target.Receipts, 1)
-			end
 		end
 		-- Yazma başarısız olursa fiş ve ödül kayıt kopyasında kalır, Roblox tekrar dener.
-		if DataService.CanSave(player) then
-			processingPurchase[player] = true
-			local saved = DataService.Save(player, false, applyPurchase)
-			processingPurchase[player] = nil
-			if not saved then
-				return Enum.ProductPurchaseDecision.NotProcessedYet
-			end
-		else
-			applyPurchase(data)
+		processingPurchase[player] = true
+		local ok, saved = pcall(DataService.Save, player, false, applyPurchase)
+		processingPurchase[player] = nil
+		if not ok or not saved then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		if product.Kind == "tank" then
 			ShopService.OnTank(player, product.Tank)

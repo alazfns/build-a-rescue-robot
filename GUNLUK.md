@@ -1,5 +1,11 @@
 # Değişiklik günlüğü (Claude + Codex ortak)
 
+## 2026-12-13 · [yagiz] · M1, Mars 03–04 kayıt kilidi ve fişler
+- G1’in yazma sırası ve profil kopyası korundu. DataService her yüklemede ayrı kilit belirteci kullanıyor. Yazma işlemi dönen sahipliği, işlem kimliğini ve revision değerini doğruluyor. Kilit süresi 120 sn, yenileme 60 sn. Üç denemede kayıt doğrulanamazsa oturumda kayıt ve satış kapanır, yeniden giriş gerekir.
+- ShopService ve istemci kayıt kapalıyken satın almayı engelliyor. Fişler 50 kayıtta kesilmiyor. DataVersion 5, ekonomi değerleri ve ürün ID’leri aynı. Yeni alanlar profil zarfında, eski kayıtlarda zorunlu değil.
+- [x] Derleme, altı Lua dosyasında luacheck, git diff --check ve tek geçici Studio Play. ReceiptPersistence_Test 8/8. T18 kayıtsız teslim erteleme, T19 51 sonraki alım ve yeniden giriş, T20 eski kilit, yanlış revision ve doğrulanamayan dönüş, T30 yanıt kaybı ile 8 sahte profil × 60 seri yazma ve kapanış geçti. Genel sonuç 38/39. Bilinen Config_Test hatası fx_neon ve fx_smoke.
+- [ ] Canlı DataStore, gerçek Robux, bölgesel ödeme ekranı ve 8 eşzamanlı oyuncuyla gerçek 30 dakika yük ölçümü denenmedi. T30 birim testi süreyi ve yükü benzetir. Kalıcı fiş sayısı büyüdükçe profil boyutu izlenmeli. Geçici Studio kopyası kaydedilmedi.
+
 ## 2026-12-13 · [claude] · Devir: proje Yağız'a geçiyor
 - `DEVIR.md` baştan yazıldı. İçinde: güncel durum, çalışma düzeni, test kancası, bilinen açıklar, Alaz'ın kararını bekleyenler, sınırlar.
 - `GOREV-YAGIZ.md` güncellendi; Codex için hazır promptlar:

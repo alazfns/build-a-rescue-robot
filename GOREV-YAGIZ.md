@@ -15,6 +15,8 @@ Bitince sırayla:
 
 ---
 
+- [x] M1 uygulaması ve Studio birim testleri (8/8). Canlı kontroller GUNLUK.md içinde açık.
+
 ## M1: Mars 03–04, kayıt kilidi ve makbuz güvenliğinin kalanı
 ```
 Calisma klasoru bu repo (Roblox/Luau oyunu). Once DEVIR.md, AGENTS.md, docs/mars/PLAN.md (03 ve 04) ve docs/mars/TECHNICAL_ARCHITECTURE.md'yi oku.

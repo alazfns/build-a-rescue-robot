@@ -6,10 +6,12 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local DataService = {}
+DataService.OnSaveDisabled = function() end
 
 local suffix = RunService:IsStudio() and "_Studio" or ""
 local profileStore, orderedStore
@@ -82,7 +84,7 @@ local function defaultData()
 		Pets = { Owned = {}, Equipped = {}, Slots = 1 },
 		Titles = {},
 		BoostUntil = 0,
-		Receipts = {},                       -- işlenmiş Robux fişleri (son 50)
+		Receipts = {},                       -- kalıcı işlenmiş Robux fişleri
 		-- v4
 		Starter = { Step = 1, Progress = 0 }, -- Çaylak görev zinciri (Step > #Config.Starter = bitti)
 		-- v5 (Major Update)
@@ -264,7 +266,7 @@ local function reconcile(raw)
 	data.BoostUntil = safeNumber(raw.BoostUntil, 0)
 	if type(raw.Receipts) == "table" then
 		for _, r in ipairs(raw.Receipts) do
-			if type(r) == "string" and #data.Receipts < 50 then
+			if type(r) == "string" then
 				table.insert(data.Receipts, r)
 			end
 		end
@@ -359,45 +361,37 @@ local function keyFor(player)
 	return "u_" .. player.UserId
 end
 
-local function lockIsForeign(lock)
-	return type(lock) == "table"
-		and lock.JobId ~= game.JobId
-		and (os.time() - (tonumber(lock.Time) or 0)) < Config.SessionLockTimeout
-end
-
 -- Dönüş: "ok", data | "locked" | "error"
-local function tryLoad(player, store)
-	if not store then
-		return "error"
-	end
-	local loaded, locked
-	local ok = pcall(function()
-		store:UpdateAsync(keyFor(player), function(old)
-			locked = false
+local function tryLoad(player, store, token)
+	if not store then return "error" end
+	local locked = false
+	local ok, result = pcall(function()
+		return store:UpdateAsync(keyFor(player), function(old)
 			old = type(old) == "table" and old or {}
-			if lockIsForeign(old.Lock) then
-				locked = true
-				return nil -- iptal: başka sunucu kullanıyor
-			end
-			old.Lock = { JobId = game.JobId, Time = os.time() }
-			loaded = old.Data
+			local lock = old.Lock
+			locked = type(lock) == "table" and lock.Token ~= token
+				and (os.time() - (tonumber(lock.Time) or 0)) < Config.SessionLockTimeout
+			if locked then return nil end
+			old.Lock = { JobId = game.JobId, Token = token, Time = os.time() }
+			old.Revision = tonumber(old.Revision) or 0
 			return old
 		end)
 	end)
-	if not ok then
+	if not ok then return "error" end
+	if locked then return "locked" end
+	if type(result) ~= "table" or type(result.Lock) ~= "table" or result.Lock.Token ~= token
+		or result.Lock.JobId ~= game.JobId or type(result.Revision) ~= "number" then
 		return "error"
 	end
-	if locked then
-		return "locked"
-	end
-	return "ok", loaded
+	return "ok", result.Data, result.Revision
 end
 
 function DataService.Load(player, store, boards)
 	store = store or profileStore
-	local status, raw
+	local token = HttpService:GenerateGUID(false)
+	local status, raw, revision
 	for attempt = 1, 5 do
-		status, raw = tryLoad(player, store)
+		status, raw, revision = tryLoad(player, store, token)
 		if status == "ok" then
 			break
 		end
@@ -417,7 +411,7 @@ function DataService.Load(player, store, boards)
 
 	local profile
 	if status == "ok" then
-		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1, store = store, boards = boards or boardStores }
+		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1, store = store, boards = boards or boardStores, token = token, revision = revision }
 	elseif status == "locked" then
 		player:Kick("Your data is still open in another server. Please rejoin in a minute.")
 		return nil
@@ -454,44 +448,63 @@ function DataService.Save(player, release, applyPurchase)
 	while p.saving do
 		task.wait()
 	end
-	if profiles[player] ~= p then
+	if profiles[player] ~= p or not p.canSave then
 		return false
 	end
 	p.saving = true
 	local snapshot = deepCopy(p.data)
 	if applyPurchase then
-		applyPurchase(snapshot)
+		local ok = pcall(applyPurchase, snapshot)
+		if not ok then p.saving = false return false end
 	end
+	local operation = HttpService:GenerateGUID(false)
+	local nextRevision = p.revision + 1
 	local saved = false
 	for attempt = 1, 3 do
 		local wrote = false
-		local ok, err = pcall(function()
-			p.store:UpdateAsync(keyFor(player), function(old)
+		local ok, result = pcall(function()
+			return p.store:UpdateAsync(keyFor(player), function(old)
 				old = type(old) == "table" and old or {}
 				-- UpdateAsync çakışma halinde callback'i yeniden çağırabilir.
-				wrote = not lockIsForeign(old.Lock)
+				if old.LastWrite == operation and old.Revision == nextRevision
+					and ((release and old.Lock == nil) or (not release and type(old.Lock) == "table" and old.Lock.Token == p.token)) then
+					wrote = true
+					return old
+				end
+				wrote = type(old.Lock) == "table" and old.Lock.Token == p.token
+					and old.Lock.JobId == game.JobId and old.Revision == p.revision
 				if not wrote then
 					return nil -- kilit başkasında, üstüne yazma
 				end
 				old.Data = snapshot
+				old.Revision = nextRevision
+				old.LastWrite = operation
 				if release then
 					old.Lock = nil
 				else
-					old.Lock = { JobId = game.JobId, Time = os.time() }
+					old.Lock = { JobId = game.JobId, Token = p.token, Time = os.time() }
 				end
 				return old
 			end)
 		end)
 		if ok then
-			saved = wrote
+			local lock = type(result) == "table" and result.Lock
+			local owner = type(lock) == "table" and lock.Token == p.token and lock.JobId == game.JobId
+			saved = wrote and type(result) == "table" and result.LastWrite == operation
+				and result.Revision == nextRevision and ((release and lock == nil) or (not release and owner))
 			break
 		end
-		warn("[DataService] Kayıt hatası (" .. attempt .. "): " .. tostring(err))
-		task.wait(2 ^ (attempt - 1))
+		warn("[DataService] Kayıt hatası (" .. attempt .. "): " .. tostring(result))
+		if attempt < 3 then task.wait(2 ^ (attempt - 1)) end
 	end
 
 	-- Global liderlik panoları: yalnız değer değiştiyse yaz (5 OrderedDataStore)
-	if saved then
+	if not saved then
+		p.canSave = false
+		pcall(DataService.OnSaveDisabled, player)
+	else
+		p.revision = nextRevision
+		if release then p.canSave = false end
 		if applyPurchase then
 			applyPurchase(p.data)
 		end
@@ -520,7 +533,7 @@ end
 function DataService.Start()
 	task.spawn(function()
 		while true do
-			task.wait(Config.AutosaveInterval)
+			task.wait(math.min(Config.AutosaveInterval, Config.SessionLockTimeout / 2))
 			for _, player in ipairs(Players:GetPlayers()) do
 				if profiles[player] then
 					task.spawn(DataService.Save, player, false)

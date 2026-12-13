@@ -2509,7 +2509,7 @@ local function buildState(player)
 		rewards = RewardService.State(player),
 		retention = RetentionService.State(player),
 		passes = ShopService.PassList(player),
-		catalog = ShopService.Catalog(),
+		catalog = ShopService.Catalog(player),
 		saveEnabled = DataService.CanSave(player),
 		run = MissionService.Summary(player),
 	}
@@ -2534,6 +2534,7 @@ local function pushState(player)
 	end
 end
 
+DataService.OnSaveDisabled = pushState
 MissionService.OnChanged = pushState
 MissionService.OnNotify = notify
 MissionService.OnEnded = function(player, summary)
@@ -3716,10 +3717,12 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local DataService = {}
+DataService.OnSaveDisabled = function() end
 
 local suffix = RunService:IsStudio() and "_Studio" or ""
 local profileStore, orderedStore
@@ -3792,7 +3795,7 @@ local function defaultData()
 		Pets = { Owned = {}, Equipped = {}, Slots = 1 },
 		Titles = {},
 		BoostUntil = 0,
-		Receipts = {},                       -- işlenmiş Robux fişleri (son 50)
+		Receipts = {},                       -- kalıcı işlenmiş Robux fişleri
 		-- v4
 		Starter = { Step = 1, Progress = 0 }, -- Çaylak görev zinciri (Step > #Config.Starter = bitti)
 		-- v5 (Major Update)
@@ -3974,7 +3977,7 @@ local function reconcile(raw)
 	data.BoostUntil = safeNumber(raw.BoostUntil, 0)
 	if type(raw.Receipts) == "table" then
 		for _, r in ipairs(raw.Receipts) do
-			if type(r) == "string" and #data.Receipts < 50 then
+			if type(r) == "string" then
 				table.insert(data.Receipts, r)
 			end
 		end
@@ -4069,45 +4072,37 @@ local function keyFor(player)
 	return "u_" .. player.UserId
 end
 
-local function lockIsForeign(lock)
-	return type(lock) == "table"
-		and lock.JobId ~= game.JobId
-		and (os.time() - (tonumber(lock.Time) or 0)) < Config.SessionLockTimeout
-end
-
 -- Dönüş: "ok", data | "locked" | "error"
-local function tryLoad(player, store)
-	if not store then
-		return "error"
-	end
-	local loaded, locked
-	local ok = pcall(function()
-		store:UpdateAsync(keyFor(player), function(old)
-			locked = false
+local function tryLoad(player, store, token)
+	if not store then return "error" end
+	local locked = false
+	local ok, result = pcall(function()
+		return store:UpdateAsync(keyFor(player), function(old)
 			old = type(old) == "table" and old or {}
-			if lockIsForeign(old.Lock) then
-				locked = true
-				return nil -- iptal: başka sunucu kullanıyor
-			end
-			old.Lock = { JobId = game.JobId, Time = os.time() }
-			loaded = old.Data
+			local lock = old.Lock
+			locked = type(lock) == "table" and lock.Token ~= token
+				and (os.time() - (tonumber(lock.Time) or 0)) < Config.SessionLockTimeout
+			if locked then return nil end
+			old.Lock = { JobId = game.JobId, Token = token, Time = os.time() }
+			old.Revision = tonumber(old.Revision) or 0
 			return old
 		end)
 	end)
-	if not ok then
+	if not ok then return "error" end
+	if locked then return "locked" end
+	if type(result) ~= "table" or type(result.Lock) ~= "table" or result.Lock.Token ~= token
+		or result.Lock.JobId ~= game.JobId or type(result.Revision) ~= "number" then
 		return "error"
 	end
-	if locked then
-		return "locked"
-	end
-	return "ok", loaded
+	return "ok", result.Data, result.Revision
 end
 
 function DataService.Load(player, store, boards)
 	store = store or profileStore
-	local status, raw
+	local token = HttpService:GenerateGUID(false)
+	local status, raw, revision
 	for attempt = 1, 5 do
-		status, raw = tryLoad(player, store)
+		status, raw, revision = tryLoad(player, store, token)
 		if status == "ok" then
 			break
 		end
@@ -4127,7 +4122,7 @@ function DataService.Load(player, store, boards)
 
 	local profile
 	if status == "ok" then
-		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1, store = store, boards = boards or boardStores }
+		profile = { data = reconcile(raw), canSave = true, lastPushedRescued = -1, store = store, boards = boards or boardStores, token = token, revision = revision }
 	elseif status == "locked" then
 		player:Kick("Your data is still open in another server. Please rejoin in a minute.")
 		return nil
@@ -4164,44 +4159,63 @@ function DataService.Save(player, release, applyPurchase)
 	while p.saving do
 		task.wait()
 	end
-	if profiles[player] ~= p then
+	if profiles[player] ~= p or not p.canSave then
 		return false
 	end
 	p.saving = true
 	local snapshot = deepCopy(p.data)
 	if applyPurchase then
-		applyPurchase(snapshot)
+		local ok = pcall(applyPurchase, snapshot)
+		if not ok then p.saving = false return false end
 	end
+	local operation = HttpService:GenerateGUID(false)
+	local nextRevision = p.revision + 1
 	local saved = false
 	for attempt = 1, 3 do
 		local wrote = false
-		local ok, err = pcall(function()
-			p.store:UpdateAsync(keyFor(player), function(old)
+		local ok, result = pcall(function()
+			return p.store:UpdateAsync(keyFor(player), function(old)
 				old = type(old) == "table" and old or {}
 				-- UpdateAsync çakışma halinde callback'i yeniden çağırabilir.
-				wrote = not lockIsForeign(old.Lock)
+				if old.LastWrite == operation and old.Revision == nextRevision
+					and ((release and old.Lock == nil) or (not release and type(old.Lock) == "table" and old.Lock.Token == p.token)) then
+					wrote = true
+					return old
+				end
+				wrote = type(old.Lock) == "table" and old.Lock.Token == p.token
+					and old.Lock.JobId == game.JobId and old.Revision == p.revision
 				if not wrote then
 					return nil -- kilit başkasında, üstüne yazma
 				end
 				old.Data = snapshot
+				old.Revision = nextRevision
+				old.LastWrite = operation
 				if release then
 					old.Lock = nil
 				else
-					old.Lock = { JobId = game.JobId, Time = os.time() }
+					old.Lock = { JobId = game.JobId, Token = p.token, Time = os.time() }
 				end
 				return old
 			end)
 		end)
 		if ok then
-			saved = wrote
+			local lock = type(result) == "table" and result.Lock
+			local owner = type(lock) == "table" and lock.Token == p.token and lock.JobId == game.JobId
+			saved = wrote and type(result) == "table" and result.LastWrite == operation
+				and result.Revision == nextRevision and ((release and lock == nil) or (not release and owner))
 			break
 		end
-		warn("[DataService] Kayıt hatası (" .. attempt .. "): " .. tostring(err))
-		task.wait(2 ^ (attempt - 1))
+		warn("[DataService] Kayıt hatası (" .. attempt .. "): " .. tostring(result))
+		if attempt < 3 then task.wait(2 ^ (attempt - 1)) end
 	end
 
 	-- Global liderlik panoları: yalnız değer değiştiyse yaz (5 OrderedDataStore)
-	if saved then
+	if not saved then
+		p.canSave = false
+		pcall(DataService.OnSaveDisabled, player)
+	else
+		p.revision = nextRevision
+		if release then p.canSave = false end
 		if applyPurchase then
 			applyPurchase(p.data)
 		end
@@ -4230,7 +4244,7 @@ end
 function DataService.Start()
 	task.spawn(function()
 		while true do
-			task.wait(Config.AutosaveInterval)
+			task.wait(math.min(Config.AutosaveInterval, Config.SessionLockTimeout / 2))
 			for _, player in ipairs(Players:GetPlayers()) do
 				if profiles[player] then
 					task.spawn(DataService.Save, player, false)
@@ -6860,7 +6874,8 @@ function ShopService.PassList(player)
 end
 
 -- İstemcinin göstereceği, açık (Id > 0) ürünler
-function ShopService.Catalog()
+function ShopService.Catalog(player)
+	if not DataService.CanSave(player) then return { passes = {}, products = {} } end
 	local passes, products = {}, {}
 	for key, p in pairs(Config.GamePasses) do
 		if p.Id ~= 0 then
@@ -6934,9 +6949,10 @@ function ShopService.Start(marketplace, players, products)
 			task.wait()
 		end
 		local data = player and DataService.Get(player)
-		if not data then
+		if not data or not DataService.CanSave(player) then
 			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
+		if not info.PurchaseId or info.PurchaseId == "" then return Enum.ProductPurchaseDecision.NotProcessedYet end
 		local receiptId = tostring(info.PurchaseId)
 		if table.find(data.Receipts, receiptId) then
 			return Enum.ProductPurchaseDecision.PurchaseGranted
@@ -6950,20 +6966,13 @@ function ShopService.Start(marketplace, players, products)
 		local function applyPurchase(target)
 			grantProduct(target, product, purchaseTime)
 			table.insert(target.Receipts, receiptId)
-			while #target.Receipts > 50 do
-				table.remove(target.Receipts, 1)
-			end
 		end
 		-- Yazma başarısız olursa fiş ve ödül kayıt kopyasında kalır, Roblox tekrar dener.
-		if DataService.CanSave(player) then
-			processingPurchase[player] = true
-			local saved = DataService.Save(player, false, applyPurchase)
-			processingPurchase[player] = nil
-			if not saved then
-				return Enum.ProductPurchaseDecision.NotProcessedYet
-			end
-		else
-			applyPurchase(data)
+		processingPurchase[player] = true
+		local ok, saved = pcall(DataService.Save, player, false, applyPurchase)
+		processingPurchase[player] = nil
+		if not ok or not saved then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
 		end
 		if product.Kind == "tank" then
 			ShopService.OnTank(player, product.Tank)
@@ -8633,6 +8642,7 @@ renderers.shop = function()
 		text(card, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 28), Font = FONT_TITLE, TextSize = 21, Text = "⭐ " .. N(p.Name) })
 		text(card, { Position = UDim2.fromOffset(10, 36), Size = UDim2.new(1, -20, 0, 54), Font = FONT_REG, TextSize = 14, TextColor3 = TH.muted, Text = N(p.Desc) })
 		local b = button(card, owned and L("owned") or L("buy_robux"), owned and TH.gray or TH.green, UDim2.new(1, -20, 0, 40), (not owned) and function()
+			if not state or state.saveEnabled ~= true then return end
 			MarketplaceService:PromptGamePassPurchase(player, p.Id)
 		end or nil)
 		b.Position = UDim2.new(0, 10, 1, -48)
@@ -8646,6 +8656,7 @@ renderers.shop = function()
 			stroke(card, TH.cyan, 2)
 			text(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 60), Font = FONT_TITLE, TextSize = 22, Text = N(p.Name) })
 			local b = button(card, L("buy_robux"), TH.cyan, UDim2.new(1, -20, 0, 40), function()
+				if not state or state.saveEnabled ~= true then return end
 				MarketplaceService:PromptProductPurchase(player, p.Id)
 			end)
 			b.Position = UDim2.new(0, 10, 1, -48)
@@ -8661,6 +8672,7 @@ end
 local batteryBtn = button(gui, L("battery_refill"), TH.yellow, UDim2.fromOffset(240, 52), function()
 	local p = Config.Products.battery
 	if p and p.Id ~= 0 then
+		if not state or state.saveEnabled ~= true then return end
 		MarketplaceService:PromptProductPurchase(player, p.Id)
 	end
 end)
@@ -11304,9 +11316,10 @@ builders.tanks = function(c)
 		end
 	elseif t.Robux then
 		local prod = Config.Products[t.Robux]
-		if prod and prod.Id and prod.Id > 0 then
+		if state.saveEnabled and prod and prod.Id and prod.Id > 0 then
 			label, color = L("buy_robux"), TH.pink
 			fn = function()
+				if not state or state.saveEnabled ~= true then return end
 				MarketplaceService:PromptProductPurchase(player, prod.Id)
 			end
 		else
@@ -12948,16 +12961,20 @@ return function(t)
 		expect.equal(data.Receipts[50], "old_50")
 
 		store.conflict = nil
+		expect.equal(DataService.CanSave(player), false)
+		store.value.Lock = nil
+		store.value.Data = data
+		data = DataService.Load(player, store, {}).data
 		expect.equal(marketplace.ProcessReceipt(receipt), decision.PurchaseGranted)
 		expect.equal(marketplace.ProcessReceipt(receipt), decision.PurchaseGranted)
 		expect.equal(data.Cash, cash + 10)
 		expect.equal(store.value.Data.Cash, cash + 10)
-		expect.equal(store.value.Data.Receipts[50], "test_receipt")
-		expect.equal(store.calls, 3) -- yükleme, başarısız kayıt, başarılı kayıt
+		expect.equal(store.value.Data.Receipts[51], "test_receipt")
+		expect.equal(store.calls, 4) -- iki yükleme ve iki yazma
 	end)
 
-	-- Studio'da kayıt kapalıysa ürün ve fiş oturumda tutulur.
-	t.test("disabled saving still grants the receipt in memory", function()
+	-- Studio'da kayıt kapalıysa teslim ertelenir.
+	t.test("T18 disabled saving hides catalog and defers receipt", function()
 		local player = { UserId = 3, Name = "Test", Parent = true }
 		local store = mockStore()
 		store.unavailable = true
@@ -12965,10 +12982,94 @@ return function(t)
 		local cash = data.Cash
 		local marketplace = mockMarketplace(player)
 
-		expect.equal(marketplace.ProcessReceipt({ PlayerId = 3, ProductId = 1, PurchaseId = "studio_receipt" }), decision.PurchaseGranted)
-		expect.equal(data.Cash, cash + 10)
-		expect.equal(data.Receipts[1], "studio_receipt")
+		expect.equal(marketplace.ProcessReceipt({ PlayerId = 3, ProductId = 1, PurchaseId = "studio_receipt" }), decision.NotProcessedYet)
+		expect.equal(data.Cash, cash)
+		expect.equal(#data.Receipts, 0)
+		expect.equal(#ShopService.Catalog(player).products, 0)
 		expect.equal(store.calls, 1) -- yalnız başarısız yükleme
+	end)
+
+	t.test("T19 oldest receipt survives 51 later grants and reload", function()
+		local player = { UserId = 4, Name = "Test", Parent = true }
+		local store = mockStore()
+		local cash = DataService.Load(player, store, {}).data.Cash
+		local market = mockMarketplace(player)
+		for n = 1, 52 do
+			expect.equal(market.ProcessReceipt({PlayerId = 4, ProductId = 1, PurchaseId = "id"..n}), decision.PurchaseGranted)
+		end
+		DataService.Release(player)
+		local data = DataService.Load(player, store, {}).data
+		expect.equal(market.ProcessReceipt({PlayerId = 4, ProductId = 1, PurchaseId = "id1"}), decision.PurchaseGranted)
+		expect.equal(data.Cash, cash + 520)
+		expect.equal(#data.Receipts, 52)
+	end)
+
+	t.test("T20 legacy saves load and stale sessions cannot write after takeover", function()
+		local a = { UserId = 5, Name = "A", Parent = true }
+		local b = { UserId = 5, Name = "B", Parent = true }
+		local store = mockStore()
+		store.value.Data = { Cash = 99, Version = 5 }
+		expect.equal(DataService.Load(a, store, {}).data.Cash, 99)
+		store.value.Lock.Time = 0
+		DataService.Load(b, store, {}).data.Cash = 333
+		expect.equal(DataService.Save(b, true), true)
+		expect.equal(DataService.Save(a, false), false)
+		expect.equal(store.value.Data.Cash, 333)
+		expect.equal(store.value.Revision, 1)
+	end)
+
+	t.test("T20 unexpected revision or unverified return disables writes", function()
+		for _, mode in ipairs({"stale", "unverified"}) do
+			local player = { UserId = 6, Name = "Test", Parent = true }
+			local store = mockStore()
+			DataService.Load(player, store, {})
+			if mode == "stale" then
+				store.value.Revision = 3
+			else
+				local update = store.UpdateAsync
+				function store:UpdateAsync(key, transform)
+					update(self, key, transform)
+					return {}
+				end
+			end
+			expect.equal(DataService.Save(player, false), false)
+			expect.equal(DataService.CanSave(player), false)
+		end
+	end)
+
+	t.test("T30 response loss after commit retries the same receipt once", function()
+		local player = { UserId = 7, Name = "Test", Parent = true }
+		local store = mockStore()
+		local data = DataService.Load(player, store, {}).data
+		local cash = data.Cash
+		local update = store.UpdateAsync
+		function store:UpdateAsync(key, transform)
+			local value = update(self, key, transform)
+			if self.calls == 2 then error("mock response lost") end
+			return value
+		end
+		local market = mockMarketplace(player)
+		expect.equal(market.ProcessReceipt({PlayerId = 7, ProductId = 1, PurchaseId = "lost"}), decision.PurchaseGranted)
+		expect.equal(store.calls, 3)
+		expect.equal(store.value.Revision, 1)
+		expect.equal(data.Cash, cash + 10)
+		expect.equal(store.value.Data.Cash, cash + 10)
+	end)
+
+	t.test("T30 eight profiles handle 30 simulated minutes and final release", function()
+		for i = 1, 8 do
+			local player = { UserId = 100+i, Name = "Load", Parent = true }
+			local store = mockStore()
+			local data = DataService.Load(player, store, {}).data
+			for n = 1, 60 do
+				data.TotalRescued = n
+				expect.equal(DataService.Save(player, false), true)
+			end
+			DataService.Release(player)
+			expect.equal(store.value.Data.TotalRescued, 60)
+			expect.equal(store.value.Revision, 61)
+			expect.equal(store.value.Lock, nil)
+		end
 	end)
 
 	shopModule:Destroy()

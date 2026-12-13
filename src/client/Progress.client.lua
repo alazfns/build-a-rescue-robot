@@ -745,9 +745,10 @@ builders.tanks = function(c)
 		end
 	elseif t.Robux then
 		local prod = Config.Products[t.Robux]
-		if prod and prod.Id and prod.Id > 0 then
+		if state.saveEnabled and prod and prod.Id and prod.Id > 0 then
 			label, color = L("buy_robux"), TH.pink
 			fn = function()
+				if not state or state.saveEnabled ~= true then return end
 				MarketplaceService:PromptProductPurchase(player, prod.Id)
 			end
 		else
