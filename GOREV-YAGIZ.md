@@ -9,6 +9,34 @@ Bitince sırayla:
 3. `git pull --rebase origin master`
 4. `git push`
 
+## 14 Aralık: yeni görevler (sıra N1 → N2 → N3)
+
+Bu arada Alaz'ın Codex'i K1–K3'ü yaptı: Power Bench kaldırıldı, hız bölgeleri, kişisel araç ve katlı üs. Ayrıntısı `DEVIR.md` başında. Codex limitin dolduysa önce **N1**'i yap; yapay zekâ gerektirmiyor.
+
+### N1: Elle ve telefonda deneme (yapay zekâ gerekmez)
+Derle (`python tools/build_rbxlx.py`), Studio'da aç, önce PC'de sonra telefonda dene. Telefon için Studio Device Emulator ya da yayınlanmamış test sürümü kullanılabilir. Her madde için iyi / kötü ve bir cümle yaz:
+1. Garajda ve üslerde hız artıyor, zıplama kapalı mı? Bölgeden çıkınca normal hız ve zıplama geri geliyor mu?
+2. Garajda görev al, kendi üssüne yürü, aracına bin, Mars rotasını **elle sür**, robotu kurtar, teslim et, üsse dön. Rota geçişleri şimdiye kadar yalnız test betiğiyle denendi.
+3. Kat 2'yi ve Kat 3'ü aç (RRDebug `"cash", 50000`). Zıplamadan rampayla üst katlara çık, robot yerleştir. Telefonda rampa rahat mı, kamera katların arasında sıkışıyor mu?
+4. Katlı üsle birlikte FPS (Studio `Shift+F5`). 8 üs aynı anda dolu olunca ne kadar?
+5. His: Kat 2 = 10.000 ve Kat 3 = 30.000 Gold makul mü? x2 güç takviyesinin x2 Gold'a dönüşmesi mantıklı mı?
+
+Sonuçları `TEST.md`'nin en üstüne ve `GUNLUK.md`'ye `[yagiz]` olarak yaz. Ekran görüntüleri `gorseller/test-N1-*.png`. Kod değiştirme.
+
+### N2: Sohbet etiketleri ve üs ziyareti (Codex)
+```
+Calisma klasoru bu repo. 'git pull --rebase origin master'. TEST.md'deki M3 bulgularini (madde 2 ve 4) oku.
+Gorev N2 (yalniz bu, sonra DUR):
+1) Sohbet [VIP]/[MVP] etiketleri cikmiyor: Progress.client.lua etiketleri TextChatService.OnIncomingMessage ile ekliyor ama yer LegacyChatService kullaniyor. TextChatService.ChatVersion'i TextChatService yapacak sekilde derlemeyi (tools/build_rbxlx.py ve/veya default.project.json) duzelt; etiketler genel kanalda (RBXGeneral) cikmali. Eski sohbet koduna bagli baska yer varsa guncelle.
+2) Us ziyareti Studio'da reddediliyor: Main.server.lua VisitBase en az 1 kimlik bekliyor, Studio test oyunculari negatif. Studio'da negatif kimliklere de izin ver (RunService:IsStudio), canlida kural ayni kalsin. Ziyaretcinin baskasinin yuvasina, katina ve aracina dokunamadigini dogrula.
+Dogrulama: build, luacheck, Studio Test > Clients: 2: iki ekranda etiketli sohbet mesaji, karsilikli us ziyareti. UnitTest. gorseller/test-N2-*.png. Studio kopyasini KAYDETME, bitince tum Studio pencerelerini kapat. GUNLUK [yagiz] N2 (denendi / denenmedi). Commit atabilirsin: mesaj basi [yagiz], once pull --rebase, sonra push.
+```
+
+### N3: N1'de çıkan hatalar
+N1'de "kötü" çıkan her madde için ayrı bir düzeltme işi aç. Codex'e verirken K1–K3'ün kurallarını bozmamasını söyle: hız bölgeleri, kişisel araç, `Config.BaseFloors` ve kayıt göçü. Kat fiyatı ya da ekonomi değişecekse önce Alaz'a sor.
+
+---
+
 ## Biten
 - [x] Y5 kayıt sınırları, Y6 seyrek bildirim, Y7 denge raporu (12 Aralık). Y7 önerileri 13 Aralık'ta uygulandı: Secret 75, çevrim dışı 0,25.
 - [x] Mars 01 ve 02 (`d972ca5`).
