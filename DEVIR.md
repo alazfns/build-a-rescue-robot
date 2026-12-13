@@ -3,6 +3,13 @@
 Güncelleme: 13 Aralık 2026 akşamı (Claude). Son commit: `441dc17`.
 **Devralan: Yağız (`Yagozdemir`) ve onun Codex'i.** Alaz işi sana bırakıyor; bu dosya, sormadan devam edebilmen için gereken her şeyi içeriyor.
 
+> **14 Aralık eki (Claude):** Yağız'ın ChatGPT'sinin yazdığı büyük istek K1–K3 olarak Codex'e yaptırıldı, denetlendi, push'landı:
+> - **K1** `7ffbeab`: spawn önündeki Power Bench kalktı. `Config.MoveZones` (garaj ve üslerde hız 28, zıplama kapalı; dışarıda 16) ve `MoveZoneService`.
+> - **K2** `9679f7e`: her oyuncunun aracı kendi üssünde. Görev garajda seçilir (`MissionService.Select`), araca üsteki park yerinden binilir. `premiumbench` kalktı, x2 güç takviyesi x2 Gold oldu.
+> - **K3** `afe70a4`: katlı üs (`Config.BaseFloors`: 8/8/10 yuva, Kat 2 10.000, Kat 3 30.000 Gold). `data.Base.Floors` alanı, eski kayıt göçü, `BaseFloors_Test`.
+> - UnitTest 57/58 (bilinen fx testi). Telefon FPS ve gerçek DataStore denenmedi.
+> - Alaz'ın "his" kontrolü bekleyenler: kat fiyatları ve x2 Gold. Codex'in limiti doldu; sıradaki işleri Yağız alır.
+
 ## 1. İlk 10 dakika
 1. `git pull --rebase origin master`
 2. Okuma sırası:
