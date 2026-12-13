@@ -80,3 +80,40 @@ Kurtarılan her robot küçük bir ihtimalle mutasyonlu çıkar:
 R5 (kodlar, 1 gün) → R1 (mutasyon) → R4 (etkinlik) → R3 (takas) → R2 (kaçırma, en büyük iş).
 
 Mutasyon olmadan takas ve kaçırma anlamsız kalır; bu yüzden R1 önce gelmeli.
+
+## Araştırma notu (14 Aralık, yarıda durdurulan derin araştırmadan; doğrulama aşamasına gelmedi)
+
+- **Steal a Brainrot'un yapısı:**
+  - 8 kişilik sunucu, tek katlı üs, 8 karakter yuvası.
+  - 60 saniyelik kilit paneli.
+  - Sopayla sersemletip çalma.
+  - Rebirth yeni kat açıyor.
+  
+  Bizim oyun (8 oyuncu, 8 yuvalı kat, katlar) zaten buna çok yakın. **R2 kaçırma eklenirse oyun bu oyunun kopyasına döner;** R2 ya farklılaştırılmalı ya da atlanmalı.
+- **Grow a Garden mutasyonları:**
+  - Altın %1 şans, ×20; Gökkuşağı %0,1 şans, ×50.
+  - En yüksek çarpanlar hava ve admin etkinliklerinden geliyor (×100–125). Bu, oyuncuyu etkinlik saatinde oyunda tutuyor.
+  - Mutasyonlar birleşip daha yüksek çarpan verebiliyor.
+- **Çok düşük oran tepki çekiyor:** %0,08 şanslı Kitsune'ye topluluk tepki gösterdi, geliştirici özür diledi. R1'deki Lav %0,05 fazla düşük; en nadir mutasyon %0,1'in altına inmemeli.
+- **Takas:**
+  - Resmi sistem gelmeden dolandırıcılık yaygındı.
+  - Çözüm: iki tarafın aynı anda gördüğü ve onayladığı ekran.
+  - Bilinen açık: onaydan hemen önce eşya değiştirme. Değişiklik yapılınca onay sıfırlanmalı ve kısa bir bekleme konmalı. Mantık sunucuda olmalı.
+- **Ücretli rastgele ürün kuralı:**
+  - Robux ile, ya da Robux'la alınan para ile alınan her rastgele ödülde bütün oranlar yüzde olarak gösterilmeli, toplamı tam %100 olmalı.
+  - Şans artırıcının etkisi sayıyla anlatılmalı.
+  - `PolicyService:GetPolicyInfoForPlayerAsync` kullanılmalı; `ArePaidRandomItemsRestricted` ise o oyuncuya bu ürün kapatılmalı.
+  - Bizim kural (Robux karşılığı kutu yok) bunu zaten aşıyor.
+- **Tutunma ölçütleri (1M+ aylık oyunculu oyunlar, 2023–2025):**
+
+  | | 1. gün | 7. gün | 30. gün |
+  |---|---|---|---|
+  | Ortanca | %10,8 | %1,8 | %0,5 |
+  | En iyi %5 | %24,8 | %6,4 | %1,9 |
+
+  Oturum uzadıkça hem tutunma hem gelir artıyor.
+- **Roblox'un önerileri:**
+  - Oyuncu ilk 5 dakikada eğlenceye ulaşmalı.
+  - Her 2–4 haftada küçük, her 2–3 ayda büyük güncelleme.
+  - Takas, parti ve skor tablosu gibi sosyal özellikler 30. gün tutunmasını artırır.
+- **Patlama sonrası düşüş:** Grow a Garden 21 milyon eşzamanlı oyuncuya ulaştı, sonra yarısını bile zor buldu. Patlamalar kalıcı değil; düzenli güncelleme şart.
