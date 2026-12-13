@@ -1,42 +1,82 @@
-# Yeni fikirler (14 Aralık 2026, Claude)
+# Yeni fikirler, v2 (14 Aralık 2026)
 
-Hepsi oyunun şu anki çekirdeğine dayanıyor: SOS al → kişisel araçla Mars'a git → robotu kurtar → katlı üsse yerleştir → gelir → Rebirth. Karar Alaz'ın; seçilenler Codex/Yağız görevine çevrilir.
+İlk liste (robot birleştirme, saatlik olay, beğeni panosu...) Alaz'a göre "Roblox'a uzak" çıktı ve çöpe gitti. Bu liste Roblox'ta gerçekten tutan dille yazıldı:
+- Nadir çıkış anı.
+- Mutasyon.
+- Çalma ve koruma.
+- Takas.
+- Kodlar.
+- Admin etkinliği.
 
-**Neden bunlar:**
-- Roblox önerileri artık uzun dönem tutunmaya (28 gün) bakıyor.
-- Tycoon türünde oyuncuyu tutan üç şey öne çıkıyor:
-  - Yarın geri gelme sebebi.
-  - Komşunun üssünü görüp kıyaslama, yani PvP'siz rekabet.
-  - Oyundan çıkanı cezalandırmamak.
-- Popüler oyunlarda koleksiyon ve birlikte oynama (co-op) yükselişte.
+Karar Alaz'ın; seçilenler Codex/Yağız görevine çevrilir. Robux karşılığı şans kutusu yine yok.
 
-Kaynaklar:
-- [rowatcher: tycoon](https://rowatcher.com/news/tycoon-games-the-genre-that-built-roblox-and-still-hasn-t-peaked)
-- [rowatcher: tutunma](https://rowatcher.com/news/how-top-roblox-games-keep-players-coming-back-retention-mechanics-that-work)
-- [games.gg Aralık trendleri](https://games.gg/news/roblox-top-games-and-trends-december-2025/)
+## Ana 5
 
-Bu verinin bir kısmı düşük otoriteli bloglardan; kesin rakam değil, yön gösterir.
+### R1 · Mutasyonlu robotlar
+Kurtarılan her robot küçük bir ihtimalle mutasyonlu çıkar:
 
-## Öncelikli 5 (en çok değer / en az iş)
+| Mutasyon | Şans | Gelir |
+|---|---|---|
+| Altın | %5 | ×2 |
+| Elmas | %1 | ×5 |
+| Gökkuşağı | %0,2 | ×10 |
+| Lav | %0,05 | ×25 |
 
-| # | Fikir | Ne katar | İş |
-|---|---|---|---|
-| F1 | **Robot birleştirme (yıldız)** | 3 aynı robot birleşince 1 adet ★2 robot çıkar; ★2 robotlardan 3'ü 1 adet ★3 yapar. Her yıldız geliri yükseltir ve modele parıltı ekler. 26 yuvaya anlam katar; tekrar çıkan robot çöp olmaz. | Orta: BaseService, Config, panel. |
-| F2 | **Saatlik Mars olayı** | Her saat başı 10 dakikalık toz fırtınası ya da meteor yağmuru. Nadir robot oranı artar, görüş azalır, sohbette geri sayım görünür. Oyuncuya "saat başı gel" randevusu verir. | Az-orta: MissionService, Lighting, duyuru. |
-| F3 | **Ortak büyük SOS (2–4 kişi)** | Dev bir robot (ör. "Titan Rover"), tek araçla çekilemez; 2–4 oyuncu kendi araçlarıyla birlikte çeker. Ödül herkese gider. Mevcut ortak kurtarma (community) sistemini Mars'a taşır. | Orta-büyük: fizik ve ağ testi gerekir. |
-| F4 | **Araç garajı / özelleştirme** | Kişisel araç artık var: renk, tekerlek, anten, korna Gold ile alınır. Üssün önünde park eder, herkes görür. Robux tarafı yalnız kozmetik paket olabilir. | Az-orta: TankModels, panel. |
-| F5 | **Üs puanı ve beğeni** | Ziyaretçi bir üsse 👍 bırakır (günde oyuncu başı 1). "En beğenilen üs" panosu kurulur. Katlı üs ve araç süsleri bu sayede gösterişe dönüşür. | Az: BaseService, LeaderboardService (N2'deki ziyaret düzeltmesinden sonra). |
+- Model parlar, adın yanında etiket görünür.
+- Nadir çıkışta bütün sunucuya duyuru gider: "Player1 GÖKKUŞAĞI Titan kurtardı!"
+- Index'te mutasyonlar ayrı sayılır; koleksiyon 4 katına çıkar.
+- **İş:** Az-orta. Robot verisine `Mutation` alanı, gelir çarpanı, parıltı efekti.
 
-## Sonraki dalga
+### R2 · Robot kaçırma ve üs kilidi
+- Başkasının üssüne girip yerleştirilmiş bir robotu kapıp kendi üssüne koşarsın.
+- Robotu taşırken yavaşlarsın. Robotun sahibi seni yakalarsa robot geri döner.
+- Her üssün girişinde **KİLİT** düğmesi var: 60 saniye üsse kimse giremez, sonra bekleme süresi başlar.
+- Eşyalar:
+  - İtici tokmak: kaçıranı düşürür.
+  - Hız bobini: kaçarken hızlandırır.
+- **Adalet kuralları:**
+  - Oyunda olmayan oyuncunun üssü korunur.
+  - Kat 1'deki ilk 3 robot çalınamaz.
+  - Yeni oyuncu ilk 10 dakika korumalı.
+- **İş:** Büyük; 2 oyunculu testi şart. Hız bölgesi ve zıplama kuralıyla birlikte düşünülmeli.
 
-- **Robot işleri:** Yerleştirilen robot "madenci / tamirci / tarayıcı" olarak atanır. Tamirci aracın pilini yavaş doldurur, tarayıcı nadir SOS'u biraz önce gösterir. Robotlar dekor olmaktan çıkar, oynanışa bağlanır.
-- **Kat temaları:** Kat 2 ve Kat 3 açılınca tema seçilir (laboratuvar, sera, hangar). Görünüş Gold ile alınır, gelir etkisi yoktur.
-- **Kurtarma rekoru:** Her rota için "en hızlı kurtarma" panosu. Rekabet var, birbirini engelleme yok.
-- **Robot günlüğü hikâyesi:** Index'teki her robotun 1–2 satırlık hikâyesi olur; yeni gezegen (Ay, Mars plan 20) açılınca hikâye devam eder.
-- **Davet ödülü:** Arkadaşınla aynı sunucuda görev bitirirsen ikiniz de +%10 Gold alırsınız (Party API). Arkadaşla oynamayı ödüllendirir.
+### R3 · Takas meydanı
+- Uzay limanında takas alanı kurulur. İki oyuncu yan yana gelince takas penceresi açılır.
+- Pencerede robotlar ve mutasyonlar konur, iki taraf da "Onayla" der, 3 saniyelik geri sayım biter, takas olur.
+- Sunucu yetkili çalışır: aynı robot iki kez verilemez, kayıt güvenli olur. G1 fiş mantığına benzer bir işlem kaydı tutulur.
+- Mutasyonlarla birlikte "Elmas Atlas'ı kaç Altın'a verirsin" ekonomisi oluşur.
+- **İş:** Orta-büyük; kayıt güvenliği kritik.
 
-## Bilerek önerilmeyenler
+### R4 · Admin etkinliği (haftada 1, sabit saat)
+- Örneğin cumartesi 20:00: gökten robot yağmuru, 10 dakika ×10 mutasyon şansı, herkese hediye.
+- Haritada geri sayım tabelası, etkinlikte tema müziği ve gökyüzü değişimi.
+- Etkinliği Alaz ya da Yağız oyun içinden bir komutla başlatabilir. Komut yalnız onların kimliğiyle çalışır.
+- **İş:** Az-orta.
 
-- **Robux karşılığı şans kutusu:** Kural gereği yok.
-- **Başkasının üssünden robot çalma:** Popüler bir mekanik, ama oyundan çıkan oyuncuyu cezalandırır ve sertleştirir. İstenirse yumuşak hâli şu olabilir: rakip üsse "ziyaret görevi" yapılır, kimseden bir şey eksilmez.
-- **Çevrim dışı kazancı geri açmak:** Yağız aktif oyun tasarımına geçti; bunu kendisi kapattı.
+### R5 · Kodlar
+- Menüde **KODLAR** kutusu. Örnek kodlar:
+  - "MARS1000": 1.000 Gold.
+  - "MUTASYON": 15 dakika ×2 mutasyon şansı.
+- Kodlar Config'te tanımlanır, son tarihli ve oyuncu başı bir kez kullanılır.
+- TikTok, YouTube ve Discord paylaşımlarına bağlanır; büyümenin en ucuz yolu.
+- **İş:** Az.
+
+## Ek fikirler
+
+- **Konveyör SOS hattı:** Garajda bant üstünde sürekli robotlar geçer. Gold ile anında satın alırsın; nadir olanı kapmak için yarış olur. Mars görevine gitmeden de koleksiyon büyür.
+- **Şanslı sandık (Gold ile):** Haritaya rastgele düşer, ilk dokunan açar. İçinden robot, mutasyon ya da eşya çıkar. Robux değil, oyun parası.
+- **Game Pass'ler:**
+  - 2× mutasyon şansı.
+  - +1 taşıma kapasitesi.
+  - Hızlı araç.
+  - VIP sohbet etiketi (N2 düzeltilince).
+  
+  Hepsi sabit fayda; kutu yok.
+- **Grup ödülü:** Roblox grubuna katılan oyuncu her gün bir kez +%10 Gold alır.
+- **Robot dansı ve emote:** Üssünde robotların sırayla dans eder. Ziyaretçiye gösteriş, kısa video malzemesi.
+
+## Önerilen sıra
+
+R5 (kodlar, 1 gün) → R1 (mutasyon) → R4 (etkinlik) → R3 (takas) → R2 (kaçırma, en büyük iş).
+
+Mutasyon olmadan takas ve kaçırma anlamsız kalır; bu yüzden R1 önce gelmeli.
