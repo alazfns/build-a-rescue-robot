@@ -1,3 +1,19 @@
+## 14 Aralık 2026 • Studio test devri
+
+İlk tur 55/61, son tur **62/62**. Eski kat, arsa ve ödül beklentileri güncellendi. Neon ve Duman efektleri, kutunun desteklediği Nadir sınıfına taşındı. 49 Lua dosyası yapısal kontrolden geçti ve paketle eşleşti.
+
+Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda bellek içi kayıt, kontrollü konum değişimleri ve servis çağrıları kullanıldı. Canlı kayıt ve satın alma denenmedi. Test kodu dağıtım dosyasında yok. İlk yüklemede Studio'nun tr-tr tarih kaynağı uyarısı görüldü. Oyun betiği hatası gözlenmedi. Masaüstünde başlangıçta 43, sonrasında örneklerde 58–60 FPS görüldü. Studio kapatıldı.
+
+### Yapılacak ve kaldığımız yer
+
+- [ ] İlk olarak Play modunda Space ile gerçekten yükselmeyi dene. Humanoid zıplamaya izin verdi ancak otomatik denemedeki durum Running idi.
+- [ ] Dördüncü kazıda boş kapasite varken beşinci noktayı dene. Anahtar düşüşünü, sandık ödül dağılımını ve güç çarpanını ölç.
+- [ ] İki oyuncuyla üs izinlerini, arsa ziyaretini ve yeniden girişte kasayı doğrula. Elle robot seçimi ve tüm katlarda rampa geçişini dene.
+- [ ] Sağ mağaza içeriğini, açılır menüyü, petleri, RGB ve düşük grafik ayarını, araçların kargo açıklığını görsel olarak kontrol et.
+- [ ] Telefon ve tablette dokunma, zoom, ekran taşması ve FPS ölç. Kalan testlerin ardından master birleştirmesini değerlendir.
+
+Ayrıntılar [Yağız kontrol listesinde](ensonyagizyapilanlar.md). Aşağıdaki önizleme notları test öncesi durumu gösterir.
+
 ## 2026-12-14 · [yagiz] · Kamera sınırı
 - [x] Önceki 23 stud üst sınırı 14 oldu. Alt sınır 8. Rojo, yerel önizleme ve oyuncu kamerasında uygulandı.
 - [ ] Studio Play onayı bekleniyor. Editör kamerası bu ayarın dışında.

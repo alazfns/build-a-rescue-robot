@@ -121,8 +121,8 @@ local function showFloors(plot, floors)
 end
 
 ---------------------------------------------------------------- arsa kurulumu
-local function buildPlot(index, cf)
-	local folder = make("Model", { Name = "Plot" .. index }, workspace:FindFirstChild("Bases"))
+local function buildPlot(index, cf, container)
+	local folder = make("Model", { Name = "Plot" .. index }, container)
 	local decor = make("Folder", { Name = "BrickDecor" }, folder)
 	local navy = Color3.fromRGB(25, 49, 80)
 	local blue = Color3.fromRGB(35, 111, 191)
@@ -291,16 +291,16 @@ local function buildPlot(index, cf)
 	showFloors(plots[index], 1)
 end
 
-function BaseService.Build()
+function BaseService.Build(parent)
 	local folder = Instance.new("Folder")
 	folder.Name = "Bases"
-	folder.Parent = workspace
+	folder.Parent = parent or workspace
 	local i = 0
 	-- İlk iki kişi karşılıklı, sonraki çiftler komşu parsellerde.
 	for _, x in ipairs(Config.PlotCols) do
 		for row, z in ipairs(Config.PlotRows) do
 			i = i + 1
-			buildPlot(i, CFrame.new(x, 0, z) * CFrame.Angles(0, row == 1 and 0 or math.pi, 0))
+			buildPlot(i, CFrame.new(x, 0, z) * CFrame.Angles(0, row == 1 and 0 or math.pi, 0), folder)
 		end
 	end
 end

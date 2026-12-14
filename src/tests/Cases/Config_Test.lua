@@ -273,13 +273,17 @@ return function(t)
 
 	---------------------------------------------------------------- ödüller
 	-- Config yorumu: 4x3 ızgara (12 ödül), 120 dakika; dakikalar kesin artar.
-	t.test("playtime rewards are 12, ascending, ending at 120 min", function()
+	t.test("playtime rewards are 12, ascending, ending at 150 min", function()
 		local list = Config.PlaytimeRewards
 		expect.equal(#list, 12)
 		for i = 2, #list do
 			expect.truthy(list[i].Minutes > list[i - 1].Minutes, "minutes not ascending at " .. i)
 		end
-		expect.equal(list[#list].Minutes, 120)
+		for i, reward in ipairs(list) do
+			local previous = i == 1 and 0 or list[i-1].Minutes
+			expect.equal(reward.Minutes-previous,5*math.ceil(i/3))
+		end
+		expect.equal(list[#list].Minutes, 150)
 	end)
 
 	-- Haftalık giriş 7 gün; 7. günün kozmetiği var.

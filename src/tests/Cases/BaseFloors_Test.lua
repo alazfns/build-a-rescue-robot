@@ -10,6 +10,22 @@ return function(t)
 	local dataService = require(modules.DataService)
 	local bases = require(modules.BaseService)
 	local expect = t.expect
+	-- Test arsaları gerçek oyuncuların çalışma alanına eklenmez.
+	local sandbox = Instance.new("Folder")
+	bases.Build(sandbox)
+	local function stand(player,index)
+		local plot = sandbox.Bases.Plot1
+		local pad = plot:FindFirstChild("Pad" .. index,true)
+		player.Character.HumanoidRootPart.Position = pad.Position + Vector3.new(0,3,0)
+	end
+	local function visit(player)
+		player.DisplayName = "Test"
+		player.Character = Instance.new("Model")
+		local root = Instance.new("Part")
+		root.Name = "HumanoidRootPart"
+		root.Parent = player.Character
+		bases.PlayerAdded(player)
+	end
 	local function load(raw)
 		local player = { UserId = 1, Parent = true, Name = "Test" }
 		local store = { value = { Data = raw } }
@@ -20,15 +36,31 @@ return function(t)
 		return player, dataService.Load(player, store, {}).data, store
 	end
 
+	t.test("Mars keys and rescue milestones survive an in-memory save", function()
+		local player, data, store = load()
+		data.MarsKeys = 3
+		data.Challenges = { day = {period=20000,count=8}, week = {period=2857,count=35} }
+		dataService.Release(player)
+		local restored = dataService.Load(player,store,{}).data
+		expect.equal(restored.MarsKeys,3)
+		expect.equal(restored.Challenges.day.count,8)
+		expect.equal(restored.Challenges.week.count,35)
+		expect.equal(restored.Challenges.week.period,2857)
+	end)
+
 	t.test("fresh players get eight free slots and cannot use locked floors", function()
 		local player, data = load()
 		data.Bots.bolt = 2
 		expect.equal(data.Base.Floors, 1)
 		expect.equal(bases.Slots(player), 8)
+		visit(player)
+		expect.falsy(bases.Place(player, "bolt", 8).ok)
+		stand(player,8)
 		expect.truthy(bases.Place(player, "bolt", 8).ok)
 		expect.falsy(bases.Place(player, "bolt", 9).ok)
 		expect.falsy(bases.Place(player, "bolt", 26).ok)
 		expect.equal(bases.Income(player), config.BotIncome("bolt"))
+		bases.PlayerRemoving(player)
 	end)
 
 	t.test("legacy purchased slots and placements keep their indices", function()
@@ -73,10 +105,17 @@ return function(t)
 		expect.equal(data.Cash, cost2 - 1)
 		data.Cash = cost2 + cost3
 		expect.falsy(bases.UnlockFloor(player, 3).ok)
+		data.Rebirths = 1
+		expect.equal(bases.UnlockFloor(player,2).msg,"floor_rebirths")
+		expect.equal(data.Cash,cost2+cost3)
+		data.Rebirths = 2
 		expect.truthy(bases.UnlockFloor(player, 2).ok)
 		expect.falsy(bases.UnlockFloor(player, 2).ok)
 		expect.equal(data.Cash, cost3)
 		expect.equal(bases.Slots(player), 16)
+		data.Rebirths = 3
+		expect.equal(bases.UnlockFloor(player,3).msg,"floor_rebirths")
+		data.Rebirths = 4
 		expect.truthy(bases.UnlockFloor(player, 3).ok)
 		expect.equal(bases.Slots(player), 26)
 		expect.falsy(bases.UnlockFloor(player, 4).ok)
@@ -85,7 +124,9 @@ return function(t)
 
 	t.test("all three floors survive save and reload and pay until removal", function()
 		local player, data, store = load({ Base = { Floors = 3 }, Bots = { bolt = 3 } })
+		visit(player)
 		for _, i in ipairs({ 1, 9, 26 }) do
+			stand(player,i)
 			expect.truthy(bases.Place(player, "bolt", i).ok)
 		end
 		expect.falsy(bases.Place(player, "bolt", 27).ok)
@@ -94,6 +135,8 @@ return function(t)
 		expect.equal(saved.Base.Floors, 3)
 		expect.equal(saved.Base.Placed["26"], "bolt")
 		expect.equal(bases.Income(player), 3 * config.BotIncome("bolt"))
+		expect.falsy(bases.Remove(player,9).ok)
+		stand(player,9)
 		expect.truthy(bases.Remove(player, 9).ok)
 		expect.equal(bases.Income(player), 2 * config.BotIncome("bolt"))
 	end)
