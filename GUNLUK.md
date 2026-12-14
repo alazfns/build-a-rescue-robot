@@ -1,3 +1,7 @@
+## 14 Aralık 2026 · Yağız’ın akşam testi
+
+Zıplama, fare tekerleğiyle kamera kontrolü ve duvar çarpışmaları geçti. Önceki zıplama kontrolü kapandı. Günlük görev sayacı yer değiştirene kadar güncellenmiyor. Mars’ın genişletilmesi, robot konumlarının gizlenmesi ve mağaza, görev ve ödül düğmelerinin yenilenmesi [15 Aralık listesine](ensonyagizyapilanlar.md) eklendi.
+
 ## 14 Aralık 2026 • Studio test devri
 
 İlk tur 55/61, son tur **62/62**. Eski kat, arsa ve ödül beklentileri güncellendi. Neon ve Duman efektleri, kutunun desteklediği Nadir sınıfına taşındı. 49 Lua dosyası yapısal kontrolden geçti ve paketle eşleşti.

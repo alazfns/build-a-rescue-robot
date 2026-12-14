@@ -6,8 +6,8 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 
 - [x] Hangar iki yana açıldı. Mars terminali kaldırıldı. Tabela, mekik ve koloni yerleştirildi. — Test edildi. Spawn ve tabela görüldü. Yan alanlar gezilmedi.
 - [x] Harita, yollar ve üs aralıkları genişletildi. Sıralama panoları taşındı. — Test edildi. 8 arsa ve 100 stud orta açıklık. Panolar gezilmedi.
-- [x] Duvar, kapı ve koloni yapılarının çarpışma ayarları düzenlendi. — Test edildi. 57 duvar ve kapı parçasının çarpışması açık. Tüm yüzeylerde sürüş denenmedi.
-- [x] Yaya zıplaması açıldı, araçta kapalı. Kamera mesafesi 8–14 stud aralığına ayarlandı. — Test edildi. Yaya zıplama açık, araçta kapalı. Yükselme doğrulanmadı.
+- [x] Duvar, kapı ve koloni yapılarının çarpışma ayarları düzenlendi. — Test edildi. 57 duvar ve kapı parçasının çarpışması açık. Yağız oyun içinde duvarlardan geçilemediğini doğruladı.
+- [x] Yaya zıplaması açıldı, araçta kapalı. Kamera mesafesi 8–14 stud aralığına ayarlandı. — Test edildi. Yaya zıplama açık, araçta kapalı. Yağız yaya zıplamasını ve fare tekerleğiyle uzaklaşma sınırını doğruladı.
 - [x] Grafik düğmesi kaldırıldı. Efektler Roblox grafik ayarını izliyor. — Test edilmedi
 - [x] Katlar yükseltildi. Robot yuvaları yanlarda. Kilitli katlar gizli. — Test edildi. Gizli katlar ve 26 yuva. Rampa yürüyüşü denenmedi.
 - [x] 2. kat için 2 yeniden doğuş ve 2.500 para, 3. kat için 4 yeniden doğuş ve 7.500 para gerekiyor. — Test edildi. Eksik para, sıra ve yeniden doğuş sınırları geçti.
@@ -60,7 +60,16 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 
 ### Yapılacak ve kaldığımız yer
 
-- [ ] İlk olarak Play modunda Space ile gerçekten yükselmeyi dene. Humanoid zıplamaya izin verdi ancak otomatik denemedeki durum Running idi.
+- [x] Yağız zıplamayı, fare tekerleğiyle uzaklaşmayı ve duvar çarpışmalarını oyun içinde test etti. Üçü de geçti.
+
+#### 15 Aralık için öncelikler
+
+- [ ] Mars’ı genişlet ve araziyi yeniden tasarla. Şu anda robotların yerleri tam olarak belli oluyor. Kesin noktalar yerine kraterler, kaya katmanları ve kum izleriyle arama bölgelerini sezdir. Dört kazı sınırını koru.
+- [ ] Günlük görev sayacını düzelt. Yağız’ın testinde süre ekranda ilerlemedi, ancak başka yere gidip dönünce güncellendi. Aynı yerde beklerken hem ekrandaki hem paneldeki süreyi ve sıfıra geçişi kontrol et.
+- [ ] Mağaza, görev ve ödül düğmelerini yeniden konumlandır. Diğer menülerin simgeli tasarımını kullan. Mağaza düğmesini belirginleştir ve “Yakında gelecek” içeriğini koru. Telefon, tablet ve bilgisayarda oyun alanını kapatmadığını kontrol et.
+
+#### Önceki turdan kalan kontroller
+
 - [ ] Dördüncü kazıda boş kapasite varken beşinci noktayı dene. Anahtar düşüşünü, sandık ödül dağılımını ve güç çarpanını ölç.
 - [ ] İki oyuncuyla üs izinlerini, arsa ziyaretini ve yeniden girişte kasayı doğrula. Elle robot seçimi ve tüm katlarda rampa geçişini dene.
 - [ ] Sağ mağaza içeriğini, açılır menüyü, petleri, RGB ve düşük grafik ayarını, araçların kargo açıklığını görsel olarak kontrol et.
