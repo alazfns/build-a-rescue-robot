@@ -84,11 +84,18 @@ local function buildModel(equipped, statLevels, look, origin, hrp, g)
 	local model = Instance.new("Model")
 	model.Name = "RescueRobot"
 
+	local animated = look and (look.paintId == "paint_neon" or look.paintId == "paint_galaxy"
+		or look.paintId == "paint_cyber" or look.paintId == "paint_diamond" or look.paintId == "paint_mint")
 	local function piece(name, size, x, y, z, color, material, rot, shape)
 		local p = Instance.new("Part")
 		p.Name = name
 		p.Size = size
 		p.Color = color
+		if animated and color == look.paint then
+			p:SetAttribute("PaintBase",color)
+			p:SetAttribute("PaintPhase", (x + 2*z) * 0.04)
+			CollectionService:AddTag(p,"PrismPaint")
+		end
 		p.Material = material or Enum.Material.SmoothPlastic
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
@@ -319,7 +326,7 @@ end
 -- Efekt kurulumu. Kaynak: yalnız Roblox'un yerleşik varsayılan parçacık dokusu (asset ID yok).
 local function emitter(parent, color, props)
 	local e = Instance.new("ParticleEmitter")
-	e.Color = ColorSequence.new(color)
+	e.Color = ColorSequence.new(color:Lerp(Color3.new(1,1,1),0.4),color)
 	e.LightEmission = 0.6
 	e.Rate = 8
 	e.Lifetime = NumberRange.new(0.5, 0.9)
@@ -365,7 +372,12 @@ function RobotService.AddEffect(model, kind, color, g)
 		local a1 = fxAttachment(chassis, Vector3.new(2.2, -0.3, 3))
 		local t = Instance.new("Trail")
 		t.Attachment0, t.Attachment1 = a0, a1
-		t.Color = ColorSequence.new(color)
+		t.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0,color:Lerp(Color3.new(1,1,1),0.65)),
+			ColorSequenceKeypoint.new(0.32,color),
+			ColorSequenceKeypoint.new(1,Color3.fromRGB(93,56,223)),
+		})
+		t.WidthScale = NumberSequence.new(1,0.06)
 		t.Transparency = NumberSequence.new(0.3, 1)
 		t.Lifetime = 0.45
 		t.LightEmission = 0.7

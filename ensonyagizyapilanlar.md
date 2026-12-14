@@ -30,3 +30,25 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 - [x] Kızıl zemin, bazalt kayaları, keşif istasyonu ve güneş panelleri. — Test edilmedi
 - [x] 12 işaretli noktadan sefer başına en çok dört kazı. Robot kazı anında sunucuda seçiliyor. — Test edilmedi
 - [x] Robotun adı ve teslim değeri kazıda gösteriliyor. Ödeme ve envantere ekleme teslimde. — Test edilmedi
+
+## Menü ve görünüm
+
+- [x] Garaj, robot, üs ve yeniden doğuş sabit. Diğer seçenekler sağa animasyonla açılıyor. — Test edilmedi
+- [x] Üst şeritte süre ödülleri, haftalık giriş ve görevler yer alıyor. Para ve kurtarma sayısı sol altta. — Test edilmedi
+- [x] Mağaza sağda. İçeride yalnız “Yakında gelecek” mesajı var. — Test edilmedi
+- [x] Panellere gezegen simgesi ve yeni renkler eklendi. Isınma kartı ve acil çağrı bildirimi kaldırıldı. — Test edilmedi
+- [x] Anlık bildirimler sağ kenarda en fazla iki kısa mesaj olarak gösteriliyor. — Test edilmedi
+- [x] Nane, Neon, Galaksi, Siberpunk ve Elmas kaplamalarına yakında renk geçişi eklendi. Düşük grafik ayarında sabit renk kullanılıyor. — Test edilmedi
+- [x] Efekt izleri, petlerin gözleri, kulakları ve süzülme hareketleri yenilendi. — Test edilmedi
+
+## Yapılacak
+
+- [ ] Önce Yağız yerel önizlemeye bakacak. Ardından test onayı beklenecek.
+- [ ] Onay sonrası tek Studio penceresinde doğum, hareket, kamera, zıplama ve çarpışma kontrolleri yapılacak.
+- [ ] Kat kilitleri yetersiz para, eksik yeniden doğuş, doğru sıra ve tekrar girişle sınanacak.
+- [ ] Elde robot, yuva, kasa, başka oyuncunun üssü ve mobil dokunma kontrolleri denenecek.
+- [ ] Araçla çıkış, dördüncü kazı, beşinci kazının engellenmesi, teslim ve seviye artışı denenecek.
+- [ ] Saat geçişi, günlük ve haftalık sıfırlama, güç, ödüller, anahtar kaydı ve sandıkların oranları kontrol edilecek.
+- [ ] Telefon, tablet ve bilgisayar boyutlarında menü yerleşimi, grafik kalitesi ve FPS kontrol edilecek.
+- [ ] Depodaki eski davranışlara göre yazılmış kontroller güncellenecek. Hatalar düzeltildikten sonra sonuçlar satır satır buraya ve GUNLUK.md dosyasına yazılacak.
+- [ ] Testler tamamlandıktan sonra master için son değişiklikler ve gönderim durumu kaydedilecek.

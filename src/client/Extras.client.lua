@@ -32,16 +32,16 @@ end
 local TH = {
 	bg = Color3.fromRGB(16, 21, 38),
 	panel = Color3.fromRGB(24, 31, 54),
-	card = Color3.fromRGB(34, 44, 74),
+	card = Color3.fromRGB(37, 61, 96),
 	orange = Color3.fromRGB(255, 146, 38),
 	yellow = Color3.fromRGB(255, 204, 52),
-	cyan = Color3.fromRGB(70, 200, 255),
+	cyan = Color3.fromRGB(70, 224, 246),
 	green = Color3.fromRGB(70, 210, 120),
 	red = Color3.fromRGB(235, 70, 70),
 	purple = Color3.fromRGB(170, 120, 255),
 	gray = Color3.fromRGB(90, 98, 120),
 	text = Color3.fromRGB(245, 247, 255),
-	muted = Color3.fromRGB(165, 175, 205),
+	muted = Color3.fromRGB(189, 210, 236),
 }
 local FONT = Enum.Font.GothamBold
 local FONT_REG = Enum.Font.Gotham
@@ -52,11 +52,13 @@ local state = nil
 local openName = nil
 
 ---------------------------------------------------------------- yardımcılar
+local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
 	for k, v in pairs(props) do
 		inst[k] = v
 	end
+	if class == "Frame" or class == "TextButton" then stylePanel(inst,TH) end
 	inst.Parent = parent
 	return inst
 end
@@ -262,33 +264,18 @@ local menu = drawer:WaitForChild("Extras")
 local panel = make("Frame", { Name = "ExtrasPanel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.53), Size = UDim2.fromOffset(800, 500), BackgroundColor3 = TH.panel, Visible = false }, gui)
 corner(panel, 18)
 local panelStroke = stroke(panel, TH.purple, 3)
-local panelTitle = text(panel, { Position = UDim2.fromOffset(24, 12), Size = UDim2.new(1, -110, 0, 44), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 32, TextColor3 = TH.yellow, Text = "" })
+local panelTitle = text(panel, { Position = UDim2.fromOffset(70, 12), Size = UDim2.new(1, -200, 0, 44), TextXAlignment = Enum.TextXAlignment.Left, Font = Enum.Font.GothamBlack, TextSize = 32, TextColor3 = TH.yellow, Text = "" })
 local content = make("Frame", { Position = UDim2.fromOffset(20, 68), Size = UDim2.new(1, -40, 1, -84), BackgroundTransparency = 1 }, panel)
 
 -- kısa bildirim (bu panellerin istek sonuçları)
-local toastLabel = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 180), Size = UDim2.fromOffset(480, 46), BackgroundColor3 = TH.panel, Font = FONT, TextSize = 20, TextColor3 = TH.text, Visible = false, ZIndex = 30 }, gui)
-corner(toastLabel, 12)
-local toastStroke = stroke(toastLabel, TH.yellow, 2)
-local toastId = 0
-toastFn = function(msg, good)
-	toastId = toastId + 1
-	local my = toastId
-	toastLabel.Text = msg
-	toastLabel.TextColor3 = good and TH.green or TH.red
-	toastStroke.Color = good and TH.green or TH.red
-	toastLabel.Visible = true
-	task.delay(2.4, function()
-		if toastId == my then
-			toastLabel.Visible = false
-		end
-	end)
+local notice = require(script.Parent:WaitForChild("RescueNotice"))
+toastFn = function(msg,good)
+	notice(msg,good and TH.green or TH.red)
 end
 
 local renderers = {}
 local function openPanel(name)
 	openName = name
-	task.defer(function()
-	end)
 	if not name or not state then
 		panel.Visible = false
 		return
@@ -328,17 +315,20 @@ local function togglePanel(name)
 	end
 end
 
-local dailyBtn = button(menu, L("m_daily"), TH.yellow, UDim2.fromOffset(200, 48), function()
+local dailyBtn = button(drawer.Parent.Parent:WaitForChild("RewardCol"), lang == "tr" and "GÖREVLER" or "QUESTS", TH.yellow, UDim2.fromOffset(200, 48), function()
 	togglePanel("daily")
 end)
+dailyBtn.LayoutOrder = 3
 local dailyDot = make("Frame", { Name = "Notice", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
 corner(dailyDot, 9)
 button(menu, L("m_collection"), TH.purple, UDim2.fromOffset(200, 48), function()
 	togglePanel("collection")
 end)
-local shopBtn = button(menu, L("m_shop"), TH.green, UDim2.fromOffset(200, 48), function()
+local shopBtn = button(drawer.Parent.Parent:WaitForChild("ShopDock"), L("m_shop"), TH.green, UDim2.fromScale(1,1), function()
 	togglePanel("shop")
 end)
+-- Mağaza erişimi menüde sabit kalır; satış içeriği henüz gösterilmez.
+shopBtn.Visible = true
 
 ---------------------------------------------------------------- GÜNLÜK
 renderers.daily = function()
@@ -503,46 +493,11 @@ end
 renderers.shop = function()
 	panelTitle.Text = L("m_shop")
 	panelStroke.Color = TH.green
-	local cat = state.catalog or { passes = {}, products = {} }
-	local grid = make("ScrollingFrame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0 }, content)
-	make("UIGridLayout", { CellSize = UDim2.fromOffset(240, 150), CellPadding = UDim2.fromOffset(10, 10), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
-	if #cat.passes + #cat.products == 0 then
-		text(content, { Size = UDim2.fromScale(1, 1), TextSize = 20, TextColor3 = TH.muted, Text = L("shop_empty") })
-		return
-	end
-	for _, key in ipairs(cat.passes) do
-		local p = Config.GamePasses[key]
-		local owned = state.passes and state.passes[key]
-		local card = make("Frame", { LayoutOrder = p.Order, BackgroundColor3 = TH.card }, grid)
-		corner(card, 12)
-		stroke(card, owned and TH.green or TH.yellow, 2)
-		text(card, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 28), Font = FONT_TITLE, TextSize = 21, Text = "⭐ " .. N(p.Name) })
-		text(card, { Position = UDim2.fromOffset(10, 36), Size = UDim2.new(1, -20, 0, 54), Font = FONT_REG, TextSize = 14, TextColor3 = TH.muted, Text = N(p.Desc) })
-		local b = button(card, owned and L("owned") or L("buy_robux"), owned and TH.gray or TH.green, UDim2.new(1, -20, 0, 40), (not owned) and function()
-			if not state or state.saveEnabled ~= true then return end
-			MarketplaceService:PromptGamePassPurchase(player, p.Id)
-		end or nil)
-		b.Position = UDim2.new(0, 10, 1, -48)
-	end
-	for _, key in ipairs(cat.products) do
-		local p = Config.Products[key]
-		local hidden = (p.Kind == "battery" and not state.run) or (p.Kind == "cosmetic" and state.rewards and state.rewards.cosmetics.Owned[p.Cosmetic])
-		if not hidden then
-			local card = make("Frame", { LayoutOrder = 10 + p.Order, BackgroundColor3 = TH.card }, grid)
-			corner(card, 12)
-			stroke(card, TH.cyan, 2)
-			text(card, { Position = UDim2.fromOffset(10, 10), Size = UDim2.new(1, -20, 0, 60), Font = FONT_TITLE, TextSize = 22, Text = N(p.Name) })
-			local b = button(card, L("buy_robux"), TH.cyan, UDim2.new(1, -20, 0, 40), function()
-				if not state or state.saveEnabled ~= true then return end
-				MarketplaceService:PromptProductPurchase(player, p.Id)
-			end)
-			b.Position = UDim2.new(0, 10, 1, -48)
-		end
-	end
-	if state.rewards and state.rewards.boostLeft > 0 then
-		text(content, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 24), TextSize = 17, TextColor3 = TH.green,
-			Text = L("boost_left", math.ceil(state.rewards.boostLeft / 60)) })
-	end
+	local coming = lang == "tr" and "Yakında gelecek" or "Coming soon"
+	local card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -36, 0, 112), BackgroundColor3 = TH.card }, content)
+	corner(card, 18)
+	stroke(card, TH.cyan, 2)
+	text(card, { Size = UDim2.fromScale(1, 1), Font = FONT_TITLE, TextSize = 28, TextColor3 = TH.cyan, Text = "✦  " .. coming .. "  ✦" })
 end
 
 ---------------------------------------------------------------- görevde batarya doldurma (yalnız ürün ID'si girildiyse)
@@ -569,19 +524,6 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- seviye / sandık kutlama kartı
-local queue = {}
-local showing = false
-local card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(520, 340), BackgroundColor3 = TH.panel, Visible = false, ZIndex = 20 }, gui)
-corner(card, 20)
-stroke(card, TH.yellow, 4)
-local cardTitle = text(card, { Position = UDim2.fromOffset(20, 18), Size = UDim2.new(1, -40, 0, 54), Font = Enum.Font.GothamBlack, TextSize = 40, TextColor3 = TH.yellow, ZIndex = 20, Text = "" })
-local cardSub = text(card, { Position = UDim2.fromOffset(20, 72), Size = UDim2.new(1, -40, 0, 30), TextSize = 22, TextColor3 = TH.cyan, ZIndex = 20, Text = "" })
-local cardBody = text(card, { Position = UDim2.fromOffset(30, 110), Size = UDim2.new(1, -60, 0, 140), TextSize = 22, ZIndex = 20, Text = "" })
-local cardOk = button(card, L("great"), TH.yellow, UDim2.fromOffset(220, 56), nil)
-cardOk.AnchorPoint = Vector2.new(0.5, 1)
-cardOk.Position = UDim2.new(0.5, 0, 1, -20)
-cardOk.ZIndex = 20
-
 local function gainedLine(g)
 	if g.kind == "cash" then
 		return "💰 +$" .. g.amount
@@ -597,54 +539,14 @@ local function gainedLine(g)
 	return ""
 end
 
-local function showNext()
-	if showing or #queue == 0 or (state and state.run) then
-		return
-	end
-	showing = true
-	local item = table.remove(queue, 1)
-	if item.starterDone then
-		cardTitle.Text = L("starter_done_title")
-		cardSub.Text = L("starter_done_sub")
-	elseif item.chest then
-		cardTitle.Text = "🎁 " .. L("chest_title")
-		cardSub.Text = ""
-	elseif item.stars then
-		cardTitle.Text = "★ " .. item.stars
-		cardSub.Text = L("stars_unlock")
-	else
-		cardTitle.Text = L("robot_level_up")
-		cardSub.Text = L("level") .. " " .. item.level
-	end
-	local lines = {}
-	for _, g in ipairs(item.gained) do
-		table.insert(lines, gainedLine(g))
-	end
-	if item.starterDone then
-		table.insert(lines, "")
-		table.insert(lines, L("come_back"))
-	end
-	cardBody.Text = table.concat(lines, "\n")
-	card.Visible = true
-	card.Size = UDim2.fromOffset(300, 200)
-	TweenService:Create(card, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Size = UDim2.fromOffset(520, 340) }):Play()
-end
-cardOk.Activated:Connect(function()
-	card.Visible = false
-	showing = false
-	showNext()
-end)
-
 Remotes:WaitForChild("Milestone").OnClientEvent:Connect(function(list)
-	chime(CHIME_BIG, 0.7)
 	for _, item in ipairs(list) do
-		-- ara seviyelerde yalnız para varsa kart yerine sessiz geç (seri seviye atlamada kart yağmasın)
-		local big = item.chest or item.stars or item.starterDone or Config.Milestones[item.level] ~= nil
-		if big then
-			table.insert(queue, item)
+		local lines = {}
+		for _,g in ipairs(item.gained or {}) do
+			if g.kind ~= "cash" or item.chest then table.insert(lines,gainedLine(g)) end
 		end
+		if #lines > 0 then notice(table.concat(lines,"  •  "),TH.yellow) end
 	end
-	showNext()
 end)
 
 ---------------------------------------------------------------- yıldızlar: görev sonu penceresine ek
@@ -691,9 +593,22 @@ local PET_ACCENT = { scout = TH.cyan, spark = TH.yellow, magnet = TH.red }
 local function buildDrone(id)
 	local m = make("Model", { Name = id }, petFolder)
 	local color, mat = skinColor()
-	local body = make("Part", { Name = "Body", Shape = Enum.PartType.Ball, Size = Vector3.new(1.3, 1.3, 1.3), Color = color, Material = mat, Anchored = true, CanCollide = false, CanQuery = false, CastShadow = false }, m)
-	make("Part", { Name = "Eye", Size = Vector3.new(0.8, 0.4, 0.2), Color = PET_ACCENT[id] or TH.cyan, Material = Enum.Material.Neon, Anchored = true, CanCollide = false, CanQuery = false }, m)
-	make("Part", { Name = "Rotor", Size = Vector3.new(2.6, 0.1, 0.4), Color = TH.gray, Anchored = true, CanCollide = false, CanQuery = false }, m)
+	local accent = PET_ACCENT[id] or TH.cyan
+	local function orb(name, size, x, y, z, tint, material, tilt)
+		return make("Part", {Name=name, Shape=Enum.PartType.Ball, Size=size,
+			CFrame=CFrame.new(x,y,z)*CFrame.Angles(0,0,tilt or 0), Color=tint,
+			Material=material or Enum.Material.SmoothPlastic, Anchored=true,
+			CanCollide=false, CanTouch=false, CanQuery=false, CastShadow=false},m)
+	end
+	local body = orb("Body",Vector3.new(1.85,1.53,1.45),0,0,0,color,mat)
+	orb("Visor",Vector3.new(1.54,1.04,0.73),0,0,-0.41,Color3.fromRGB(24,26,55))
+	for _,side in ipairs({-1,1}) do
+		orb("Eye",Vector3.new(0.19,0.31,0.13),side*0.29,0.06,-0.756,accent,Enum.Material.Neon)
+		orb("Blush",Vector3.new(0.21,0.10,0.12),side*0.44,-0.14,-0.69,Color3.fromRGB(255,131,153))
+		orb("Ear",Vector3.new(0.38,id=="scout" and 0.93 or 0.6,0.39),side*0.48,0.69,0,accent,nil,-side*0.37)
+		orb("Fin",Vector3.new(0.69,0.31,0.65),side*0.94,-0.14,0.1,accent,nil,side*0.32)
+	end
+	orb("Smile",Vector3.new(0.15,0.09,0.08),0,-0.135,-0.777,Color3.new(1,1,1))
 	m.PrimaryPart = body
 	return m
 end
@@ -825,9 +740,7 @@ RunService.RenderStepped:Connect(function(dt)
 		-- rehber dron hedefe baksın
 		local lookAt = (guideTarget and hasGuide() and Config.Pets[m.Name].Guide) and guideTarget.Position or (pos + hrp.CFrame.LookVector)
 		local cf = CFrame.lookAt(pos, Vector3.new(lookAt.X, pos.Y, lookAt.Z))
-		m.Body.CFrame = cf
-		m.Eye.CFrame = cf * CFrame.new(0, 0.1, -0.75)
-		m.Rotor.CFrame = cf * CFrame.new(0, 0.95, 0) * CFrame.Angles(0, now * 25, 0)
+		m:PivotTo(cf * CFrame.Angles(0,0,0.07*math.sin(now*2+i)))
 	end
 	-- iz noktaları nabız gibi parlar, robot geçince söner
 	for _, dot in ipairs(trailFolder:GetChildren()) do
@@ -876,11 +789,7 @@ local function applyState(s)
 	end
 	local q = s.rewards and s.rewards.quests
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
-	shopBtn.Visible = s.catalog ~= nil and (#s.catalog.passes + #s.catalog.products) > 0
-	drawer:SetAttribute("HasShop", shopBtn.Visible)
-	if not inRun then
-		task.delay(1.5, showNext) -- görevde bekleyen ödül kartları
-	end
+	shopBtn.Visible = true
 end
 Remotes:WaitForChild("State").OnClientEvent:Connect(applyState)
 task.spawn(function()

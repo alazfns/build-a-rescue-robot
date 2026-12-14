@@ -388,6 +388,7 @@ function RewardService.Look(player)
 		title = title,
 		player = player,
 		paint = paint.Color,
+		paintId = data.Cosmetics.Paint,
 		paintMaterial = paint.Material,
 		claw = claw.Color,
 		clawMaterial = claw.Material,

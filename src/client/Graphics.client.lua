@@ -100,3 +100,25 @@ end
 workspace:GetAttributeChangedSignal("RescueCount"):Connect(updateEvent)
 workspace:GetAttributeChangedSignal("RescueGoal"):Connect(updateEvent)
 updateEvent()
+
+-- Tek yerel renk döngüsü. Düşük kalitede ve uzakta özgün boya korunur.
+local painting = {}
+task.spawn(function()
+	while true do
+		task.wait(isReduced and 0.7 or 0.12)
+		local camera = workspace.CurrentCamera
+		local phase = workspace:GetServerTimeNow() / 9
+		for _,part in ipairs(CollectionService:GetTagged("PrismPaint")) do
+			local base = part:GetAttribute("PaintBase")
+			if base and camera and not isReduced and (camera.CFrame.Position - part.Position).Magnitude < 90 then
+				local rgb = Color3.fromHSV((phase + (part:GetAttribute("PaintPhase") or 0)) % 1, 0.78, 1)
+				part.Color = base:Lerp(rgb,0.8)
+				painting[part] = true
+			elseif base and painting[part] then
+				part.Color = base
+				painting[part] = nil
+			end
+		end
+	end
+end)
+CollectionService:GetInstanceRemovedSignal("PrismPaint"):Connect(function(part) painting[part] = nil end)

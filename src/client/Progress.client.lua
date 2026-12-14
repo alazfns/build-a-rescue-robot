@@ -35,30 +35,32 @@ end
 local TH = {
 	bg = Color3.fromRGB(16, 21, 38),
 	panel = Color3.fromRGB(24, 31, 54),
-	card = Color3.fromRGB(34, 44, 74),
+	card = Color3.fromRGB(37, 61, 96),
 	cardHi = Color3.fromRGB(50, 64, 104),
 	view = Color3.fromRGB(20, 26, 46),
 	orange = Color3.fromRGB(255, 146, 38),
 	yellow = Color3.fromRGB(255, 204, 52),
-	cyan = Color3.fromRGB(70, 200, 255),
+	cyan = Color3.fromRGB(70, 224, 246),
 	green = Color3.fromRGB(70, 210, 120),
 	red = Color3.fromRGB(235, 70, 70),
 	purple = Color3.fromRGB(170, 120, 255),
 	pink = Color3.fromRGB(255, 120, 190),
 	gray = Color3.fromRGB(90, 98, 120),
 	text = Color3.fromRGB(245, 247, 255),
-	muted = Color3.fromRGB(165, 175, 205),
+	muted = Color3.fromRGB(189, 210, 236),
 }
 local FONT = Enum.Font.GothamBold
 local FONT_REG = Enum.Font.Gotham
 local FONT_TITLE = (lang == "tr") and Enum.Font.GothamBlack or Enum.Font.FredokaOne
 
 ---------------------------------------------------------------- yardımcılar
+local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
 	for k, v in pairs(props) do
 		inst[k] = v
 	end
+	if class == "Frame" or class == "TextButton" then stylePanel(inst,TH) end
 	inst.Parent = parent
 	return inst
 end
@@ -225,41 +227,7 @@ if workspace.CurrentCamera then
 end
 
 -- kısa bildirimler (istek sonuçları, x_bot)
-local toastBox = make("Frame", {
-	ZIndex = 2, -- Kat açma uyarısı Robot Üssü panelinin önünde kalsın.
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -130), Size = UDim2.fromOffset(480, 150),
-	BackgroundTransparency = 1,
-}, gui)
-make("UIListLayout", {
-	Padding = UDim.new(0, 6), VerticalAlignment = Enum.VerticalAlignment.Bottom,
-	HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder,
-}, toastBox)
-local toastSeq = 0
-local function pToast(msg, color)
-	toastSeq = toastSeq + 1
-	local f = make("Frame", { Size = UDim2.fromOffset(460, 40), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05, LayoutOrder = toastSeq }, toastBox)
-	corner(f, 12)
-	stroke(f, color or TH.yellow, 2)
-	local t = text(f, { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.fromOffset(8, 0), TextColor3 = color or TH.text, Text = msg })
-	fit(t, 19, 10)
-	task.delay(2.8, function()
-		if f.Parent then
-			TweenService:Create(f, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-			TweenService:Create(t, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
-			task.wait(0.35)
-			f:Destroy()
-		end
-	end)
-	local frames = {}
-	for _, c in ipairs(toastBox:GetChildren()) do
-		if c:IsA("Frame") then
-			table.insert(frames, c)
-		end
-	end
-	if #frames > 3 then
-		frames[1]:Destroy()
-	end
-end
+local pToast = require(script.Parent:WaitForChild("RescueNotice"))
 
 local function invoke(action, arg, arg2, cb)
 	task.spawn(function()
@@ -439,7 +407,7 @@ corner(panel, 18)
 local panelStroke = stroke(panel, TH.orange, 3)
 local panelScale = make("UIScale", { Scale = 1 }, panel)
 local panelTitle = text(panel, {
-	Position = UDim2.fromOffset(24, 12), Size = UDim2.new(1, -110, 0, 44), TextXAlignment = Enum.TextXAlignment.Left,
+	Position = UDim2.fromOffset(70, 12), Size = UDim2.new(1, -200, 0, 44), TextXAlignment = Enum.TextXAlignment.Left,
 	Font = FONT_TITLE, TextSize = 32, TextColor3 = TH.yellow, Text = "",
 })
 local content = make("Frame", { Position = UDim2.fromOffset(20, 68), Size = UDim2.new(1, -40, 1, -84), BackgroundTransparency = 1 }, panel)
@@ -1027,7 +995,7 @@ live.bots = function()
 end
 sigs.bots = function()
 	local m = M()
-	local parts = { m.slots or 0, m.floors, shownFloor, visitOpen and 1 or 0, visitList and #visitList or -1 }
+	local parts = { m.slots or 0, m.floors, m.rebirths or 0, shownFloor, visitOpen and 1 or 0, visitList and #visitList or -1 }
 	local nextFloor = Config.BaseFloors[m.floors + 1]
 	local price = nextFloor and nextFloor.Price
 	table.insert(parts, price and ((cash() >= price) and "a" or "n") or "max")
@@ -1366,18 +1334,18 @@ task.spawn(function()
 		{ "index", "p_dock_index", TH.cyan },
 	}
 	for i, d in ipairs(defs) do
-		local b = button(d[1] == "rebirth" and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
+		local b = button((d[1] == "rebirth" or d[1] == "bots") and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
 			toggle(d[1])
 		end)
 		b.LayoutOrder = i
-		if d[1] == "rebirth" then
-			Hud.tile(b, d[1], 4)
+		if d[1] == "rebirth" or d[1] == "bots" then
+			Hud.tile(b, d[1], d[1] == "bots" and 3 or 4)
 		else
 			fit(b, 18, 9)
 		end
 		dockDots[d[1]] = addDot(b)
 	end
-	local rc = drawer:WaitForChild("RewardCol")
+	local rc = main:WaitForChild("RewardCol")
 	rewardsBtn = button(rc, L("p_rewards_done"), TH.gray, UDim2.fromOffset(200, 56), function()
 		toggle("rewards")
 	end)
@@ -1397,134 +1365,14 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- nadir robot duyuru şeridi
-local banner = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.28, -60), Size = UDim2.fromOffset(660, 62),
-	BackgroundColor3 = TH.panel, Visible = false, ZIndex = 10,
-}, gui)
-corner(banner, 16)
-local bannerStroke = stroke(banner, TH.yellow, 4)
-local bannerText = text(banner, { Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -28, 1, 0), TextSize = 26, ZIndex = 11, Text = "" })
-fit(bannerText, 26, 11)
-local bannerSeq = 0
-local function showBanner(msg, color)
-	bannerSeq = bannerSeq + 1
-	local my = bannerSeq
-	bannerText.Text = msg
-	bannerText.TextColor3 = color
-	bannerStroke.Color = color
-	banner.Visible = true
-	banner.Position = UDim2.new(0.5, 0, 0.28, -60)
-	TweenService:Create(banner, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0.28, 0) }):Play()
-	task.delay(4, function()
-		if bannerSeq == my then
-			TweenService:Create(banner, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.new(0.5, 0, 0.28, -80) }):Play()
-			task.delay(0.32, function()
-				if bannerSeq == my then
-					banner.Visible = false
-				end
-			end)
-		end
-	end)
-end
-
----------------------------------------------------------------- kutu açılış kartı
-local crate = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromOffset(380, 340),
-	BackgroundColor3 = TH.panel, Visible = false, ZIndex = 20,
-}, gui)
-corner(crate, 20)
-local crateStroke = stroke(crate, TH.yellow, 4)
-local crateScale = make("UIScale", { Scale = 1 }, crate)
-local crateTitle = text(crate, { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 34), Font = FONT_TITLE, TextSize = 28, TextColor3 = TH.yellow, ZIndex = 21, Text = "" })
-local crateView = make("Frame", { Position = UDim2.fromOffset(40, 50), Size = UDim2.fromOffset(300, 120), BackgroundColor3 = TH.view, ZIndex = 21 }, crate)
-corner(crateView, 14)
-local crateName = text(crate, { Position = UDim2.fromOffset(16, 176), Size = UDim2.new(1, -32, 0, 40), Font = FONT_TITLE, TextSize = 30, ZIndex = 21, Text = "" })
-fit(crateName, 30, 12)
-local crateRar = text(crate, { Position = UDim2.fromOffset(16, 218), Size = UDim2.new(1, -32, 0, 24), TextSize = 20, ZIndex = 21, Text = "" })
-local crateDup = text(crate, { Position = UDim2.fromOffset(16, 244), Size = UDim2.new(1, -32, 0, 26), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, ZIndex = 21, Text = "" })
-local crateOk = button(crate, L("great"), TH.yellow, UDim2.fromOffset(200, 48), function()
-	crate.Visible = false
-	spinRemove("crate")
-end)
-crateOk.AnchorPoint = Vector2.new(0.5, 1)
-crateOk.Position = UDim2.new(0.5, 0, 1, -14)
-crateOk.ZIndex = 21
-local crateSeq = 0
 local function showCrate(args)
-	local kind, id, rarity, dup = args[1], args[2], args[3], tonumber(args[4]) or 0
-	crateSeq = crateSeq + 1
-	local my = crateSeq
-	spinRemove("crate")
-	for _, ch in ipairs(crateView:GetChildren()) do
-		ch:Destroy()
-	end
-	local rc = RC(rarity)
-	local name = "?"
-	if kind == "bot" and Config.Bots[id] then
-		name = N(Config.Bots[id].Name)
-	elseif Config.Cosmetics[id] then
-		name = N(Config.Cosmetics[id].Name)
-	end
-	crateTitle.Text = L(kind == "bot" and "p_crate_bot" or (kind == "effect" and "p_crate_effect" or "p_crate_skin"))
-	crateName.Text = ""
-	crateRar.Text = ""
-	crateDup.Text = ""
-	crateStroke.Color = TH.yellow
-	crate.Visible = true
-	crateScale.Scale = 0.6
-	crate.Rotation = 0
-	TweenService:Create(crateScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	local q = text(crateView, { Size = UDim2.fromScale(1, 1), TextSize = 70, TextColor3 = TH.yellow, ZIndex = 22, Text = "?" })
-	task.spawn(function()
-		-- kısa "karıştırma": nadirlik renkleri hızla döner
-		local t0 = os.clock()
-		local i = 0
-		while os.clock() - t0 < 0.9 and crateSeq == my do
-			i = i + 1
-			local rr = Config.RarityOrder[(i % #Config.RarityOrder) + 1]
-			q.TextColor3 = RC(rr)
-			crateStroke.Color = RC(rr)
-			crate.Rotation = (i % 2 == 0) and 2 or -2
-			task.wait(0.07)
-		end
-		if crateSeq ~= my then
-			return
-		end
-		crate.Rotation = 0
-		q:Destroy()
-		crateStroke.Color = rc
-		crateName.Text = name
-		crateName.TextColor3 = rc
-		crateRar.Text = RN(rarity)
-		crateRar.TextColor3 = rc
-		if dup > 0 then
-			crateDup.Text = L("p_crate_dup", abbr(dup))
-			crateDup.TextColor3 = TH.green
-		end
-		if kind == "bot" and Config.Bots[id] then
-			makeViewport(crateView, UDim2.fromScale(1, 1), UDim2.new(), "bot", id, nil, true, false, "crate")
-		elseif kind == "skin" and Config.Cosmetics[id] then
-			local cd = Config.Cosmetics[id]
-			makeViewport(crateView, UDim2.fromScale(1, 1), UDim2.new(), "tank", M().tank or "starter",
-				{ drive = "road_wheels", paint = cd.Color, paintMaterial = cd.Material or Enum.Material.SmoothPlastic }, true, false, "crate")
-		else
-			local cd = Config.Cosmetics[id]
-			local orb = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(80, 80),
-				BackgroundColor3 = cd and cd.Color or rc, ZIndex = 22 }, crateView)
-			corner(orb, 40)
-			stroke(orb, TH.text, 2)
-		end
-		crateScale.Scale = 1.12
-		TweenService:Create(crateScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-		task.wait(10)
-		if crateSeq == my then
-			crate.Visible = false
-			spinRemove("crate")
-		end
-	end)
+	local kind,id,rarity,dup = unpack(args)
+	local def = kind == "bot" and Config.Bots[id] or Config.Cosmetics[id]
+	if not def then return end
+	local suffix = (dup or 0) > 0 and L("p_crate_dup",tostring(dup)) or RN(rarity)
+	pToast(N(def.Name) .. "  •  " .. suffix, RC(rarity))
 end
 
----------------------------------------------------------------- bildirimler (x_ anahtarları)
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	args = type(args) == "table" and args or {}
 	if key == "x_bot" then
@@ -1537,7 +1385,7 @@ Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	elseif key == "x_rare" then
 		local def = Config.Bots[args[2]]
 		local rarity = args[3] or (def and def.Rarity) or "legendary"
-		showBanner(L("p_rare_announce", tostring(args[1]), RN(rarity), def and N(def.Name) or "?"), RC(rarity))
+		pToast(L("p_rare_announce", tostring(args[1]), RN(rarity), def and N(def.Name) or "?"), RC(rarity))
 	elseif key == "x_crate" then
 		showCrate(args)
 	end

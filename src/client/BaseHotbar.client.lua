@@ -41,20 +41,8 @@ stroke.Parent = bar
 local state, entries, selected, page = nil, {}, nil, 1
 local driving = false
 local buttons = {}
-local function makeText(parent, text, size, position, color)
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.GothamBold
-	label.TextColor3 = color or Color3.new(1, 1, 1)
-	label.TextSize = 13
-	label.TextWrapped = true
-	label.Text = text
-	label.Size = size
-	label.Position = position
-	label.Parent = parent
-	return label
-end
-
+local refreshPrompts
+local lastPickup
 local function remaining(botId)
 	local count = (state and state.bots and state.bots[botId]) or 0
 	for _, placedId in pairs((state and state.placed) or {}) do
@@ -68,6 +56,7 @@ local function refresh()
 	for _, botId in ipairs(Config.BotOrder) do
 		if remaining(botId) > 0 then table.insert(entries, botId) end
 	end
+	if lastPickup and remaining(lastPickup) <= 0 then lastPickup = nil end
 	local pageCount = math.max(1, math.ceil(#entries / 5))
 	page = math.min(page, pageCount)
 	if selected and remaining(selected) <= 0 then selected = nil end
@@ -77,7 +66,7 @@ local function refresh()
 		if id then
 			local def = Config.Bots[id]
 			b.Visible = true
-			b.BackgroundColor3 = def.Color
+			b.BackgroundColor3 = def.Color:Lerp(Color3.new(1,1,1),0.32)
 			b.Text = tostring(i) .. "\n" .. (def.Name[lang] or def.Name.en) .. " ×" .. remaining(id)
 			b.UIStroke.Color = selected == id and Color3.fromRGB(255, 214, 70) or Color3.fromRGB(220, 230, 255)
 			b.UIStroke.Thickness = selected == id and 3 or 1
@@ -88,6 +77,7 @@ local function refresh()
 		end
 	end
 	bar.Visible = #entries > 0 and not driving
+	if refreshPrompts then refreshPrompts() end
 end
 
 local function resizeForScreen()
@@ -190,7 +180,7 @@ end
 RunService.RenderStepped:Connect(updateHeld)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed or driving then return end
+	if processed or driving or not gui.Enabled then return end
 	local number = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
 	if number >= 1 and number <= 5 then
 		local id = entries[(page - 1) * 5 + number]
@@ -203,21 +193,31 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 local hooked = {}
-local function refreshPrompts()
+local watched = {}
+refreshPrompts = function()
 	for prompt, plot in pairs(hooked) do
-		if prompt.Parent then
-			prompt.Enabled = plot:GetAttribute("OwnerId") == player.UserId
+		if prompt.Parent and prompt:IsDescendantOf(workspace) then
+			prompt.Enabled = gui.Enabled and not driving and plot:GetAttribute("OwnerId") == player.UserId
 			local slot = prompt:GetAttribute("Slot")
 			local placed = state and state.placed and state.placed[tostring(slot)]
 			prompt.ActionText = placed and (lang == "tr" and "Robotu geri al" or "Take robot") or (lang == "tr" and "Robot yerleştir" or "Place robot")
-			prompt.ObjectText = lang == "tr" and "Robot yuvası" or "Robot pad"
+			if placed or selected then
+				prompt.ObjectText = Config.Bots[placed or selected].Name[lang]
+			else
+				prompt.Enabled = false
+			end
 		end
 	end
 end
 remotes:WaitForChild("State").OnClientEvent:Connect(function(newState)
+	if state and newState.major then
+		for id,n in pairs(newState.major.bots or {}) do
+			if n > ((state.bots and state.bots[id]) or 0) then lastPickup = id end
+		end
+	end
 	state = newState.major
+	if not driving and lastPickup then selected,lastPickup = lastPickup,nil end
 	refresh()
-	refreshPrompts()
 end)
 
 task.delay(3, function()
@@ -238,8 +238,13 @@ local function bindPrompt(prompt)
 	while plot and plot.Parent ~= bases do plot = plot.Parent end
 	if not plot then return end
 	hooked[prompt] = plot
-	plot:GetAttributeChangedSignal("OwnerId"):Connect(refreshPrompts)
-	refreshPrompts()
+	if not watched[plot] then
+		watched[plot] = true
+		plot:GetAttributeChangedSignal("OwnerId"):Connect(refreshPrompts)
+	end
+	prompt.Enabled = false
+	if plot:GetAttribute("OwnerId") == player.UserId then task.defer(refreshPrompts) end
+	prompt.Destroying:Connect(function() hooked[prompt] = nil end)
 	prompt.Triggered:Connect(function()
 		if plot:GetAttribute("OwnerId") ~= player.UserId then return end
 		local slot = prompt:GetAttribute("Slot")
@@ -261,7 +266,8 @@ end
 local function watchCharacter(character)
 	local function syncDriving()
 		driving = character:GetAttribute("Driving") == true
-		if driving then selected = nil end
+		if driving then selected = nil
+		elseif lastPickup then selected,lastPickup = lastPickup,nil end
 		refresh()
 	end
 	character:GetAttributeChangedSignal("Driving"):Connect(syncDriving)
@@ -269,3 +275,21 @@ local function watchCharacter(character)
 end
 player.CharacterAdded:Connect(watchCharacter)
 if player.Character then watchCharacter(player.Character) end
+
+-- Menü açıkken çubuk ve kısayol tuşları devre dışı kalır.
+gui:GetPropertyChangedSignal("Enabled"):Connect(refreshPrompts)
+local windows = {}
+local function syncWindows()
+	for _,window in ipairs(windows) do
+		if window.Visible then gui.Enabled = false return end
+	end
+	gui.Enabled = true
+end
+for _,pair in ipairs({{"RescueProgress","ProgressPanel"},{"RescueExtras","ExtrasPanel"},{"RescueRobotUI","MainPanel"},{"RescueRobotUI","Summary"}}) do
+	task.spawn(function()
+		local window = pg:WaitForChild(pair[1]):WaitForChild(pair[2])
+		table.insert(windows,window)
+		window:GetPropertyChangedSignal("Visible"):Connect(syncWindows)
+		syncWindows()
+	end)
+end

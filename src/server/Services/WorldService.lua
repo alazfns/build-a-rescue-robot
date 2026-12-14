@@ -590,7 +590,9 @@ local function buildDigSite(folder, position, index)
 	local anchor = block(marker, "PromptAnchor", Vector3.new(7, 2, 7), CFrame.new(position + Vector3.new(0, 1.5, 0)), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, { Transparency = 1, CanCollide = false, CanTouch = false })
 	anchor.CanQuery = true
 	marker.PrimaryPart = anchor
-	billboard(anchor, string.format("DIG SITE  %02d", index), Color3.fromRGB(255, 213, 133), 4.4, UDim2.fromOffset(150, 32))
+	local tag = billboard(anchor, string.format("◆  %02d", index), Color3.fromRGB(255,213,133),4.4,UDim2.fromOffset(65,23))
+	tag.MaxDistance = 65
+	tag.AlwaysOnTop = false
 	marker.Parent = folder
 	return marker, anchor
 end

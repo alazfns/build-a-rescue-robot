@@ -246,7 +246,7 @@ local function buildPlot(index, cf)
 			local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 65)
 			local info = label(bb, { Text = "" })
 			local slotPrompt = make("ProximityPrompt", {
-				Name = "RobotSlotPrompt", ActionText = "Place robot", ObjectText = "Empty robot pad",
+				Name = "RobotSlotPrompt", Enabled = false, ActionText = "Place robot", ObjectText = "Empty robot pad",
 				KeyboardKeyCode = Enum.KeyCode.E, GamepadKeyCode = Enum.KeyCode.ButtonX,
 				HoldDuration = 0, MaxActivationDistance = 10, RequiresLineOfSight = false,
 			}, pad)
@@ -255,7 +255,7 @@ local function buildPlot(index, cf)
 		end
 	end
 
-	-- Kasa giriş koridorunun yanında, kendi prompt ve tutar etiketiyle.
+	-- Sahibi basamağa bastığında kasayı tahsil eder.
 	local cashCF = CFrame.new(22, 0, 24)
 	local collector = part(folder, "Collector", Vector3.new(12, 0.35, 8), cf * cashCF * CFrame.new(0, 0.575, 0), navy, nil, false)
 	collector.CanTouch = true
@@ -268,7 +268,7 @@ local function buildPlot(index, cf)
 		if who and plots[index] and plots[index].owner == who and not collecting[who] then
 			collecting[who] = true
 			local res = BaseService.Collect(who)
-			if res.msg then BaseService.OnNotify(who, res.msg, res.args) end
+			if res.ok and res.msg then BaseService.OnNotify(who, res.msg, res.args) end
 			task.delay(1, function() collecting[who] = nil end)
 		end
 	end)
@@ -408,9 +408,6 @@ function BaseService.Refresh(player)
 				p.bot = botId
 			end
 		end
-		p.prompt.ActionText = botId and "Take robot" or "Place robot"
-		p.prompt.ObjectText = botId and Config.Bots[botId].Name.en or "Empty robot pad"
-		p.prompt.Enabled = plot.owner ~= nil
 		if botId then
 			local b = Config.Bots[botId]
 			local r = Config.Rarities[b.Rarity]

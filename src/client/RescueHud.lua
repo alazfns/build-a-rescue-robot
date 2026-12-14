@@ -1,5 +1,6 @@
 -- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
 local Hud = {}
+local TweenService = game:GetService("TweenService")
 local ink = Color3.fromRGB(16, 24, 47)
 local white = Color3.fromRGB(249, 253, 255)
 local ice = Color3.fromRGB(115, 244, 255)
@@ -46,9 +47,6 @@ function Hud.tile(button, key, slot)
 	button.Size = UDim2.fromOffset(102, 91)
 	button.Name = key
 	border(button, ink, 3)
-	build(button, "UIGradient", {
-		Rotation = 90, Color = ColorSequence.new(white, Color3.fromRGB(166, 182, 225)),
-	})
 	-- Asıl metin, öğretici vurgusu ve erişilebilirlik için düğmede kalır.
 	local caption = block(button, 51, 73, 94, 28, ink, 9)
 	local title = symbol(caption, button.Text, 16)
@@ -73,12 +71,14 @@ function Hud.tile(button, key, slot)
 		for _, eye in ipairs({42, 60}) do
 			block(button, eye, 34, 6, 10, ice)
 		end
-	elseif key == "missions" then
-		local plate = block(button, 51, 32, 38, 42, white, 6)
-		border(plate, ink, 3)
-		block(button, 51, 12, 22, 9, ink)
-		block(button, 45, 36, 15, 7, ink, 3, 45)
-		block(button, 56, 33, 23, 7, ink, 3, -48)
+	elseif key == "bots" then
+		for _,x0 in ipairs({34,68}) do
+			local pod = block(button,x0,32,27,38,ink,8)
+			border(pod,white,2)
+			block(button,x0,29,19,10,ice,4)
+			block(button,x0,43,12,3,white,2)
+		end
+		block(button,51,53,77,5,white,2)
 	else
 		local core = block(button, 51, 31, 34, 34, ink, 8, 45)
 		border(core, white, 2)
@@ -89,118 +89,98 @@ function Hud.tile(button, key, slot)
 	end
 end
 
-local function grid(drawer, name, y, height)
-	local frame = build(drawer, "Frame", {
-		Name = name, BackgroundTransparency = 1, Size = UDim2.fromOffset(340, height),
-		Position = UDim2.fromOffset(14, y),
-	})
-	build(frame, "UIGridLayout", {
-		CellSize = UDim2.fromOffset(164, 56), CellPadding = UDim2.fromOffset(12, 10),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	})
-	return frame
-end
-
 function Hud.mount(gui, menu, quick, stats, scale)
-	local drawer = build(menu, "Frame", {
-		Name = "Drawer", Size = UDim2.fromOffset(368, 480),
-		BackgroundColor3 = ink, BackgroundTransparency = 0.06, Visible = false,
-	})
-	round(drawer, 20)
-	border(drawer, ice, 2)
-	grid(drawer, "ProgressDock", 14, 122)
-	grid(drawer, "RewardCol", 146, 56)
-	grid(drawer, "Extras", 212, 122)
-	local toggle = build(menu, "TextButton", {
-		Name = "More", Size = UDim2.fromOffset(56, 88), BackgroundColor3 = Color3.fromRGB(38, 104, 209),
-		Text = "", AutoButtonColor = true,
-	})
-	round(toggle, 15)
-	border(toggle, ink, 3)
-	local arrow = symbol(toggle, "›", 48)
-	local dot = block(toggle, 50, 6, 21, 21, Color3.fromRGB(250, 60, 81), 11)
-	border(dot, ink, 2)
-	symbol(dot, "!", 16)
-	local marks = {}
+	local function box(parent,name,w,h)
+		return build(parent,"Frame",{Name=name,Size=UDim2.fromOffset(w,h),BackgroundTransparency=1})
+	end
+	local function grid(parent,name,count,y)
+		local g = box(parent,name,166,52*count)
+		g.Position = UDim2.fromOffset(12,y)
+		build(g,"UIGridLayout",{CellSize=UDim2.fromOffset(166,45),CellPadding=UDim2.fromOffset(0,7),SortOrder=Enum.SortOrder.LayoutOrder})
+	end
+	local drawer = box(menu,"Drawer",190,225)
+	drawer.BackgroundColor3,drawer.BackgroundTransparency,drawer.Visible = ink,0.06,false
+	drawer.AnchorPoint,drawer.Position = Vector2.new(0,0.5),UDim2.new(0,280,0.5,0)
+	round(drawer,18)
+	border(drawer,ice,2)
+	grid(drawer,"ProgressDock",3,12)
+	grid(drawer,"Extras",1,168)
+	local top = box(gui,"RewardCol",474,46)
+	top.AnchorPoint,top.Position = Vector2.new(0.5,0),UDim2.new(0.5,0,0,8)
+	build(top,"UIGridLayout",{CellSize=UDim2.fromOffset(150,46),CellPadding=UDim2.fromOffset(12,0),SortOrder=Enum.SortOrder.LayoutOrder})
+	local shop = box(gui,"ShopDock",140,56)
+	shop.AnchorPoint,shop.Position = Vector2.new(1,0.5),UDim2.new(1,-14,0.43,0)
+	local toggle = build(menu,"TextButton",{Name="More",Size=UDim2.fromOffset(45,80),
+		Position=UDim2.new(0,222,0.5,-40),BackgroundColor3=Color3.fromRGB(38,104,209),Text=""})
+	round(toggle,14)
+	border(toggle,ink,3)
+	local arrow = symbol(toggle,"›",42)
+	local dot = block(toggle,39,5,18,18,Color3.fromRGB(250,60,81),9)
+	symbol(dot,"!",14)
+	local marks,panels = {},{}
+	local open,slide = false,nil
 	local function updateDot()
 		dot.Visible = false
-		for _, mark in ipairs(marks) do
-			if mark.Visible and mark.Parent.Visible and not drawer.Visible then
-				dot.Visible = true
-				break
-			end
+		for _,mark in ipairs(marks) do
+			if not open and mark.Parent and mark.Visible then dot.Visible = true break end
 		end
 	end
+	local function expand(value)
+		if slide then slide:Cancel() end
+		open = value
+		arrow.Text = open and "‹" or "›"
+		if open then
+			drawer.Position = UDim2.new(0,237,0.5,0)
+			drawer.Visible = true
+		end
+		slide = TweenService:Create(drawer,TweenInfo.new(0.2,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{
+			Position=UDim2.new(0,open and 280 or 237,0.5,0),BackgroundTransparency=open and 0.06 or 1})
+		slide.Completed:Once(function(status)
+			if status == Enum.PlaybackState.Completed and not open then drawer.Visible = false end
+		end)
+		slide:Play()
+		updateDot()
+	end
 	drawer.DescendantAdded:Connect(function(obj)
-		if obj:IsA("TextButton") then
-			obj.Activated:Connect(function()
-				drawer.Visible = false
-			end)
-		elseif obj.Name == "Notice" then
-			table.insert(marks, obj)
+		if obj.Name=="Notice" then
+			table.insert(marks,obj)
 			obj:GetPropertyChangedSignal("Visible"):Connect(updateDot)
 			updateDot()
 		end
 	end)
-	local menuScale = build(menu, "UIScale", {})
-	local statsScale = build(stats, "UIScale", {})
-	local input = game:GetService("UserInputService")
-	local panels = {}
+	toggle.Activated:Connect(function() expand(not open) end)
+	menu.Size = UDim2.fromOffset(214,193)
+	local ms,ss,ts,rs = build(menu,"UIScale",{}),build(stats,"UIScale",{}),build(top,"UIScale",{}),build(shop,"UIScale",{})
 	local function layout()
-		local open = drawer.Visible
-		quick.Visible = not open
-		arrow.Text = open and "‹" or "›"
-		local drawerHeight = drawer:GetAttribute("HasShop") and 480 or 414
-		drawer.Size = UDim2.fromOffset(368, drawerHeight)
-		local width, height = open and 368 or 214, open and drawerHeight or 193
-		menu.Size = UDim2.fromOffset(width, height)
-		toggle.Position = UDim2.new(1, 10, 0.5, -44)
 		local screen = gui.AbsoluteSize
-		local w, h = screen.X, screen.Y
-		local unit = math.clamp(math.min(w / 1150, h / 690), 0.65, 1.12)
-		local touch = input.TouchEnabled
-		local portrait = touch and w <= h
-		local compact = open and (h < 540 or portrait)
+		local w,h = screen.X,screen.Y
+		local unit = math.clamp(math.min(w/1140,h/720),0.59,1.1)
+		local touch = game:GetService("UserInputService").TouchEnabled
 		local blocked = false
-		for _, panel in ipairs(panels) do
-			if panel.Visible then blocked = true end
-		end
+		for _,p in ipairs(panels) do if p.Visible then blocked=true end end
 		menu.Visible = not blocked and not menu:GetAttribute("InRun")
-		stats.Visible = not compact and not blocked
-		local reserve = compact and 0 or 128 * unit + (portrait and 132 or 0)
-		local factor = math.max(0.1, math.min(unit, (w - 28) / (width + 66), (h - 24 - reserve) / height))
-		menuScale.Scale = factor / scale.Scale
-		statsScale.Scale = math.min(unit, w / 500) / scale.Scale
-		local left = touch and w > h and math.min(h < 480 and 138 or 224, w * 0.26) or 14
-		stats.Position = UDim2.new(0, left / scale.Scale, 1, -(portrait and 144 or 12) / scale.Scale)
-		local offset = compact and touch and math.max(14, (w - (width + 66) * factor) / 2) or 14
-		menu.Position = UDim2.new(0, offset / scale.Scale, 0.5, -reserve * 0.5 / scale.Scale)
-		updateDot()
+		top.Visible,shop.Visible = menu.Visible,menu.Visible
+		if not menu.Visible and open then expand(false) end
+		stats.Visible = not blocked
+		local u = math.max(scale.Scale,0.01)
+		ms.Scale = math.min(unit,math.max(0.1,(w-32)/475))/u
+		ss.Scale = math.min(unit,w/580)/u
+		ts.Scale = math.max(0.1,math.min(unit,(w-24)/478))/u
+		rs.Scale = unit/u
+		menu.Position = UDim2.new(0,12/u,0.5,-(touch and 28 or 10)/u)
+		local inset = touch and w>h and math.min(124,w*0.18) or 10
+		stats.Position = UDim2.new(0,inset/u,1,-(touch and w<=h and 140 or 10)/u)
 	end
-	local function watch(screenName, panelName)
+	for _,pair in ipairs({{"RescueRobotUI","MainPanel"},{"RescueRobotUI","Summary"},{"RescueProgress","ProgressPanel"},{"RescueExtras","ExtrasPanel"}}) do
 		task.spawn(function()
-			local screen = gui.Parent:WaitForChild(screenName)
-			local panel = screen:WaitForChild(panelName)
-			table.insert(panels, panel)
+			local panel = gui.Parent:WaitForChild(pair[1]):WaitForChild(pair[2])
+			table.insert(panels,panel)
 			panel:GetPropertyChangedSignal("Visible"):Connect(layout)
 			layout()
 		end)
 	end
-	watch("RescueRobotUI", "MainPanel")
-	watch("RescueRobotUI", "Summary")
-	watch("RescueProgress", "ProgressPanel")
-	watch("RescueExtras", "ExtrasPanel")
 	menu:GetAttributeChangedSignal("InRun"):Connect(layout)
-	toggle.Activated:Connect(function()
-		drawer.Visible = not drawer.Visible
-	end)
-	menu:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not menu.Visible then drawer.Visible = false end
-	end)
-	drawer:GetPropertyChangedSignal("Visible"):Connect(layout)
-	drawer:GetAttributeChangedSignal("HasShop"):Connect(layout)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
-	input:GetPropertyChangedSignal("TouchEnabled"):Connect(layout)
 	scale:GetPropertyChangedSignal("Scale"):Connect(layout)
 	layout()
 end

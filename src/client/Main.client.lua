@@ -31,15 +31,15 @@ end
 local TH = {
 	bg = Color3.fromRGB(16, 21, 38),
 	panel = Color3.fromRGB(24, 31, 54),
-	card = Color3.fromRGB(34, 44, 74),
+	card = Color3.fromRGB(37, 61, 96),
 	orange = Color3.fromRGB(255, 146, 38),
 	yellow = Color3.fromRGB(255, 204, 52),
-	cyan = Color3.fromRGB(70, 200, 255),
+	cyan = Color3.fromRGB(70, 224, 246),
 	green = Color3.fromRGB(70, 210, 120),
 	red = Color3.fromRGB(235, 70, 70),
 	gray = Color3.fromRGB(90, 98, 120),
 	text = Color3.fromRGB(245, 247, 255),
-	muted = Color3.fromRGB(165, 175, 205),
+	muted = Color3.fromRGB(189, 210, 236),
 }
 local FONT = Enum.Font.GothamBold
 local FONT_REG = Enum.Font.Gotham
@@ -54,11 +54,13 @@ local boostRecv = os.clock()
 local warnedSave = false
 
 ---------------------------------------------------------------- yardımcılar
+local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
 	for k, v in pairs(props) do
 		inst[k] = v
 	end
+	if class == "Frame" or class == "TextButton" then stylePanel(inst,TH) end
 	inst.Parent = parent
 	return inst
 end
@@ -231,8 +233,8 @@ local panel = make("Frame", {
 corner(panel, 18)
 stroke(panel, TH.orange, 3)
 local panelTitle = text(panel, {
-	Position = UDim2.fromOffset(24, 12),
-	Size = UDim2.new(1, -110, 0, 44),
+	Position = UDim2.fromOffset(70, 12),
+	Size = UDim2.new(1, -200, 0, 44),
 	TextXAlignment = Enum.TextXAlignment.Left,
 	Font = FONT_TITLE,
 	TextSize = 34,
@@ -281,11 +283,6 @@ local hudInfo = text(missionHud, {
 	TextSize = 20, TextColor3 = TH.text, Text = "",
 })
 
-local hint = text(gui, {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 196), Size = UDim2.fromOffset(640, 50),
-	TextSize = 20, TextColor3 = TH.yellow, TextStrokeTransparency = 0.4, Text = "", Visible = false,
-})
-
 local returnBtn = button(gui, L("return_garage"), TH.red, UDim2.fromOffset(240, 56), function()
 	task.spawn(function()
 		Request:InvokeServer("ReturnToGarage")
@@ -298,40 +295,7 @@ returnBtn.TextColor3 = TH.text
 returnBtn.Visible = false
 
 -- Bildirimler
-local toasts = make("Frame", {
-	AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 252), Size = UDim2.fromOffset(520, 300),
-	BackgroundTransparency = 1,
-}, gui)
-make("UIListLayout", { Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center }, toasts)
-
-local function toast(msg, color)
-	local f = make("Frame", { Size = UDim2.fromOffset(480, 46), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.05 }, toasts)
-	corner(f, 12)
-	stroke(f, color or TH.yellow, 2)
-	local t = text(f, { Size = UDim2.fromScale(1, 1), TextSize = 20, Text = msg, TextColor3 = color or TH.text })
-	task.delay(2.6, function()
-		if f.Parent then
-			TweenService:Create(f, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-			TweenService:Create(t, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
-			task.wait(0.4)
-			f:Destroy()
-		end
-	end)
-	local children = 0
-	for _, c in ipairs(toasts:GetChildren()) do
-		if c:IsA("Frame") then
-			children = children + 1
-		end
-	end
-	if children > 4 then
-		for _, c in ipairs(toasts:GetChildren()) do
-			if c:IsA("Frame") then
-				c:Destroy()
-				break
-			end
-		end
-	end
-end
+local toast = require(script.Parent:WaitForChild("RescueNotice"))
 
 local function showResult(res)
 	if type(res) ~= "table" or not res.msg then
@@ -603,7 +567,6 @@ local function applyState(s)
 	end
 end
 
-local lastRunId = nil
 Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 	local wasRun = state and state.run
 	applyState(s)
@@ -614,20 +577,11 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
 			local cam = workspace.CurrentCamera
 			if hrp and cam then
-				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 10, 24)).Position, hrp.Position + Vector3.new(0, 3, 0))
+				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 8, 18)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
-		hint.Text = L("mission_hint")
-		hint.Visible = true
-		lastRunId = (lastRunId or 0) + 1
-		local myId = lastRunId
-		task.delay(9, function()
-			if lastRunId == myId then
-				hint.Visible = false
-			end
-		end)
-	elseif not s.run then
-		hint.Visible = false
+		toast(L("mission_hint"),TH.cyan)
+
 	end
 end)
 
