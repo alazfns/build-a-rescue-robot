@@ -6,6 +6,7 @@ local Config = {}
 Config.Version = "2.0.0"
 Config.StartingCash = 350
 Config.MaxPlayers = 8
+Config.CameraZoom = { Min = 8, Max = 14 }
 
 -- Yaya hareketi için dünya koordinatlarında sınır kutuları.
 Config.MoveZones = {

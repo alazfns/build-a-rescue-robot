@@ -576,8 +576,8 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 			local char = player.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
 			local cam = workspace.CurrentCamera
-			if hrp and cam then
-				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 8, 18)).Position, hrp.Position + Vector3.new(0, 3, 0))
+			if hrp and cam and state and state.run then
+				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 7, 12)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
 		toast(L("mission_hint"),TH.cyan)

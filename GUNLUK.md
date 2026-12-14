@@ -1,3 +1,7 @@
+## 2026-12-14 · [yagiz] · Kamera sınırı
+- [x] Önceki 23 stud üst sınırı 14 oldu. Alt sınır 8. Rojo, yerel önizleme ve oyuncu kamerasında uygulandı.
+- [ ] Studio Play onayı bekleniyor. Editör kamerası bu ayarın dışında.
+
 ## 2026-12-14 · [yagiz] · Araç filosu
 - [x] Başlangıç modeli korundu. Diğer dokuz kurtarma aracı ve garaj önizlemeleri güncellendi. Efsane Tank için özel güneş kuşu tasarımı eklendi.
 - [ ] Studio ve performans testleri Yağız’ın onayını bekliyor. Önceki yerel .rbxlx korunarak ayrı önizleme üretildi.

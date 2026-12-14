@@ -7,7 +7,7 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 - [x] Hangar iki yana açıldı. Mars terminali kaldırıldı. Tabela, mekik ve koloni yerleştirildi. — Test edilmedi
 - [x] Harita, yollar ve üs aralıkları genişletildi. Sıralama panoları taşındı. — Test edilmedi
 - [x] Duvar, kapı ve koloni yapılarının çarpışma ayarları düzenlendi. — Test edilmedi
-- [x] Yaya zıplaması açıldı, araçta kapalı. Kamera mesafesi 23 stud ile sınırlandı. — Test edilmedi
+- [x] Yaya zıplaması açıldı, araçta kapalı. Kamera mesafesi 8–14 stud aralığına ayarlandı. — Test edilmedi
 - [x] Grafik düğmesi kaldırıldı. Efektler Roblox grafik ayarını izliyor. — Test edilmedi
 - [x] Katlar yükseltildi. Robot yuvaları yanlarda. Kilitli katlar gizli. — Test edilmedi
 - [x] 2. kat için 2 yeniden doğuş ve 2.500 para, 3. kat için 4 yeniden doğuş ve 7.500 para gerekiyor. — Test edilmedi
@@ -48,7 +48,14 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 - [x] Efsane Tank için katmanlı kanatlar, altın çerçeveler, güneş diskleri ve kristal burun eklendi. — Test edilmedi
 - [x] Fabrika renkleri ve takılı yürüyüş takımı garaj önizlemesine bağlandı. — Test edilmedi
 
+## Kamera düzeltmesi
+
+- [x] Başlangıç, sunucu ve istemci kamera sınırları eşitlendi. Mars giriş kamerası yaklaştırıldı. — Test edilmedi
+
 ## Yapılacak
+
+- [ ] Play modunda yaya, sürüş, Mars girişi ve yeniden doğuş sonrası tekerlek ve iki parmakla uzaklaşma denenecek.
+
 
 - [ ] Dokuz yeni araç için tekerlek, palet, şamandıra, boya, kargo, araç gereç açıklığı ve FPS kontrolü yapılacak.
 

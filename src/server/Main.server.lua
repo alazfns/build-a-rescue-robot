@@ -482,8 +482,8 @@ request.OnServerInvoke = function(player, action, arg, arg2)
 end
 
 local function onPlayerAdded(player)
-	player.CameraMinZoomDistance = 8
-	player.CameraMaxZoomDistance = 23
+	player.CameraMinZoomDistance = Config.CameraZoom.Min
+	player.CameraMaxZoomDistance = Config.CameraZoom.Max
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"

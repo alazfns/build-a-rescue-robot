@@ -82,7 +82,8 @@ def main():
     body = "".join([
         item("ReplicatedStorage", "ReplicatedStorage", shared),
         item("ServerScriptService", "ServerScriptService", server),
-        item("StarterPlayer", "StarterPlayer", item("StarterPlayerScripts", "StarterPlayerScripts", client)),
+        item("StarterPlayer", "StarterPlayer", item("StarterPlayerScripts", "StarterPlayerScripts", client),
+             properties='<float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float>'),
         item("ServerStorage", "ServerStorage", tests),
         # Enable the chat system used by TextChatService.OnIncomingMessage.
         item("TextChatService", "TextChatService", properties='<token name="ChatVersion">1</token>'),
