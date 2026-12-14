@@ -367,10 +367,6 @@ function handlers.RemoveBot(player, slot)
 	return BaseService.Remove(player, slot)
 end
 
-function handlers.CollectBase(player)
-	return BaseService.Collect(player)
-end
-
 function handlers.UnlockFloor(player, floor)
 	if not Security.IsFiniteInt(floor, 2, #Config.BaseFloors) then
 		return { ok = false }
@@ -472,8 +468,8 @@ request.OnServerInvoke = function(player, action, arg, arg2)
 end
 
 local function onPlayerAdded(player)
-	player.CameraMinZoomDistance = 14
-	player.CameraMaxZoomDistance = 60
+	player.CameraMinZoomDistance = 8
+	player.CameraMaxZoomDistance = 23
 
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"

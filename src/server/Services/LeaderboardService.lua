@@ -244,7 +244,7 @@ function LeaderboardService.Build()
 	for i, key in ipairs(Config.BoardOrder) do
 		local side = i <= 3 and -1 or 1
 		local z = mid + (i <= 3 and i - 2 or i - 4.5) * 44
-		local frame = CFrame.new(side * 262, 0, z) * CFrame.Angles(0, side * math.pi / 2, 0)
+		local frame = CFrame.new(side * 321, 0, z) * CFrame.Angles(0, side * math.pi / 2, 0)
 		buildBoard(folder, key, frame)
 		buildStage(folder, frame, Config.Boards[key].Color)
 	end

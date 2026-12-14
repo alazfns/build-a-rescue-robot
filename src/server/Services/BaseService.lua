@@ -29,7 +29,7 @@ BaseService.Teleport = function() end
 
 local plots = {}      -- [i] = { cf, folder, owner, pads = {}, bankLabel, nameLabel }
 local plotOf = {}     -- [player] = i
-local FLOOR_HEIGHT = 14
+local FLOOR_HEIGHT = 18
 
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -113,6 +113,7 @@ end
 local function showFloors(plot, floors)
 	for level, f in pairs(plot.upper) do
 		local open = level <= floors
+		f.deck.Parent = open and plot.folder or nil
 		f.ramp.Parent = open and f.deck or nil
 		f.front.Color = open and f.color or Color3.fromRGB(64, 77, 96)
 		f.number.Text = (open and "▲  " or "🔒  ") .. string.format("%02d", level)
@@ -198,15 +199,20 @@ local function buildPlot(index, cf)
 	-- Alçak çevre tuğlaları +Z yönünde kemere bağlanır.
 	for _, side in ipairs({ -1, 1 }) do
 		local sideWall = brick("SideBrickWall", Vector3.new(1.8, 2.6, 61), CFrame.new(side * 37.1, 1.45, 0), navy)
+		sideWall.CanCollide, sideWall.CanQuery, sideWall.CollisionGroup = true, true, "Solid"
 		brickWall(sideWall, Enum.NormalId.Left, 5)
 		brickWall(sideWall, Enum.NormalId.Right, 5)
 		local frontWall = brick("FrontBrickWall", Vector3.new(21, 2.6, 1.8), CFrame.new(side * 27.4, 1.45, 30.2), navy)
+		frontWall.CanCollide, frontWall.CanQuery, frontWall.CollisionGroup = true, true, "Solid"
 		brickWall(frontWall, Enum.NormalId.Front, 2)
 		brickWall(frontWall, Enum.NormalId.Back, 2)
-		brick("GatePillar", Vector3.new(4.2, 6.6, 4), CFrame.new(side * 15, 3.45, 30.2), blue)
-		brick("GatePillarCap", Vector3.new(4.8, 1.5, 4.4), CFrame.new(side * 15, 7.53, 30.2), orange)
+		local pillar = brick("GatePillar", Vector3.new(4.2, 6.6, 4), CFrame.new(side * 15, 3.45, 30.2), blue)
+		pillar.CanCollide, pillar.CanQuery, pillar.CollisionGroup = true, true, "Solid"
+		local cap = brick("GatePillarCap", Vector3.new(4.8, 1.5, 4.4), CFrame.new(side * 15, 7.53, 30.2), orange)
+		cap.CanCollide, cap.CanQuery, cap.CollisionGroup = true, true, "Solid"
 	end
 	local beam = brick("GateLintel", Vector3.new(35.4, 1.7, 4.6), CFrame.new(0, 9.15, 30.2), yellow)
+	beam.CanCollide, beam.CanQuery, beam.CollisionGroup = true, true, "Solid"
 	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
 		local band = surface(beam, face)
 		for _, x in ipairs({ 0.02, 0.91 }) do
@@ -215,59 +221,55 @@ local function buildPlot(index, cf)
 	end
 
 	local upper, pads = {}, {}
-	for _, x in ipairs({ -25.4, 25.4 }) do
-		for _, z in ipairs({ -26.5, 16.5 }) do
-			brick("Support", Vector3.new(1.5, 2 * FLOOR_HEIGHT, 1.5), CFrame.new(x, FLOOR_HEIGHT, z), blue)
-		end
-	end
 	for level, def in ipairs(Config.BaseFloors) do
 		if level > 1 then
 			upper[level] = buildUpperFloor(folder, cf, level, navy, blue, yellow)
+			for _, x in ipairs({ -25, 25 }) do
+				for _, z in ipairs({ -25, 17 }) do
+					part(upper[level].deck, "Support", Vector3.new(1.5, FLOOR_HEIGHT, 1.5),
+						cf * CFrame.new(x, (level - 1) * FLOOR_HEIGHT - FLOOR_HEIGHT / 2, z), blue)
+				end
+			end
 		end
 		local parent = level == 1 and folder or upper[level].deck
-		local columns = def.Slots / 2
+		local perSide = def.Slots / 2
 		for slot = 1, def.Slots do
 			local i = #pads + 1
-			local col = (slot - 1) % columns
-			local x = (col - (columns - 1) / 2) * (columns == 4 and 13 or 10)
-			local z = slot <= columns and 8 or -10
+			local side = slot <= perSide and -1 or 1
+			local row = (slot - 1) % perSide
+			local x = side * 20
+			local z = 13 - row * (def.Slots == 10 and 9 or 11)
 			local pcf = cf * CFrame.new(x, (level - 1) * FLOOR_HEIGHT, z)
 			local pad = part(parent, "Pad" .. i, Vector3.new(9, 0.35, 8), pcf * CFrame.new(0, 0.525, 0), navy, nil, false)
 			local rim = part(parent, "PadRim" .. i, Vector3.new(9.4, 0.2, 8.4), pcf * CFrame.new(0, 0.45, 0),
 				Color3.fromRGB(60, 64, 78), Enum.Material.SmoothPlastic, false)
 			local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 65)
-			pads[i] = { cf = pcf, pad = pad, rim = rim, info = label(bb, { Text = "" }) }
+			local info = label(bb, { Text = "" })
+			local slotPrompt = make("ProximityPrompt", {
+				Name = "RobotSlotPrompt", ActionText = "Place robot", ObjectText = "Empty robot pad",
+				KeyboardKeyCode = Enum.KeyCode.E, GamepadKeyCode = Enum.KeyCode.ButtonX,
+				HoldDuration = 0, MaxActivationDistance = 10, RequiresLineOfSight = false,
+			}, pad)
+			slotPrompt:SetAttribute("Slot", i)
+			pads[i] = { cf = pcf, pad = pad, rim = rim, info = info, prompt = slotPrompt }
 		end
 	end
 
 	-- Kasa giriş koridorunun yanında, kendi prompt ve tutar etiketiyle.
 	local cashCF = CFrame.new(22, 0, 24)
-	local collector = part(folder, "Collector", Vector3.new(10, 0.6, 6), cf * cashCF * CFrame.new(0, 0.5, 0), navy, nil, false)
-	brick("CashMachine", Vector3.new(8.4, 3.5, 4.5), cashCF * CFrame.new(0, 2.5, 0), teal)
-	brick("CashMachineCap", Vector3.new(9, 0.55, 4.9), cashCF * CFrame.new(0, 4.4, 0), yellow)
-	local panel = brick("CashMachinePanel", Vector3.new(7.1, 2.6, 0.25), cashCF * CFrame.new(0, 2.5, 2.32), navy)
-	local controls = surface(panel, Enum.NormalId.Back)
-	tile(controls, 0.09, 0.14, 0.55, 0.30, Color3.fromRGB(113, 225, 165))
-	tile(controls, 0.09, 0.62, 0.55, 0.17, Color3.fromRGB(10, 21, 33))
-	for row = 0, 2 do
-		for col = 0, 1 do
-			tile(controls, 0.72 + col * 0.10, 0.17 + row * 0.24, 0.075, 0.14, yellow)
-		end
-	end
+	local collector = part(folder, "Collector", Vector3.new(12, 0.35, 8), cf * cashCF * CFrame.new(0, 0.575, 0), navy, nil, false)
+	collector.CanTouch = true
 	local cbb = billboard(collector, UDim2.new(12, 0, 3, 0), Vector3.new(0, 5, 0), 120)
 	local bankLabel = label(cbb, { TextColor3 = Color3.fromRGB(120, 255, 160), Text = "$0" })
-	local prompt = make("ProximityPrompt", {
-		ActionText = "Collect", ObjectText = "Base Gold", KeyboardKeyCode = Enum.KeyCode.E, HoldDuration = 0,
-		MaxActivationDistance = 14, RequiresLineOfSight = false,
-	}, collector)
-	prompt:SetAttribute("ActionKey", "p_collect")
-	prompt:SetAttribute("ObjectKey", "p_base_gold")
-	prompt.Triggered:Connect(function(who)
-		if plots[index].owner == who then
+	local collecting = {}
+	collector.Touched:Connect(function(hit)
+		local character = hit and hit.Parent
+		local who = character and Players:GetPlayerFromCharacter(character)
+		if who and plots[index] and plots[index].owner == who and not collecting[who] then
+			collecting[who] = true
 			local res = BaseService.Collect(who)
-			if res.msg then
-				BaseService.OnNotify(who, res.msg, res.args)
-			end
+			if res.msg then BaseService.OnNotify(who, res.msg, res.args) end
+			task.delay(1, function() collecting[who] = nil end)
 		end
 	end)
 
@@ -406,6 +408,9 @@ function BaseService.Refresh(player)
 				p.bot = botId
 			end
 		end
+		p.prompt.ActionText = botId and "Take robot" or "Place robot"
+		p.prompt.ObjectText = botId and Config.Bots[botId].Name.en or "Empty robot pad"
+		p.prompt.Enabled = plot.owner ~= nil
 		if botId then
 			local b = Config.Bots[botId]
 			local r = Config.Rarities[b.Rarity]
@@ -502,6 +507,7 @@ function BaseService.PlayerRemoving(player)
 			p.info:SetAttribute("Bot", nil)
 			p.info.Text = ""
 			p.rim.Color = Color3.fromRGB(60, 64, 78)
+			p.prompt.Enabled = false
 		end
 		plot.owner = nil
 		plot.nameLabel.Text = "EMPTY BASE"
@@ -517,7 +523,13 @@ end
 function BaseService.Place(player, botId, slotIndex)
 	local data = DataService.Get(player)
 	slotIndex = math.floor(tonumber(slotIndex) or 0)
-	if not data or not Config.Bots[botId] then
+	local plotIndex = plotOf[player]
+	local plot = plotIndex and plots[plotIndex]
+	local pad = plot and plot.pads[slotIndex]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not data or not Config.Bots[botId] or not plot or plot.owner ~= player or not pad or not root
+		or (root.Position - pad.pad.Position).Magnitude > 13 then
 		return { ok = false }
 	end
 	if slotIndex < 1 or slotIndex > BaseService.Slots(player) then
@@ -525,6 +537,9 @@ function BaseService.Place(player, botId, slotIndex)
 	end
 	local key = tostring(slotIndex)
 	local current = data.Base.Placed[key]
+	if current and current ~= botId then
+		return { ok = false, msg = "base_pad_occupied" }
+	end
 	local free = (data.Bots[botId] or 0) - placedCount(data, botId) + ((current == botId) and 1 or 0)
 	if free <= 0 then
 		return { ok = false, msg = "base_no_bot" }
@@ -538,7 +553,14 @@ end
 function BaseService.Remove(player, slotIndex)
 	local data = DataService.Get(player)
 	slotIndex = math.floor(tonumber(slotIndex) or 0)
-	if not data or slotIndex < 1 or slotIndex > BaseService.Slots(player) or not data.Base.Placed[tostring(slotIndex)] then
+	local plotIndex = plotOf[player]
+	local plot = plotIndex and plots[plotIndex]
+	local pad = plot and plot.pads[slotIndex]
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not data or not plot or plot.owner ~= player or not pad or not root
+		or (root.Position - pad.pad.Position).Magnitude > 13
+		or slotIndex < 1 or slotIndex > BaseService.Slots(player) or not data.Base.Placed[tostring(slotIndex)] then
 		return { ok = false }
 	end
 	data.Base.Placed[tostring(slotIndex)] = nil
@@ -575,6 +597,9 @@ function BaseService.UnlockFloor(player, floor)
 	end
 	if data.Cash < def.Price then
 		return { ok = false, msg = "floor_funds", args = { def.Price - data.Cash } }
+	end
+	if data.Rebirths < (def.Rebirths or 0) then
+		return { ok = false, msg = "floor_rebirths", args = { def.Rebirths or 0 } }
 	end
 	data.Cash = data.Cash - def.Price
 	data.Base.Floors = nextFloor

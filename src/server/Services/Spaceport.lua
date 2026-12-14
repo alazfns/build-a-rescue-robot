@@ -7,12 +7,16 @@ local glow = Enum.Material.Neon
 local upright = rot(0,0,math.pi/2)
 
 function Spaceport.Build(hub, config, decor, block)
-	block(hub, "Ground", v(600,2,460), cf(0,-1,70), rgb(185,103,73), Enum.Material.Sand)
+	block(hub, "Ground", v(730,2,540), cf(0,-1,100), rgb(185,103,73), Enum.Material.Sand)
 	local site = Instance.new("Folder")
 	site.Name = "Spaceport"
 	site.Parent = hub
 	local function part(name, size, frame, color, mat)
-		return decor(site, name, size, frame, color, mat, { CastShadow = size.Y > 2 })
+		-- İnce zemin işaretleri hariç yapılar oyuncuları ve araçları durdurur.
+		if size.Y >= 0.6 and name ~= "PadLight" then
+			return block(site, name, size, frame, color, mat, { CollisionGroup = "Solid" })
+		end
+		return decor(site, name, size, frame, color, mat, { CastShadow = false })
 	end
 	local function disc(name, x,y,z, diameter, height, color, mat)
 		local p = part(name, v(height,diameter,diameter), cf(x,y,z)*upright, color, mat)
@@ -27,56 +31,88 @@ function Spaceport.Build(hub, config, decor, block)
 		part("BaseRoad", v(w,0.12,d), cf(x,0.06,z), deck, Enum.Material.Asphalt)
 	end
 	local mid = (config.PlotRows[1]+config.PlotRows[2])/2
-	road(0,mid,512,32)
-	road(0,35.5,28,43)
-	road(0,112.5,28,79)
-	road(0,65,472,16)
+	road(0,mid,630,32)
+	road(0,42,28,56)
+	road(0,137.5,28,103)
+	road(0,78,590,16)
 	for _,x in ipairs(config.PlotCols) do
 		for _,s in ipairs({-1,1}) do
-			road(x,mid+s*23.5,26,15)
+			road(x,mid+s*33,26,34)
 			for i=-2,2 do stripe(x+i*4,mid+s*16,2,10,ice) end
 			-- Kapı yanlarındaki işaretler görüş hattının dışında.
-			local px,pz = x+18,mid+s*24
+			local px,pz = x+18,mid+s*42
 			part("Beacon",v(1.5,9,1.5),cf(px,4.5,pz),ink)
 			part("Signal",v(1.7,3,1.7),cf(px,8,pz),s==1 and teal or amber,glow)
 		end
 	end
-	for i=-12,12 do
+	for i=-15,15 do
 		if i~=0 then stripe(i*20,mid,10,0.9,amber) end
 	end
 	disc("Junction",0,0.14,mid,32,0.04,teal)
 	disc("Inset",0,0.18,mid,29,0.04,ink)
 	for _,s in ipairs({-1,1}) do
 		part("RescueCross",v(6,0.06,19),cf(0,0.25+s*0.01,mid)*rot(0,(s+1)*math.pi/4,0),ice)
-		road(s*120,108.5,18,87)
-		road(s*120,225,18,82)
-		road(s*246,87,20,130)
-		road(s*246,204,20,40)
-		road(s*149,14,214,16)
-		stripe(s*120,111,1,68,teal)
-		stripe(s*120,225,1,64,teal)
-		stripe(s*12,103,1,88,amber)
-		stripe(s*246,112,1,70,amber)
-		stripe(s*246,204,1,32,amber)
-		-- Apron walkways and return loop behind the second row.
-		road(s*149,39.5,20,35)
-		road(s*55.5,271,111,10)
-		road(s*180,271,102,10)
-		road(s*120,271,18,10)
-		road(s*240,250,18,52)
-		stripe(s*120,271,230,0.8,ice)
-		-- Two parking bays beside the workshop.
-		local x = s*78
-		part("ServiceBay",v(55,0.12,60),cf(x,0.06,-25),deck)
-		for j=-1,1 do
-			stripe(x+j*20,-25,0.9,44,ice)
+		road(s*150,137.5,18,103)
+		road(s*150,274,18,106)
+		road(s*305,105.5,20,167)
+		road(s*305,281,20,120)
+		road(s*178.5,14,273,16)
+		stripe(s*150,137,1,88,teal)
+		stripe(s*150,274,1,91,teal)
+		stripe(s*12,136,1,96,amber)
+		stripe(s*305,122,1,95,amber)
+		stripe(s*305,278,1,91,amber)
+		road(s*154,46,20,48)
+		road(s*147.5,334,295,14)
+		stripe(s*147.5,334,285,0.8,ice)
+		road(s*79,-21,74,54)
+		stripe(s*79,-45,65,1,teal)
+	end
+
+	-- Batı iskelesinde geri dönüş kapsülü, çift kuyruk ve iyon motorları.
+	local ship = cf(-80,0,-22) * rot(0,math.rad(21),0)
+	local function hull(name, size, offset, color, material)
+		return part(name, size, ship * offset, color, material)
+	end
+	hull("Keel",v(13,6,30),cf(0,7,0),ice)
+	hull("Belly",v(12,2,27),cf(0,4,0),ink)
+	hull("Nose",v(10,4,7),cf(0,7,17),amber)
+	hull("FlightDeck",v(10,6,13),cf(0,11,6)*rot(0.15,0,0),ink)
+	hull("Canopy",v(9,4,10),cf(0,12.6,7)*rot(0.15,0,0),rgb(35,168,216),Enum.Material.Glass)
+	for _,side in ipairs({-1,1}) do
+		hull("Wing",v(18,1.8,10),cf(side*12,6,-2)*rot(0,side*0.43,0),ice)
+		hull("Fin",v(2,10,8),cf(side*9,11,-10)*rot(-0.3,0,-side*0.22),coral)
+		hull("EnginePod",v(5,5,16),cf(side*9,6,-9),deck)
+		hull("EngineRing",v(4,4,1),cf(side*9,6,-17),teal,glow)
+		for _,z in ipairs({-8,10}) do
+			hull("Strut",v(2,4,2),cf(side*4,2,z),ink)
+			hull("Foot",v(4,0.8,5),cf(side*4,0.5,z),amber)
 		end
-		for _,offset in ipairs({-10,10}) do
-			local frame = cf(x+offset,0,-38)
-			part("Cargo",v(15,9,16),frame*cf(0,4.5,0),offset<0 and amber or teal)
-			for _,k in ipairs({-5,5}) do
-				part("Clamp",v(1.5,9.3,16.3),frame*cf(k,4.65,0),ink)
-			end
+	end
+
+	-- Doğu yaşam kubbeleri, basınç kapıları ve küçük koloni ekibi.
+	local function habitat(x,z,r,color)
+		disc("LockRing",x,1,z,r*2+2,2,ink)
+		local dome=part("Dome",v(2*r,2*r,2*r),cf(x,1,z),ice)
+		dome.Shape=Enum.PartType.Ball
+		disc("Panorama",x,6,z,2*r-0.4,3,rgb(31,89,128))
+		disc("DomeCap",x,r+1,z,6,1.2,color)
+		part("Airlock",v(7,9,4),cf(x,4.5,z+r-1),color)
+		part("Door",v(5,7,1),cf(x,3.5,z+r+1),ink)
+		part("Glass",v(3,1,0.4),cf(x,5,z+r+1.6),teal,glow)
+	end
+	habitat(70,-27,13,amber)
+	habitat(99,-19,10,teal)
+	part("Link",v(24,6,8),cf(85,3,-23)*rot(0,-0.27,0),deck)
+	for i,x in ipairs({57,91,107}) do
+		local frame=cf(x,0,-5+i%2*4)*rot(0,-0.65,0)
+		local suit=i==2 and amber or ice
+		part("Suit",v(3,3.6,2.4),frame*cf(0,2,0),suit)
+		part("Helmet",v(3.6,3,3),frame*cf(0,5,0),ice).Shape=Enum.PartType.Ball
+		part("Visor",v(2.8,1.4,1),frame*cf(0,5,1.05),ink)
+		part("Pack",v(2,2.6,1),frame*cf(0,2.6,-1.5),teal)
+		for _,side in ipairs({-1,1}) do
+			part("Glove",v(1,2,1.4),frame*cf(side*1.85,2.5,0)*rot(0,0,side*0.3),suit)
 		end
 	end
 
@@ -137,6 +173,13 @@ function Spaceport.Build(hub, config, decor, block)
 		end
 	end
 
+	for _,side in ipairs({-1,1}) do
+		for _,axis in ipairs({0,1}) do
+			local size=axis==0 and v(730,60,2) or v(2,60,540)
+			local pos=axis==0 and cf(0,27,100+side*269) or cf(side*364,27,100)
+			block(site,"Perimeter",size,pos,ink,nil,{Transparency=1,CollisionGroup="Solid",CastShadow=false})
+		end
+	end
 	local rng = Random.new(419)
 	for _,s in ipairs({-1,1}) do
 		for i=-5,5 do
@@ -146,8 +189,8 @@ function Spaceport.Build(hub, config, decor, block)
 				part("Mesa",v(w,h,d),frame,rgb(144,68,54),Enum.Material.Slate)
 				part("Sandstone",v(w*0.84,h*0.38,d*0.84),frame*cf(0,h*0.65,0),rgb(215,122,74),Enum.Material.Sandstone)
 			end
-			ridge(i*54,70+s*219,58,24)
-			if math.abs(i)<5 then ridge(s*285,70+i*46,30,51) end
+			ridge(i*66,100+s*259,72,24)
+			if math.abs(i)<5 then ridge(s*352,100+i*55,30,60) end
 		end
 	end
 end

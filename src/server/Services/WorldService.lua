@@ -106,7 +106,7 @@ local function studRow(parent, surface, color, count, spacing, diameter)
 end
 
 local function looseBrick(parent, cf, size, color)
-	decor(parent, "LooseBrick", size, cf, color, Enum.Material.SmoothPlastic, { Reflectance = 0.05 })
+	solid(parent, "LooseBrick", size, cf, color, Enum.Material.SmoothPlastic, { Reflectance = 0.05 })
 	studRow(parent, cf * CFrame.new(0, size.Y / 2, 0), color, 2, size.X / 2, size.Z * 0.55)
 end
 
@@ -222,7 +222,7 @@ local function buildGarageWall(parent, face, width, bricksPerRow, studCount, pal
 	studRow(parent, face * CFrame.new(0, 24.15, 0.8), C.yellow, studCount, width / studCount, 1.5)
 end
 
-local function buildGarageDecor(hub, backWall, leftWall, rightWall)
+local function buildGarageDecor(hub, backWall)
 	local garage = Instance.new("Folder")
 	garage.Name = "GarageBrickDecor"
 	garage.Parent = hub
@@ -246,19 +246,7 @@ local function buildGarageDecor(hub, backWall, leftWall, rightWall)
 	end
 
 	buildGarageWall(garage, backWall.CFrame * CFrame.new(0, -13, 1), 81.6, 5, 7, 0)
-	buildGarageWall(garage, leftWall.CFrame * CFrame.new(1, -13, 0) * CFrame.Angles(0, math.pi / 2, 0), 63.6, 4, 5, 2)
-	buildGarageWall(garage, rightWall.CFrame * CFrame.new(-1, -13, 0) * CFrame.Angles(0, -math.pi / 2, 0), 63.6, 4, 5, 4)
 
-	-- Köşelerde ve raf önlerinde, sürüş koridorunun dışında duran oyuncak tuğlalar.
-	for _, brick in ipairs({
-		{ x = -28.5, z = -46, angle = -15, color = C.red, size = Vector3.new(7.4, 2.6, 4.2) },
-		{ x = 31, z = -44, angle = 20, color = C.yellow, size = Vector3.new(8, 2.9, 4.6) },
-		{ x = 31.4, z = -11, angle = -25, color = C.green, size = Vector3.new(7.2, 2.5, 4.3) },
-		{ x = -35, z = 7, angle = 28, color = C.orange, size = Vector3.new(6.8, 2.5, 4.1) },
-	}) do
-		local frame = CFrame.new(brick.x, 0.23 + brick.size.Y / 2, brick.z) * CFrame.Angles(0, math.rad(brick.angle), 0)
-		looseBrick(garage, frame, brick.size, brick.color)
-	end
 end
 
 function WorldService.BuildHub()
@@ -276,30 +264,35 @@ function WorldService.BuildHub()
 
 	local mortar = Color3.fromRGB(28, 58, 89)
 	local backWall = solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), mortar)
-	local leftWall = solid(hub, "WallL", Vector3.new(2, 26, 64), CFrame.new(-42, 13, -18), mortar)
-	local rightWall = solid(hub, "WallR", Vector3.new(2, 26, 64), CFrame.new(42, 13, -18), mortar)
-	buildGarageDecor(hub, backWall, leftWall, rightWall)
+	for _, side in ipairs({-1,1}) do
+		for _, z in ipairs({-47, 10}) do
+			solid(hub, "ArchColumn", Vector3.new(4,26,4), CFrame.new(side*40,13,z), C.navy)
+			decor(hub, "Guide", Vector3.new(4.1,2,4.1), CFrame.new(side*40,7,z), C.cyan, Enum.Material.Neon)
+		end
+		solid(hub, "Header", Vector3.new(4,3,61), CFrame.new(side*40,25,-18.5), C.blue)
+	end
+	buildGarageDecor(hub, backWall)
 
 	for i = 0, 4 do
-		decor(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.yellow, Enum.Material.SmoothPlastic)
+		solid(hub, "Beam", Vector3.new(84, 1.6, 1.6), CFrame.new(0, 25.5, -46 + i * 14), C.yellow, Enum.Material.SmoothPlastic)
 	end
 
-	sign(hub, "BUILD A RESCUE ROBOT!", Vector3.new(56, 7, 0.6), CFrame.new(0, 18, -49.6), Enum.NormalId.Back)
-	decor(hub, "SignBacking", Vector3.new(60, 8.2, 0.6), CFrame.new(0, 18, -49.8), C.red, Enum.Material.SmoothPlastic)
-	decor(hub, "SignCap", Vector3.new(60, 1.2, 2.8), CFrame.new(0, 22.1, -48.9), C.red, Enum.Material.SmoothPlastic)
-	studRow(hub, CFrame.new(0, 22.7, -48.9), C.red, 12, 5, 2.05)
+	sign(hub, "BUILD A RESCUE ROBOT!", Vector3.new(56, 7, 0.6), CFrame.new(0, 18, -49.6), Enum.NormalId.Back, Color3.fromRGB(14,28,53), Color3.fromRGB(255,234,145))
+	decor(hub, "SignBacking", Vector3.new(60, 8.2, 0.6), CFrame.new(0, 18, -49.8), C.cyan, Enum.Material.SmoothPlastic)
+	decor(hub, "SignCap", Vector3.new(60, 1.2, 2.8), CFrame.new(0, 22.1, -48.9), C.orange, Enum.Material.SmoothPlastic)
+	studRow(hub, CFrame.new(0, 22.7, -48.9), C.orange, 12, 5, 2.05)
 
 	-- Girişten görülen montaj tezgâhı: askıda robot şasisi ve maşa.
-	decor(hub, "AssemblyBench", Vector3.new(19, 1, 7), CFrame.new(0, 3, -44), C.cyan, Enum.Material.SmoothPlastic)
+	solid(hub, "AssemblyBench", Vector3.new(19, 1, 7), CFrame.new(0, 3, -44), C.cyan, Enum.Material.SmoothPlastic)
 	for _, x in ipairs({ -7, 7 }) do
-		decor(hub, "BenchFoot", Vector3.new(2, 2.5, 5), CFrame.new(x, 1.25, -44), C.dark, Enum.Material.Metal)
+		solid(hub, "BenchFoot", Vector3.new(2, 2.5, 5), CFrame.new(x, 1.25, -44), C.dark, Enum.Material.Metal)
 	end
-	decor(hub, "PrototypeBody", Vector3.new(8, 3.2, 4), CFrame.new(0, 6, -44), C.orange, Enum.Material.SmoothPlastic)
+	solid(hub, "PrototypeBody", Vector3.new(8, 3.2, 4), CFrame.new(0, 6, -44), C.orange, Enum.Material.SmoothPlastic)
 	decor(hub, "PrototypeVisor", Vector3.new(5, 0.65, 0.25), CFrame.new(0, 6.6, -41.9), C.cyan, Enum.Material.Neon)
 	decor(hub, "HoistCable", Vector3.new(0.25, 12, 0.25), CFrame.new(0, 18, -46), C.steel, Enum.Material.Metal)
-	decor(hub, "HoistBar", Vector3.new(9, 0.8, 1), CFrame.new(0, 12, -46), C.yellow, Enum.Material.Metal)
+	solid(hub, "HoistBar", Vector3.new(9, 0.8, 1), CFrame.new(0, 12, -46), C.yellow, Enum.Material.Metal)
 	for _, x in ipairs({ -4, 4 }) do
-		decor(hub, "HoistJaw", Vector3.new(0.8, 4, 1), CFrame.new(x, 10, -46), C.yellow, Enum.Material.Metal)
+		solid(hub, "HoistJaw", Vector3.new(0.8, 4, 1), CFrame.new(x, 10, -46), C.yellow, Enum.Material.Metal)
 	end
 	for _, x in ipairs({ -22, 22 }) do
 		local lamp = decor(hub, "TaskLight", Vector3.new(14, 0.4, 1), CFrame.new(x, 24.5, -32), Color3.fromRGB(255, 220, 165), Enum.Material.Neon)
@@ -321,31 +314,15 @@ function WorldService.BuildHub()
 		light.Parent = screen
 	end
 
-	-- tezgâhlar ve raflar (dekor)
-	for i = 0, 2 do
-		local z = -40 + i * 16
-		solid(hub, "Workbench", Vector3.new(6, 3.5, 10), CFrame.new(-36, 1.75, z), C.steel, Enum.Material.Metal)
-		decor(hub, "BenchTop", Vector3.new(6.2, 0.3, 10.2), CFrame.new(-36, 3.6, z), C.orange, Enum.Material.SmoothPlastic)
-		solid(hub, "Rack", Vector3.new(4, 10, 12), CFrame.new(38, 5, z), C.dark, Enum.Material.Metal)
-		for s = 0, 2 do
-			decor(hub, "Crate", Vector3.new(3, 2, 3), CFrame.new(38, 2 + s * 3.2, z - 3 + (s % 2) * 5), s == 1 and C.yellow or C.orange, Enum.Material.SmoothPlastic)
+	-- Yan geçitler hangara ve yaşam alanına açılır.
+	for _, side in ipairs({-1,1}) do
+		for j=1,3 do
+			for _, d in ipairs({-1,1}) do
+				decor(hub, "GateChevron", Vector3.new(0.65,0.06,4),
+					CFrame.new(side*(20+j*4),0.27,-16+d*1.6)*CFrame.Angles(0,side*d*0.55,0), C.cyan)
+			end
 		end
 	end
-
-	-- Garajda yalnızca görev seçilir. Araç oyuncunun üssündedir.
-	solid(hub, "DispatchDesk", Vector3.new(6, 3, 3), CFrame.new(10, 1.7, -27), C.dark, Enum.Material.Metal)
-	local screen = sign(hub, "MARS", Vector3.new(5.5, 2.8, 0.4),
-		CFrame.new(10, 4.55, -27.8), Enum.NormalId.Back, C.cyan, C.dark)
-	screen.Name = "MarsTerminal"
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.Name = "MarsBoard"
-	prompt:SetAttribute("ActionKey", "missions")
-	prompt.ActionText = "Missions"
-	prompt.ObjectText = "MARS"
-	prompt.RequiresLineOfSight = false
-	prompt.MaxActivationDistance = 12
-	prompt.Parent = screen
-
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "GarageSpawn"
 	spawn.Size = Vector3.new(12, 1, 12)
@@ -574,11 +551,11 @@ local function marsHorizon(folder, origin)
 	end
 	for _, x in ipairs({-68,72}) do
 		local at = CFrame.new(origin + Vector3.new(x,0,-114))
-		decor(folder,"Habitat",Vector3.new(25,23,25),at, chalk,Enum.Material.SmoothPlastic,{ Shape = Enum.PartType.Ball })
+		solid(folder,"Habitat",Vector3.new(25,23,25),at, chalk,Enum.Material.SmoothPlastic,{ Shape = Enum.PartType.Ball })
 		for i = 0, 7 do
 			decor(folder,"Port",Vector3.new(6,2,0.6),at*CFrame.Angles(0,i*math.pi/4,0)*CFrame.new(0,4,11.6),C.navy,Enum.Material.Glass)
 		end
-		decor(folder,"Mast",Vector3.new(0.5,13,0.5),at*CFrame.new(0,17,0),chalk,Enum.Material.Metal)
+		solid(folder,"Mast",Vector3.new(0.5,13,0.5),at*CFrame.new(0,17,0),chalk,Enum.Material.Metal)
 		decor(folder,"Signal",Vector3.new(1,1,1),at*CFrame.new(0,24,0),C.cyan,Enum.Material.Neon)
 	end
 end
@@ -591,7 +568,7 @@ local function scatterBricks(folder, origin, locations)
 end
 
 local function brickPile(folder, frame, baseColor, topColor)
-	decor(folder, "LooseBrick", Vector3.new(10.5, 2.8, 6.2), frame * CFrame.new(0, 1.4, 0), baseColor,
+	solid(folder, "LooseBrick", Vector3.new(10.5, 2.8, 6.2), frame * CFrame.new(0, 1.4, 0), baseColor,
 		Enum.Material.SmoothPlastic, { Reflectance = 0.05 })
 	looseBrick(folder, frame * CFrame.new(-0.8, 3.85, 0.2) * CFrame.Angles(0, -0.23, 0),
 		Vector3.new(7.5, 2.1, 4.3), topColor)

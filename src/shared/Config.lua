@@ -11,10 +11,10 @@ Config.MaxPlayers = 8
 Config.MoveZones = {
 	WalkSpeed = 28,
 	NormalWalkSpeed = 16,
-	DisableJump = true,
+	DisableJump = false,
 	Zones = {
 		Spawn = { Min = Vector3.new(-42, -2, -51), Max = Vector3.new(42, 26, 14) },
-		Bases = { Min = Vector3.new(-218, -2, 75), Max = Vector3.new(218, 40, 261) },
+		Bases = { Min = Vector3.new(-267, -2, 88), Max = Vector3.new(267, 50, 322) },
 	},
 }
 
@@ -588,9 +588,9 @@ Config.Premium = {
 
 -- Robot üssü (tycoon)
 Config.BaseFloors = {
-	{ Slots = 8, Price = 0 },
-	{ Slots = 8, Price = 10000 },
-	{ Slots = 10, Price = 30000 },
+	{ Slots = 8, Price = 0, Rebirths = 0 },
+	{ Slots = 8, Price = 2500, Rebirths = 2 },
+	{ Slots = 10, Price = 7500, Rebirths = 4 },
 }
 
 -- Yuva numaraları katlar boyunca devam eder. İlk katın öncesinde 0 yuva vardır.
@@ -605,8 +605,8 @@ end
 Config.OfflineCapHours = 2
 Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
-Config.PlotRows = { 106, 230 }
-Config.PlotCols = { -60, 60, -180, 180 }
+Config.PlotRows = { 124, 286 }
+Config.PlotCols = { -75, 75, -225, 225 }
 
 -- Global liderlik panoları (OrderedDataStore)
 Config.BoardOrder = { "cash", "power", "rebirths", "rescued", "playtime" }
