@@ -41,7 +41,17 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 - [x] Nane, Neon, Galaksi, Siberpunk ve Elmas kaplamalarına yakında renk geçişi eklendi. Düşük grafik ayarında sabit renk kullanılıyor. — Test edilmedi
 - [x] Efekt izleri, petlerin gözleri, kulakları ve süzülme hareketleri yenilendi. — Test edilmedi
 
+## Araç modelleri
+
+- [x] Başlangıç ekskavatörü korundu. Keşif, Ağır, Kurtarma ve Askerî araçlar yeniden modellendi. — Test edilmedi
+- [x] Siber, Plazma, Titan ve Omega için ayrı gövde, yan profil ve ışıklar eklendi. — Test edilmedi
+- [x] Efsane Tank için katmanlı kanatlar, altın çerçeveler, güneş diskleri ve kristal burun eklendi. — Test edilmedi
+- [x] Fabrika renkleri ve takılı yürüyüş takımı garaj önizlemesine bağlandı. — Test edilmedi
+
 ## Yapılacak
+
+- [ ] Dokuz yeni araç için tekerlek, palet, şamandıra, boya, kargo, araç gereç açıklığı ve FPS kontrolü yapılacak.
+
 
 - [ ] Önce Yağız yerel önizlemeye bakacak. Ardından test onayı beklenecek.
 - [ ] Onay sonrası tek Studio penceresinde doğum, hareket, kamera, zıplama ve çarpışma kontrolleri yapılacak.

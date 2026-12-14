@@ -654,7 +654,7 @@ builders.tanks = function(c)
 	corner(holder, 14)
 	stroke(holder, TH.orange, 2)
 	local pcol, pmat = equippedPaint()
-	makeViewport(holder, UDim2.fromScale(1, 1), UDim2.new(), "tank", selTank, { drive = "road_wheels", paint = pcol, paintMaterial = pmat }, true, false, "panel")
+	makeViewport(holder, UDim2.fromScale(1, 1), UDim2.new(), "tank", selTank, { drive = (state and state.equipped and state.equipped.Drive) or "road_wheels", paintId = cosState().Paint or "paint_default", paint = pcol, paintMaterial = pmat }, true, false, "panel")
 	text(pane, { Position = UDim2.fromOffset(0, 174), Size = UDim2.fromOffset(468, 32), Font = FONT_TITLE, TextSize = 27, TextColor3 = TH.yellow,
 		TextXAlignment = Enum.TextXAlignment.Left, Text = N(t.Name) })
 	for i, st in ipairs(TANK_STATS) do

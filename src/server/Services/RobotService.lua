@@ -136,7 +136,7 @@ local function buildModel(equipped, statLevels, look, origin, hrp, g)
 	local tankId = (look and look.tank) or "starter"
 	local tankOk = false
 	if TankModels then
-		tankOk = pcall(TankModels.Build, tankId, { drive = equipped.Drive, paint = PAINT, paintMaterial = PAINT_MAT, edge = CLAW, grip = gripLevel, tool = equipped.Tool }, piece)
+		tankOk = pcall(TankModels.Build, tankId, { drive = equipped.Drive, paintId = look and look.paintId, paint = PAINT, paintMaterial = PAINT_MAT, edge = CLAW, grip = gripLevel, tool = equipped.Tool }, piece)
 		if tankOk and not (model:FindFirstChild("Chassis") and model:FindFirstChild("Visor")) then
 			tankOk = false
 		end

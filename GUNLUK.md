@@ -1,3 +1,7 @@
+## 2026-12-14 · [yagiz] · Araç filosu
+- [x] Başlangıç modeli korundu. Diğer dokuz kurtarma aracı ve garaj önizlemeleri güncellendi. Efsane Tank için özel güneş kuşu tasarımı eklendi.
+- [ ] Studio ve performans testleri Yağız’ın onayını bekliyor. Önceki yerel .rbxlx korunarak ayrı önizleme üretildi.
+
 ## 2026-12-14 · [yagiz] · Koloni önizlemesi
 - [x] Üsler arası yollar genişletildi. Açık hangar, mekik, yaşam kubbeleri ve koloni ekibi eklendi.
 - [x] Yaya zıplaması, 23 stud kamera sınırı ve Roblox grafik tercihi bağlandı.

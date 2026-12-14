@@ -32,7 +32,6 @@ local YELLOW = C(255, 204, 52)
 local CYAN = C(70, 200, 255)
 local WHITE = C(240, 240, 235)
 local RED = C(200, 40, 40)
-local GOLD = C(255, 205, 60)
 
 -- Mars kazıcı. Kol sağda, yük platformu ve kabin görüşü ortada kalır.
 local function excavator(P, paint, material, edge, reach)
@@ -117,403 +116,189 @@ local function build_starter(opts, P, PAINT, PMAT)
 	end
 end
 
--- scout: alcak ince sasi, one egimli kama burun, kucuk hizli tekerlekler, egik anten.
-local function build_scout(opts, P, PAINT, PMAT)
-	P("Chassis", V(3.8, 1.1, 5.2), 0, 1.85, 0.5, PAINT, PMAT)
-	P("Nose", V(3.4, 0.45, 2), 0, 1.6, -2.55, WHITE, MAT.SmoothPlastic, ang(-22, 0, 0))
-	P("Cab", V(2.2, 1.7, 2), 0, 3.25, 0.5, C(45, 55, 75), MAT.Metal)
-	P("Visor", V(1.8, 0.4, 0.12), 0, 3.55, -0.56, CYAN, MAT.Neon)
-	P("SideStripe", V(0.1, 0.28, 4.6), 1.92, 1.95, 0.4, WHITE, MAT.SmoothPlastic)
-	P("SideStripe", V(0.1, 0.28, 4.6), -1.92, 1.95, 0.4, WHITE, MAT.SmoothPlastic)
-	P("HoodStripe", V(0.5, 0.05, 1.6), 0, 2.43, -1.3, C(255, 70, 70), MAT.SmoothPlastic)
-	P("Antenna", V(0.07, 3, 0.07), -1.65, 3.9, 2, DARK, MAT.Metal, ang(8, 0, 0))
-	P("AntennaTip", V(0.3, 0.3, 0.3), -1.65, 5.4, 2.21, C(255, 60, 60), MAT.Neon, nil, BALL)
-	P("Exhaust", V(1.2, 0.42, 0.42), 1.8, 1.7, 3.5, STEEL, MAT.Metal, ang(0, 90, 0), CYL)
-	P("Exhaust", V(1.2, 0.42, 0.42), -1.8, 1.7, 3.5, STEEL, MAT.Metal, ang(0, -90, 0), CYL)
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(0.9, 1.3, 5.4), -2.4, 0.65, 0.4, DARK, MAT.Slate)
-		P("TrackWheel", V(0.94, 1.1, 1.1), -2.4, 0.65, -2, C(255, 70, 70), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(0.94, 1.1, 1.1), -2.4, 0.65, 2.7, C(255, 70, 70), MAT.SmoothPlastic, nil, CYL)
-		P("Track", V(0.9, 1.3, 5.4), 2.4, 0.65, 0.4, DARK, MAT.Slate)
-		P("TrackWheel", V(0.94, 1.1, 1.1), 2.4, 0.65, -2, C(255, 70, 70), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(0.94, 1.1, 1.1), 2.4, 0.65, 2.7, C(255, 70, 70), MAT.SmoothPlastic, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(6, 1.3, 1.3), -2.5, 0.7, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.38, 1.38), -2.5, 0.7, 0, C(255, 70, 70), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(6, 1.3, 1.3), 2.5, 0.7, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.38, 1.38), 2.5, 0.7, 0, C(255, 70, 70), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.7, 1.5, 1.5), -2.4, 0.75, -1.6, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.7, 0.7), -2.4, 0.75, -1.6, C(230, 60, 60), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.7, 1.5, 1.5), -2.4, 0.75, 2.3, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.7, 0.7), -2.4, 0.75, 2.3, C(230, 60, 60), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.7, 1.5, 1.5), 2.4, 0.75, -1.6, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.7, 0.7), 2.4, 0.75, -1.6, C(230, 60, 60), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.7, 1.5, 1.5), 2.4, 0.75, 2.3, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.7, 0.7), 2.4, 0.75, 2.3, C(230, 60, 60), MAT.Metal, nil, CYL)
+-- Ortak yürüyüş takımı ve kasa bağlantıları. Yön -Z, üst güverte kargo için boş.
+local ink, pearl = C(17,24,42), C(233,242,248)
+local metal, glow, shell = MAT.Metal, MAT.Neon, MAT.SmoothPlastic
+local face = ang(0,90,0)
+local sides = {-1,1}
+local function runningGear(P,drive,trim,accent,axles,radius)
+	for _,s in ipairs(sides) do
+		local floating = drive == "amphibious_floats"
+		local tracks = drive == "crawler_tracks"
+		if floating then
+			P("Pontoon",V(1.48,1.42,6.2),s*2.78,0.88,0,ink,MAT.Rubber)
+			P("Keel",V(0.14,0.32,5.9),s*3.51,0.88,0,trim,metal)
+			for _,z in ipairs({-2.9,2.9}) do
+				P("FloatCap",V(1.48,1.42,1.36),s*2.78,0.88,z,trim,shell,nil,BALL)
+			end
+		else
+			local r = tracks and 0.81 or radius
+			if tracks then
+				P("Track",V(1.27,1.7,4.55),s*2.78,0.88,0,ink,MAT.Rubber)
+				P("Tread",V(1.3,0.19,4.8),s*2.78,0.1,0,DARK,MAT.DiamondPlate)
+			end
+			local count = tracks and 4 or axles
+			for n=1,count do
+				local z = ((n-1)/(count-1)-0.5)*(tracks and 4.55 or 4.28)
+				P("Tyre",V(1.32,2*r,2*r),2.78*s,r,z,ink,MAT.Rubber,nil,CYL)
+				P("Rim",V(0.12,r*1.4,r*1.4),3.44*s,r,z,trim,metal,nil,CYL)
+				P("Axle",V(0.12,r*0.67,r*0.67),3.54*s,r,z,accent,shell,nil,CYL)
+			end
+		end
 	end
 end
 
--- heavy: genis kutu govde, tekerlek ustu zirh paneller, one kalin tampon, dikey bacalar.
-local function build_heavy(opts, P, PAINT, PMAT)
-	P("Chassis", V(5, 1.6, 6), 0, 1.9, 0, PAINT, PMAT)
-	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.35, 0, DARK, MAT.SmoothPlastic)
-	P("Cab", V(3.4, 1.4, 2.6), 0, 3.4, 0.7, C(70, 76, 88), MAT.Metal)
-	P("Visor", V(2.6, 0.45, 0.12), 0, 3.6, -0.66, C(255, 190, 60), MAT.Neon)
-	P("HoodArmor", V(4, 0.4, 1.6), 0, 2.9, -1.9, STEEL, MAT.DiamondPlate)
-	P("Fender", V(1.2, 0.3, 5.8), 3, 2.75, 0, PAINT, PMAT)
-	P("Fender", V(1.2, 0.3, 5.8), -3, 2.75, 0, PAINT, PMAT)
-	P("Bumper", V(5, 0.9, 0.7), 0, 1, -3.25, STEEL, MAT.Metal)
-	P("Lamp", V(0.6, 0.4, 0.2), 2, 2.3, -3.15, C(255, 235, 140), MAT.SmoothPlastic)
-	P("Lamp", V(0.6, 0.4, 0.2), -2, 2.3, -3.15, C(255, 235, 140), MAT.SmoothPlastic)
-	P("Stack", V(2.4, 0.5, 0.5), 2, 3.9, 2.7, STEEL, MAT.Metal, ang(0, 0, 90), CYL)
-	P("Stack", V(2.4, 0.5, 0.5), -2, 3.9, 2.7, STEEL, MAT.Metal, ang(0, 0, -90), CYL)
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1.1, 2.4, 6.8), -3, 1.2, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.14, 1.8, 1.8), -3, 1.2, -2.5, YELLOW, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.14, 1.8, 1.8), -3, 1.2, 2.5, YELLOW, MAT.Metal, nil, CYL)
-		P("Track", V(1.1, 2.4, 6.8), 3, 1.2, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.14, 1.8, 1.8), 3, 1.2, -2.5, YELLOW, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.14, 1.8, 1.8), 3, 1.2, 2.5, YELLOW, MAT.Metal, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(6.8, 2, 2), -2.55, 1.05, 0, C(240, 240, 235), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), -2.55, 1.05, -2, C(255, 146, 38), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), -2.55, 1.05, 2, C(255, 146, 38), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(6.8, 2, 2), 2.55, 1.05, 0, C(240, 240, 235), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), 2.55, 1.05, -2, C(255, 146, 38), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), 2.55, 1.05, 2, C(255, 146, 38), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(1.1, 2.3, 2.3), -3, 1.15, -2.35, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.2, 1.2), -3, 1.15, -2.35, YELLOW, MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.3, 2.3), -3, 1.15, 0, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.2, 1.2), -3, 1.15, 0, YELLOW, MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.3, 2.3), -3, 1.15, 2.35, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.2, 1.2), -3, 1.15, 2.35, YELLOW, MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.3, 2.3), 3, 1.15, -2.35, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.2, 1.2), 3, 1.15, -2.35, YELLOW, MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.3, 2.3), 3, 1.15, 0, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.2, 1.2), 3, 1.15, 0, YELLOW, MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.3, 2.3), 3, 1.15, 2.35, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.2, 1.2), 3, 1.15, 2.35, YELLOW, MAT.Metal, nil, CYL)
+local function frame(o,P,paint,mat,width,trim,light,axles,r,roof)
+	P("Chassis",V(width,1.18,5.86),0,1.83,0.1,paint,mat)
+	P("Undertray",V(4.55,0.44,5.75),0,1.15,0.15,ink,metal)
+	P("Cab",V(3.16,1.42,2.85),0,3.1,0.1,ink,metal)
+	P("Visor",V(2.84,0.66,0.16),0,3.27,-1.39,light,glow,ang(-12,0,0))
+	P("Crown",V(roof,0.3,3.25),0,3.94,0.05,paint,mat)
+	P("Brow",V(3.28,0.16,0.31),0,3.73,-1.49,trim,metal)
+	P("Hood",V(3.25,0.32,1.54),0,2.45,-2.09,trim,metal,ang(-11,0,0))
+	for _,s in ipairs(sides) do
+		P("SideGlass",V(0.09,0.73,2.15),s*1.6,3.22,0,C(39,78,104),MAT.Glass)
+		P("RearLamp",V(0.68,0.25,0.18),s*1.87,1.94,3.08,C(255,68,36),glow)
+		P("Headlight",V(0.65,0.29,0.19),s*1.62,1.9,-2.86,light,glow)
+	end
+	runningGear(P,o.drive,trim,light,axles,r)
+end
+
+-- İki kişilik keşif buggy'si, açık yaylar ve rüzgârlık.
+local function build_scout(o,P,p,m)
+	frame(o,P,p,m,4.12,pearl,C(113,255,208),2,0.93,3.35)
+	for _,s in ipairs(sides) do
+		P("Runner",V(0.4,0.38,5.4),s*2.26,2.07,0,p,m)
+		P("Brace",V(0.21,1.56,0.24),s*2.02,2.94,0.78,pearl,metal,ang(34,0,0))
+		P("Fin",V(0.24,1.12,1.85),s*2.31,2.79,2.05,p,m,ang(23,0,0))
+		for _,z in ipairs({-2.14,2.14}) do
+			P("Mudguard",V(1.26,0.2,1.84),s*2.8,2.07,z,p,m,ang(z*4,0,0))
+		end
+	end
+	P("Spoiler",V(5.18,0.16,0.65),0,3.67,1.75,pearl,metal,ang(12,0,0))
+end
+
+-- Maden çekicisi, köşeli teker mahfazaları ve ön kaldırma plakası.
+local function build_heavy(o,P,p,m)
+	frame(o,P,p,m,4.96,DARK,YELLOW,3,1.05,4.5)
+	for _,s in ipairs(sides) do
+		P("Sill",V(1.5,0.65,6.24),s*2.77,2.46,0,p,m)
+		P("Winch",V(1.3,1.18,1.18),s*2.58,3.26,0.56,ink,metal,nil,CYL)
+		P("Hub",V(0.19,0.77,0.77),s*3.27,3.26,0.56,YELLOW,metal,nil,CYL)
+		for i=-1,1 do P("Hazard",V(0.08,0.52,0.29),s*3.53,2.46,i*0.67-1.61,ink,shell,ang(-29,0,0)) end
+	end
+	P("Blade",V(6.7,1.02,0.32),0,1.04,-3.32,STEEL,MAT.DiamondPlate,ang(-14,0,0))
+	P("Lip",V(6.88,0.18,0.41),0,0.55,-3.43,YELLOW,metal)
+end
+
+local function build_rescue(o,P,p,m)
+	frame(o,P,p,m,4.8,RED,C(139,240,255),3,0.94,3.65)
+	for _,s in ipairs(sides) do
+		P("MedBay",V(1.55,1.81,4.95),s*2.56,2.94,0.32,p,m)
+		P("Reflector",V(0.09,0.25,4.98),s*3.36,2.41,0.32,RED,shell)
+		P("Badge",V(0.13,1.14,1.2),s*3.4,3.16,-0.42,pearl,shell)
+		for _,k in ipairs({0,90}) do P("Aid",V(0.11,0.28,0.92),s*3.5,3.16,-0.42,C(0,148,160),shell,ang(k,0,0)) end
+		P("Beacon",V(1.12,0.36,0.68),s*2.55,3.95,-1.52,s<0 and CYAN or RED,glow)
+		P("Locker",V(0.98,1.2,0.15),s*2.55,3.03,2.84,STEEL,MAT.DiamondPlate)
 	end
 end
 
--- rescue: beyaz-kirmizi, kaput ustunde kirmizi/mavi siren, yan merdiven, on makara ve kanca.
-local function build_rescue(opts, P, PAINT, PMAT)
-	P("Chassis", V(5, 1.4, 6), 0, 1.9, 0, PAINT, PMAT)
-	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.5, 0, C(200, 40, 40), MAT.SmoothPlastic)
-	P("Cab", V(3, 1.5, 2.6), 0, 3.35, 0.7, C(238, 238, 242), MAT.SmoothPlastic)
-	P("CabStripe", V(3.04, 0.3, 2.64), 0, 3.85, 0.7, C(200, 40, 40), MAT.SmoothPlastic)
-	P("Visor", V(2.4, 0.5, 0.15), 0, 3.5, -0.62, CYAN, MAT.Neon)
-	P("SirenBase", V(2.6, 0.3, 0.7), 0, 2.75, -1.6, DARK, MAT.SmoothPlastic)
-	P("SirenRed", V(0.9, 0.55, 0.55), -0.7, 3.17, -1.6, C(255, 40, 40), MAT.Neon)
-	P("SirenBlue", V(0.9, 0.55, 0.55), 0.7, 3.17, -1.6, C(60, 110, 255), MAT.Neon)
-	P("LadderRail", V(0.14, 0.14, 3.8), 1.75, 2.72, 0.7, C(200, 205, 215), MAT.Metal)
-	P("LadderRail", V(0.14, 0.14, 3.8), 2.35, 2.72, 0.7, C(200, 205, 215), MAT.Metal)
-	P("LadderRung", V(0.7, 0.1, 0.12), 2.05, 2.72, -0.8, C(200, 205, 215), MAT.Metal)
-	P("LadderRung", V(0.7, 0.1, 0.12), 2.05, 2.72, 0.1, C(200, 205, 215), MAT.Metal)
-	P("LadderRung", V(0.7, 0.1, 0.12), 2.05, 2.72, 1, C(200, 205, 215), MAT.Metal)
-	P("LadderRung", V(0.7, 0.1, 0.12), 2.05, 2.72, 1.9, C(200, 205, 215), MAT.Metal)
-	P("WinchDrum", V(2, 0.9, 0.9), 0, 1.2, -3.1, STEEL, MAT.Metal, nil, CYL)
-	P("WinchCable", V(0.08, 0.8, 0.08), 0.7, 0.75, -3.4, DARK, MAT.SmoothPlastic)
-	P("WinchHook", V(0.3, 0.3, 0.3), 0.7, 0.3, -3.4, YELLOW, MAT.Metal, nil, BALL)
-	P("CrossV", V(0.05, 0.85, 0.26), 1.52, 3.35, 0.7, C(200, 40, 40), MAT.SmoothPlastic)
-	P("CrossV", V(0.05, 0.85, 0.26), -1.52, 3.35, 0.7, C(200, 40, 40), MAT.SmoothPlastic)
-	P("CrossH", V(0.05, 0.26, 0.85), 1.52, 3.35, 0.7, C(200, 40, 40), MAT.SmoothPlastic)
-	P("CrossH", V(0.05, 0.26, 0.85), -1.52, 3.35, 0.7, C(200, 40, 40), MAT.SmoothPlastic)
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1.2, 1.8, 6.8), -2.95, 0.9, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, -2.4, C(220, 40, 40), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 0, C(220, 40, 40), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 2.4, C(220, 40, 40), MAT.SmoothPlastic, nil, CYL)
-		P("Track", V(1.2, 1.8, 6.8), 2.95, 0.9, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, -2.4, C(220, 40, 40), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 0, C(220, 40, 40), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 2.4, C(220, 40, 40), MAT.SmoothPlastic, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(7, 1.9, 1.9), -2.6, 1, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), -2.6, 1, 0, C(220, 40, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(7, 1.9, 1.9), 2.6, 1, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), 2.6, 1, 0, C(220, 40, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.8, 2.2, 2.2), -2.9, 1.1, -2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), -2.9, 1.1, -2.1, C(220, 40, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), -2.9, 1.1, 2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), -2.9, 1.1, 2.1, C(220, 40, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), 2.9, 1.1, -2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), 2.9, 1.1, -2.1, C(220, 40, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), 2.9, 1.1, 2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), 2.9, 1.1, 2.1, C(220, 40, 40), MAT.Metal, nil, CYL)
+-- Arazi arama aracı, kafesli farlar ve sefer çantaları.
+local function build_military(o,P,p,m)
+	local sand = C(191,167,119)
+	frame(o,P,p,m,4.68,sand,C(255,200,94),2,1.14,3.95)
+	for _,s in ipairs(sides) do
+		P("Arch",V(1.4,0.35,6.15),s*2.8,2.52,0,p,m)
+		P("Pack",V(1.27,1.14,2.21),s*2.62,3.18,1.43,sand,MAT.Fabric)
+		for _,z in ipairs({0.88,1.98}) do P("Strap",V(1.31,1.19,0.22),s*2.62,3.18,z,ink,MAT.Rubber) end
+		P("Guard",V(0.26,1.55,0.26),s*2.16,1.75,-3.08,ink,metal,ang(-11,0,0))
+		P("Cage",V(0.18,1.43,0.22),s*1.85,3.18,-1.16,sand,metal,ang(-19,0,0))
+	end
+	P("TowRail",V(5.5,0.27,0.28),0,1.43,-3.18,ink,metal)
+	P("Radio",V(0.11,2.28,0.11),-2.65,4.47,2.39,ink,metal,ang(13,0,0))
+end
+
+local function build_cyber(o,P,p,m)
+	local mint = C(40,255,223)
+	frame(o,P,p,m,4.36,C(80,52,145),mint,2,0.94,3.56)
+	for _,s in ipairs(sides) do
+		for _,d in ipairs(sides) do
+			P("Facet",V(1.57,0.96,3.08),s*2.62,2.67,d*1.6,p,m,ang(11*d,0,0))
+			P("LightRail",V(0.11,0.16,3.09),s*3.42,2.65,d*1.6,d<0 and mint or C(252,58,196),glow,ang(11*d,0,0))
+		end
+		P("Louver",V(0.42,0.48,3.7),s*2.32,3.52,0.61,ink,metal,ang(9,0,0))
+		P("Circuit",V(0.16,0.1,3.4),s*2.32,3.78,0.61,mint,glow,ang(9,0,0))
 	end
 end
 
--- military: haki, yanda alcak taret ve namlu, bidonlar, uzun anten, egik on zirh.
-local function build_military(opts, P, PAINT, PMAT)
-	P("Chassis", V(5, 1.4, 6), 0, 1.9, 0, PAINT, PMAT)
-	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.45, 0, C(45, 52, 38), MAT.SmoothPlastic)
-	P("Glacis", V(4.6, 0.45, 2), 0, 2, -2.5, PAINT, PMAT, ang(-28, 0, 0))
-	P("Cab", V(2.9, 1.5, 2.6), 0, 3.35, 0.7, C(62, 74, 50), MAT.Metal)
-	P("Visor", V(2.1, 0.4, 0.14), 0, 3.5, -0.62, C(110, 255, 120), MAT.Neon)
-	P("CamoA", V(1.8, 0.06, 1), -1.1, 2.63, -1, C(48, 58, 36), MAT.SmoothPlastic)
-	P("CamoB", V(1.2, 0.06, 0.9), 1.3, 2.63, -1.1, C(118, 108, 66), MAT.SmoothPlastic)
-	P("TurretRing", V(0.3, 1.3, 1.3), 2.15, 2.75, 2.3, DARK, MAT.Metal, ang(0, 0, 90), CYL)
-	P("TurretBody", V(1.3, 0.7, 1.4), 2.15, 3.25, 2.3, C(70, 82, 55), MAT.Metal)
-	P("Barrel", V(2.8, 0.2, 0.2), 2.15, 3.3, 0.5, DARK, MAT.Metal, ang(0, 90, 0), CYL)
-	P("FuelCan", V(0.7, 0.95, 0.5), -2.1, 3.08, 1.9, C(75, 90, 50), MAT.SmoothPlastic)
-	P("FuelCan", V(0.7, 0.95, 0.5), -2.1, 3.08, 2.7, C(75, 90, 50), MAT.SmoothPlastic)
-	P("AntennaBase", V(0.3, 0.3, 0.3), -2.4, 2.75, 3, STEEL, MAT.Metal)
-	P("Antenna", V(0.07, 3.4, 0.07), -2.4, 4.3, 3, DARK, MAT.Metal, ang(6, 0, 0))
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1.2, 1.8, 6.8), -2.95, 0.9, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, -2.4, C(80, 92, 56), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 0, C(80, 92, 56), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 2.4, C(80, 92, 56), MAT.SmoothPlastic, nil, CYL)
-		P("Track", V(1.2, 1.8, 6.8), 2.95, 0.9, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, -2.4, C(80, 92, 56), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 0, C(80, 92, 56), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 2.4, C(80, 92, 56), MAT.SmoothPlastic, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(7, 1.9, 1.9), -2.6, 1, 0, C(110, 118, 90), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), -2.6, 1, -1.8, DARK, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), -2.6, 1, 1.8, DARK, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(7, 1.9, 1.9), 2.6, 1, 0, C(110, 118, 90), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), 2.6, 1, -1.8, DARK, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), 2.6, 1, 1.8, DARK, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.8, 2, 2), -2.9, 1, -2.4, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 0.9, 0.9), -2.9, 1, -2.4, C(80, 92, 56), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2, 2), -2.9, 1, 0, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 0.9, 0.9), -2.9, 1, 0, C(80, 92, 56), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2, 2), -2.9, 1, 2.4, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 0.9, 0.9), -2.9, 1, 2.4, C(80, 92, 56), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2, 2), 2.9, 1, -2.4, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 0.9, 0.9), 2.9, 1, -2.4, C(80, 92, 56), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2, 2), 2.9, 1, 0, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 0.9, 0.9), 2.9, 1, 0, C(80, 92, 56), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2, 2), 2.9, 1, 2.4, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 0.9, 0.9), 2.9, 1, 2.4, C(80, 92, 56), MAT.Metal, nil, CYL)
+local function build_plasma(o,P,p,m)
+	local violet = C(184,99,255)
+	frame(o,P,p,m,4.72,pearl,violet,3,0.93,4.28)
+	for _,s in ipairs(sides) do
+		P("Cradle",V(1.52,0.41,5.72),s*2.61,2.22,0,p,m)
+		P("Cell",V(4.64,1.07,1.07),s*2.65,3.06,0,violet,glow,face,CYL)
+		for _,z in ipairs({-2.23,-0.85,0.85,2.23}) do
+			P("Coil",V(0.36,1.52,1.52),s*2.65,3.06,z,pearl,metal,face,CYL)
+		end
+		P("Spine",V(0.44,0.24,4.69),s*2.65,3.78,0,p,m)
+		P("Collector",V(0.64,0.64,0.64),s*2.65,3.06,-2.34,CYAN,glow,nil,BALL)
 	end
 end
 
--- cyber: koseli egik yan paneller, neon seritler, ince dikey vizor, arka yuzgecler.
-local function build_cyber(opts, P, PAINT, PMAT)
-	P("Chassis", V(4.8, 1.4, 5.8), 0, 1.9, 0.1, PAINT, PMAT)
-	P("SidePanel", V(0.35, 1.5, 4.8), 2.55, 1.95, 0, C(28, 32, 48), MAT.Metal, ang(0, 0, 14))
-	P("SidePanel", V(0.35, 1.5, 4.8), -2.55, 1.95, 0, C(28, 32, 48), MAT.Metal, ang(0, 0, -14))
-	P("FrontWedge", V(4.4, 0.5, 1.7), 0, 1.9, -2.55, PAINT, PMAT, ang(-30, 0, 0))
-	P("Cab", V(2.6, 1.5, 2.6), 0, 3.35, 0.7, C(30, 34, 52), MAT.Metal)
-	P("Visor", V(0.5, 1, 0.12), 0, 3.4, -0.66, CYAN, MAT.Neon)
-	P("VisorWing", V(1, 0.2, 0.12), 0.95, 3.7, -0.66, CYAN, MAT.Neon, ang(0, 0, 20))
-	P("VisorWing", V(1, 0.2, 0.12), -0.95, 3.7, -0.66, CYAN, MAT.Neon, ang(0, 0, -20))
-	P("NeonStrip", V(0.08, 0.14, 4.4), 2.82, 1.7, 0, C(255, 40, 200), MAT.Neon)
-	P("NeonStrip", V(0.08, 0.14, 4.4), -2.82, 1.7, 0, C(255, 40, 200), MAT.Neon)
-	P("HoodStrip", V(0.14, 0.05, 1.7), 0, 2.62, -1.5, CYAN, MAT.Neon)
-	P("Fin", V(0.12, 1.5, 1.5), 1.9, 3.6, 2.8, PAINT, PMAT, ang(-20, 0, 0))
-	P("Fin", V(0.12, 1.5, 1.5), -1.9, 3.6, 2.8, PAINT, PMAT, ang(-20, 0, 0))
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1, 1.6, 6.4), -3, 0.8, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.04, 1, 1), -3, 0.8, -2.2, CYAN, MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.04, 1, 1), -3, 0.8, 0, CYAN, MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.04, 1, 1), -3, 0.8, 2.2, CYAN, MAT.SmoothPlastic, nil, CYL)
-		P("Track", V(1, 1.6, 6.4), 3, 0.8, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.04, 1, 1), 3, 0.8, -2.2, CYAN, MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.04, 1, 1), 3, 0.8, 0, CYAN, MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.04, 1, 1), 3, 0.8, 2.2, CYAN, MAT.SmoothPlastic, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(6.8, 1.7, 1.7), -2.7, 0.9, 0, C(25, 28, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.78, 1.78), -2.7, 0.9, 0, CYAN, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(6.8, 1.7, 1.7), 2.7, 0.9, 0, C(25, 28, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.78, 1.78), 2.7, 0.9, 0, CYAN, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.7, 2, 2), -2.95, 1, -2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.9, 0.9), -2.95, 1, -2.1, C(255, 40, 200), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.7, 2, 2), -2.95, 1, 2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.9, 0.9), -2.95, 1, 2.1, C(255, 40, 200), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.7, 2, 2), 2.95, 1, -2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.9, 0.9), 2.95, 1, -2.1, C(255, 40, 200), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.7, 2, 2), 2.95, 1, 2.1, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.75, 0.9, 0.9), 2.95, 1, 2.1, C(255, 40, 200), MAT.Metal, nil, CYL)
+local function build_titan(o,P,p,m)
+	local bronze = C(215,116,52)
+	frame(o,P,p,m,5.04,bronze,C(255,161,58),3,1.06,4.9)
+	for _,s in ipairs(sides) do
+		P("Gantry",V(1.22,1.14,5.87),s*2.65,2.78,0,p,m)
+		P("Beam",V(0.27,0.31,5.99),s*3.29,2.94,0,ink,metal)
+		for _,z in ipairs({-2.27,0,2.27}) do
+			P("Rib",V(1.31,1.45,0.4),s*2.72,2.97,z,bronze,metal)
+			P("Bolt",V(0.16,0.25,0.25),s*3.45,2.96,z,pearl,metal,nil,CYL)
+		end
+		P("Lift",V(1.69,0.93,0.93),s*2.52,3.97,2.49,ink,metal,ang(0,0,90),CYL)
+		P("Beacon",V(0.26,1,1),s*2.52,4.82,2.49,YELLOW,glow,ang(0,0,90),CYL)
 	end
 end
 
--- plasma: iki plazma bobini, parlayan kureler, yari saydam on kalkan.
-local function build_plasma(opts, P, PAINT, PMAT)
-	P("Chassis", V(5, 1.4, 6), 0, 1.9, 0, PAINT, PMAT)
-	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.5, 0, DARK, MAT.SmoothPlastic)
-	P("Cab", V(2.8, 1.5, 2.6), 0, 3.35, 0.7, C(36, 40, 70), MAT.Metal)
-	P("Visor", V(2.2, 0.4, 0.14), 0, 3.5, -0.62, C(180, 110, 255), MAT.Neon)
-	P("CoilCore", V(1.6, 0.6, 0.6), 2.1, 3.4, -1.7, C(210, 130, 60), MAT.Metal, ang(0, 0, 90), CYL)
-	P("CoilCore", V(1.6, 0.6, 0.6), -2.1, 3.4, -1.7, C(210, 130, 60), MAT.Metal, ang(0, 0, -90), CYL)
-	P("CoilRing", V(0.2, 1, 1), 2.1, 3, -1.7, STEEL, MAT.Metal, ang(0, 0, 90), CYL)
-	P("CoilRing", V(0.2, 1, 1), -2.1, 3, -1.7, STEEL, MAT.Metal, ang(0, 0, -90), CYL)
-	P("CoilRing", V(0.2, 1, 1), 2.1, 3.8, -1.7, STEEL, MAT.Metal, ang(0, 0, 90), CYL)
-	P("CoilRing", V(0.2, 1, 1), -2.1, 3.8, -1.7, STEEL, MAT.Metal, ang(0, 0, -90), CYL)
-	P("CoilOrb", V(0.8, 0.8, 0.8), 2.1, 4.5, -1.7, C(150, 100, 255), MAT.Neon, nil, BALL)
-	P("CoilOrb", V(0.8, 0.8, 0.8), -2.1, 4.5, -1.7, C(150, 100, 255), MAT.Neon, nil, BALL)
-	P("CenterOrb", V(1.2, 1.2, 1.2), 0, 3.2, -1.8, C(110, 220, 255), MAT.Neon, nil, BALL)
-	P("Arc", V(1.2, 0.12, 0.12), 1.2, 3.2, -1.8, C(170, 130, 255), MAT.SmoothPlastic)
-	P("Arc", V(1.2, 0.12, 0.12), -1.2, 3.2, -1.8, C(170, 130, 255), MAT.SmoothPlastic)
-	do local s = P("ShieldPane", V(4.4, 1.7, 0.12), 0, 3.55, -2.65, C(150, 120, 255), MAT.Glass); s.Transparency = 0.6 end
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1.2, 1.8, 6.8), -2.95, 0.9, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, -2.4, C(160, 100, 255), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 0, C(160, 100, 255), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 2.4, C(160, 100, 255), MAT.SmoothPlastic, nil, CYL)
-		P("Track", V(1.2, 1.8, 6.8), 2.95, 0.9, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, -2.4, C(160, 100, 255), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 0, C(160, 100, 255), MAT.SmoothPlastic, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 2.4, C(160, 100, 255), MAT.SmoothPlastic, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(7, 1.9, 1.9), -2.6, 1, 0, C(35, 40, 70), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), -2.6, 1, 0, C(160, 100, 255), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(7, 1.9, 1.9), 2.6, 1, 0, C(35, 40, 70), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), 2.6, 1, 0, C(160, 100, 255), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.8, 2.2, 2.2), -2.9, 1.1, -2, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1, 1), -2.9, 1.1, -2, C(160, 100, 255), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), -2.9, 1.1, 2, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1, 1), -2.9, 1.1, 2, C(160, 100, 255), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), 2.9, 1.1, -2, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1, 1), 2.9, 1.1, -2, C(160, 100, 255), MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), 2.9, 1.1, 2, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1, 1), 2.9, 1.1, 2, C(160, 100, 255), MAT.Metal, nil, CYL)
+local function build_omega(o,P,p,m)
+	local blue = C(57,144,255)
+	frame(o,P,p,m,4.44,C(37,59,100),CYAN,2,1.04,3.61)
+	for _,s in ipairs(sides) do
+		P("Wing",V(1.53,0.58,5.85),s*2.53,2.68,0,p,m,ang(8,0,0))
+		P("Tip",V(0.19,0.5,4.12),s*3.32,2.91,0.64,blue,metal,ang(8,0,0))
+		P("Rudder",V(0.25,1.26,2.13),s*2.7,3.76,2.3,p,m,ang(29,0,0))
+		P("Fan",V(1.16,1.65,1.65),s*2.61,2.31,2.76,ink,metal,face,CYL)
+		P("Ring",V(0.17,1.36,1.36),s*2.61,2.31,3.37,CYAN,glow,face,CYL)
+		P("Cap",V(0.24,0.93,0.93),s*2.61,2.31,3.45,blue,metal,face,CYL)
 	end
+	P("OmegaLens",V(0.19,0.91,0.91),0,2,-2.87,blue,glow,face,CYL)
 end
 
--- titan: en genis/agir govde, 6 tekerlek/buyuk palet, yan zirh, 4 baca, genis kabin.
-local function build_titan(opts, P, PAINT, PMAT)
-	P("Chassis", V(5, 1.5, 6), 0, 1.95, 0, PAINT, PMAT)
-	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.4, 0, DARK, MAT.SmoothPlastic)
-	P("SideArmor", V(1.2, 0.7, 6.2), 3, 2.9, 0, C(90, 95, 108), MAT.DiamondPlate)
-	P("SideArmor", V(1.2, 0.7, 6.2), -3, 2.9, 0, C(90, 95, 108), MAT.DiamondPlate)
-	P("Bumper", V(5, 1, 0.5), 0, 1.1, -3.35, STEEL, MAT.Metal)
-	P("Cab", V(3.8, 1.9, 2.8), 0, 3.15, 0.7, C(80, 86, 100), MAT.Metal)
-	P("Visor", V(3, 0.5, 0.14), 0, 3.6, -0.77, C(255, 90, 60), MAT.Neon)
-	P("FrontStack", V(2.4, 0.55, 0.55), 2.3, 3.9, -1.8, STEEL, MAT.Metal, ang(0, 0, 90), CYL)
-	P("FrontStack", V(2.4, 0.55, 0.55), -2.3, 3.9, -1.8, STEEL, MAT.Metal, ang(0, 0, -90), CYL)
-	P("RearStack", V(2.4, 0.55, 0.55), 2.3, 3.9, 2.9, STEEL, MAT.Metal, ang(0, 0, 90), CYL)
-	P("RearStack", V(2.4, 0.55, 0.55), -2.3, 3.9, 2.9, STEEL, MAT.Metal, ang(0, 0, -90), CYL)
-	P("Lamp", V(0.7, 0.5, 0.4), 1.6, 3, -0.9, C(255, 240, 170), MAT.SmoothPlastic)
-	P("Lamp", V(0.7, 0.5, 0.4), -1.6, 3, -0.9, C(255, 240, 170), MAT.SmoothPlastic)
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1.1, 2.6, 7), -3, 1.3, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.14, 1.6, 1.6), -3, 1.3, -2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.14, 1.6, 1.6), -3, 1.3, 0, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.14, 1.6, 1.6), -3, 1.3, 2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("Track", V(1.1, 2.6, 7), 3, 1.3, 0, DARK, MAT.Slate)
-		P("TrackWheel", V(1.14, 1.6, 1.6), 3, 1.3, -2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.14, 1.6, 1.6), 3, 1.3, 0, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.14, 1.6, 1.6), 3, 1.3, 2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(7, 2, 2), -2.55, 1.05, 0, C(235, 235, 230), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), -2.55, 1.05, -2, C(230, 150, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), -2.55, 1.05, 2, C(230, 150, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(7, 2, 2), 2.55, 1.05, 0, C(235, 235, 230), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), 2.55, 1.05, -2, C(230, 150, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 2.08, 2.08), 2.55, 1.05, 2, C(230, 150, 40), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(1.1, 2.4, 2.4), -3, 1.2, -2.3, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.4, 1.4), -3, 1.2, -2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.4, 2.4), -3, 1.2, 0, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.4, 1.4), -3, 1.2, 0, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.4, 2.4), -3, 1.2, 2.3, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.4, 1.4), -3, 1.2, 2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.4, 2.4), 3, 1.2, -2.3, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.4, 1.4), 3, 1.2, -2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.4, 2.4), 3, 1.2, 0, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.4, 1.4), 3, 1.2, 0, C(230, 150, 40), MAT.Metal, nil, CYL)
-		P("Wheel", V(1.1, 2.4, 2.4), 3, 1.2, 2.3, DARK, MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(1.15, 1.4, 1.4), 3, 1.2, 2.3, C(230, 150, 40), MAT.Metal, nil, CYL)
-	end
-end
-
--- omega: ince govde etrafinda dikdortgen halkalar, parlak hatlar, yuzen cekirdek.
-local function build_omega(opts, P, PAINT, PMAT)
-	P("Chassis", V(4.4, 1.3, 6), 0, 1.95, 0, PAINT, PMAT)
-	P("Nose", V(2.8, 0.45, 1.7), 0, 1.55, -2.6, WHITE, MAT.SmoothPlastic, ang(-18, 0, 0))
-	P("Cab", V(2.6, 1.4, 2.6), 0, 3.4, 0.7, C(22, 25, 40), MAT.Metal)
-	P("Visor", V(2, 0.28, 0.12), 0, 3.6, -0.66, C(120, 230, 255), MAT.Neon)
-	P("RingTop", V(4.8, 0.18, 0.35), 0, 2.72, -1.9, WHITE, MAT.Metal)
-	P("RingBottom", V(4.8, 0.18, 0.35), 0, 1.28, -1.9, WHITE, MAT.Metal)
-	P("RingSide", V(0.18, 1.7, 0.35), 2.4, 2, -1.9, WHITE, MAT.Metal)
-	P("RingSide", V(0.18, 1.7, 0.35), -2.4, 2, -1.9, WHITE, MAT.Metal)
-	P("RingTop", V(4.8, 0.18, 0.35), 0, 2.72, 1.5, WHITE, MAT.Metal)
-	P("RingBottom", V(4.8, 0.18, 0.35), 0, 1.28, 1.5, WHITE, MAT.Metal)
-	P("RingSide", V(0.18, 1.7, 0.35), 2.4, 2, 1.5, WHITE, MAT.Metal)
-	P("RingSide", V(0.18, 1.7, 0.35), -2.4, 2, 1.5, WHITE, MAT.Metal)
-	P("GlowLine", V(0.07, 0.07, 5), 1.95, 2.64, 0, C(120, 230, 255), MAT.Neon)
-	P("GlowLine", V(0.07, 0.07, 5), -1.95, 2.64, 0, C(120, 230, 255), MAT.Neon)
-	P("Core", V(0.8, 0.8, 0.8), 0, 3.3, -1.9, C(255, 255, 255), MAT.Neon, nil, BALL)
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(0.9, 1.4, 6.4), -2.9, 0.7, 0, C(30, 34, 50), MAT.Slate)
-		P("TrackWheel", V(0.94, 1, 1), -2.9, 0.7, -2.2, WHITE, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(0.94, 1, 1), -2.9, 0.7, 0, WHITE, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(0.94, 1, 1), -2.9, 0.7, 2.2, WHITE, MAT.Metal, nil, CYL)
-		P("Track", V(0.9, 1.4, 6.4), 2.9, 0.7, 0, C(30, 34, 50), MAT.Slate)
-		P("TrackWheel", V(0.94, 1, 1), 2.9, 0.7, -2.2, WHITE, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(0.94, 1, 1), 2.9, 0.7, 0, WHITE, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(0.94, 1, 1), 2.9, 0.7, 2.2, WHITE, MAT.Metal, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(6.6, 1.5, 1.5), -2.6, 0.8, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.58, 1.58), -2.6, 0.8, 0, C(80, 200, 235), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(6.6, 1.5, 1.5), 2.6, 0.8, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.58, 1.58), 2.6, 0.8, 0, C(80, 200, 235), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.6, 2, 2), -2.85, 1, -2.2, C(25, 28, 40), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.65, 1.3, 1.3), -2.85, 1, -2.2, WHITE, MAT.Metal, nil, CYL)
-		P("Wheel", V(0.6, 2, 2), -2.85, 1, 2.2, C(25, 28, 40), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.65, 1.3, 1.3), -2.85, 1, 2.2, WHITE, MAT.Metal, nil, CYL)
-		P("Wheel", V(0.6, 2, 2), 2.85, 1, -2.2, C(25, 28, 40), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.65, 1.3, 1.3), 2.85, 1, -2.2, WHITE, MAT.Metal, nil, CYL)
-		P("Wheel", V(0.6, 2, 2), 2.85, 1, 2.2, C(25, 28, 40), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.65, 1.3, 1.3), 2.85, 1, 2.2, WHITE, MAT.Metal, nil, CYL)
-	end
-end
-
--- legendary: altin/beyaz, kanat paneller, kaputta tac.
-local function build_legendary(opts, P, PAINT, PMAT)
-	P("Chassis", V(5, 1.4, 6), 0, 1.9, 0, PAINT, PMAT)
-	P("ChassisStripe", V(5.1, 0.35, 6.1), 0, 1.5, 0, WHITE, MAT.SmoothPlastic)
-	P("Cab", V(3, 1.5, 2.6), 0, 3.35, 0.7, C(245, 245, 248), MAT.Metal)
-	P("CabTrim", V(3.08, 0.18, 2.68), 0, 3.9, 0.7, GOLD, MAT.Metal)
-	P("Visor", V(2.4, 0.5, 0.15), 0, 3.5, -0.62, C(255, 235, 150), MAT.Neon)
-	P("WingA", V(0.1, 1.6, 3.6), 2.6, 3, 1.4, WHITE, MAT.Metal, ang(0, 0, -22))
-	P("WingA", V(0.1, 1.6, 3.6), -2.6, 3, 1.4, WHITE, MAT.Metal, ang(0, 0, 22))
-	P("WingB", V(0.1, 1.1, 3), 3, 2.6, 1.7, GOLD, MAT.Metal, ang(0, 0, -22))
-	P("WingB", V(0.1, 1.1, 3), -3, 2.6, 1.7, GOLD, MAT.Metal, ang(0, 0, 22))
-	P("WingC", V(0.1, 0.7, 2.4), 3.3, 2.3, 2, WHITE, MAT.Metal, ang(0, 0, -22))
-	P("WingC", V(0.1, 0.7, 2.4), -3.3, 2.3, 2, WHITE, MAT.Metal, ang(0, 0, 22))
-	P("CrownBand", V(2, 0.3, 0.6), 0, 2.75, -1.9, GOLD, MAT.Metal)
-	P("CrownSpike", V(0.22, 0.8, 0.22), -0.8, 3.25, -1.9, GOLD, MAT.Metal)
-	P("CrownSpike", V(0.22, 1.1, 0.22), -0.4, 3.4, -1.9, GOLD, MAT.Metal)
-	P("CrownSpike", V(0.22, 1.4, 0.22), 0, 3.55, -1.9, GOLD, MAT.Metal)
-	P("CrownSpike", V(0.22, 1.1, 0.22), 0.4, 3.4, -1.9, GOLD, MAT.Metal)
-	P("CrownSpike", V(0.22, 0.8, 0.22), 0.8, 3.25, -1.9, GOLD, MAT.Metal)
-	P("CrownGem", V(0.4, 0.4, 0.4), 0, 2.75, -2.2, C(255, 235, 150), MAT.Neon, nil, BALL)
-	P("Prow", V(3.6, 0.5, 0.6), 0, 1.2, -3.25, GOLD, MAT.Metal)
-	if opts.drive == "crawler_tracks" then
-		P("Track", V(1.2, 1.8, 6.8), -2.95, 0.9, 0, C(235, 235, 238), MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, -2.4, GOLD, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 0, GOLD, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), -2.95, 0.9, 2.4, GOLD, MAT.Metal, nil, CYL)
-		P("Track", V(1.2, 1.8, 6.8), 2.95, 0.9, 0, C(235, 235, 238), MAT.Slate)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, -2.4, GOLD, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 0, GOLD, MAT.Metal, nil, CYL)
-		P("TrackWheel", V(1.24, 1.1, 1.1), 2.95, 0.9, 2.4, GOLD, MAT.Metal, nil, CYL)
-	elseif opts.drive == "amphibious_floats" then
-		P("Float", V(7, 1.9, 1.9), -2.6, 1, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), -2.6, 1, 0, C(255, 205, 60), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("Float", V(7, 1.9, 1.9), 2.6, 1, 0, WHITE, MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-		P("FloatBand", V(0.6, 1.98, 1.98), 2.6, 1, 0, C(255, 205, 60), MAT.SmoothPlastic, ang(0, 90, 0), CYL)
-	else
-		P("Wheel", V(0.8, 2.2, 2.2), -2.9, 1.1, -2, C(240, 240, 244), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), -2.9, 1.1, -2, GOLD, MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), -2.9, 1.1, 2, C(240, 240, 244), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), -2.9, 1.1, 2, GOLD, MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), 2.9, 1.1, -2, C(240, 240, 244), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), 2.9, 1.1, -2, GOLD, MAT.Metal, nil, CYL)
-		P("Wheel", V(0.8, 2.2, 2.2), 2.9, 1.1, 2, C(240, 240, 244), MAT.SmoothPlastic, nil, CYL)
-		P("Hub", V(0.85, 1.2, 1.2), 2.9, 1.1, 2, GOLD, MAT.Metal, nil, CYL)
+-- Güneş kuşu: üç katlı kanatlar, kristal burun, altın çerçeveli çift güneş diski.
+local function build_legendary(o,P,p,m)
+	local gold,night,azure = C(255,183,54),C(20,26,60),C(58,238,255)
+	frame(o,P,p,m,4.76,gold,azure,3,1.02,4.14)
+	P("Mantle",V(4.68,0.52,1.28),0,2.29,-2.19,night,metal,ang(-14,0,0))
+	P("SunMount",V(0.3,1.45,1.45),0,1.87,-2.93,gold,metal,face,CYL)
+	P("Eclipse",V(0.17,1.14,1.14),0,1.87,-3.14,night,metal,face,CYL)
+	P("Crystal",V(0.67,0.67,0.26),0,1.87,-3.27,azure,glow,ang(0,0,45))
+	for _,s in ipairs(sides) do
+		P("Shoulder",V(1.46,1.22,5.89),s*2.55,2.66,0,night,metal)
+		P("GoldRail",V(1.48,0.18,5.94),s*2.62,2.18,0,gold,metal)
+		P("Cheek",V(0.29,0.29,1.69),s*1.36,2.79,-2.12,gold,metal,ang(-20,-s*19,0))
+		P("Crest",V(0.28,0.32,2.07),s*1.81,3.81,-0.84,pearl,metal,ang(-5,0,0))
+		for i=0,2 do
+			local x,y,z = s*(2.03+i*0.46),3.45-i*0.08,0.56-i*0.61
+			local tilt = ang(11+i*4,0,-s*10)
+			P("Plume",V(0.48,0.56,4.61-i*0.53),x,y,z,i==1 and pearl or p,i==1 and metal or m,tilt)
+			P("Gilding",V(0.18,0.12,4.47-i*0.53),x,y+0.33,z,i==1 and azure or gold,i==1 and glow or metal,tilt)
+		end
+		P("SunWheel",V(0.19,1.68,1.68),s*3.29,2.75,0,gold,metal,nil,CYL)
+		P("Corona",V(0.13,1.37,1.37),s*3.4,2.75,0,azure,glow,nil,CYL)
+		P("Shadow",V(0.1,1.08,1.08),s*3.48,2.75,0,night,metal,nil,CYL)
+		P("Star",V(0.13,0.59,0.59),s*3.57,2.75,0,gold,metal,ang(45,0,0))
+		P("Tail",V(1.07,1.06,0.54),s*2.57,2.75,2.96,gold,metal)
+		P("Afterglow",V(0.63,0.63,0.18),s*2.57,2.75,3.28,azure,glow,ang(0,0,45))
 	end
 end
 
@@ -565,7 +350,10 @@ function TankModels.Build(tankId, opts, piece)
 		list[#list + 1] = part
 		return part
 	end
-	BUILDERS[id](opts, P, opts.paint or DEFAULT_PAINT[id], opts.paintMaterial or DEFAULT_MAT[id])
+	local factory = opts.paintId == "paint_default" or not opts.paint
+	local color = factory and DEFAULT_PAINT[id] or opts.paint
+	local material = factory and DEFAULT_MAT[id] or opts.paintMaterial or MAT.SmoothPlastic
+	BUILDERS[id](opts, P, color, material)
 	return list
 end
 
