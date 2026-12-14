@@ -285,13 +285,9 @@ toastFn = function(msg, good)
 end
 
 local renderers = {}
-local updateTutorialRef -- aşağıda atanır
 local function openPanel(name)
 	openName = name
 	task.defer(function()
-		if updateTutorialRef and state then
-			updateTutorialRef(state)
-		end
 	end)
 	if not name or not state then
 		panel.Visible = false
@@ -353,7 +349,7 @@ renderers.daily = function()
 	if not q then
 		return
 	end
-	text(content, { Size = UDim2.new(1, 0, 0, 26), Font = FONT_REG, TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("daily_tip") })
+	text(content, { Size = UDim2.new(1, 0, 0, 26), Font = FONT_REG, TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("daily_tip") .. "    🔑 " .. tostring(player:GetAttribute("MarsKeys") or 0) })
 	for i, item in ipairs(q.list) do
 		local def = Config.Quests[item.id]
 		local done = item.progress >= item.goal
@@ -372,6 +368,15 @@ renderers.daily = function()
 		local fill = make("Frame", { Size = UDim2.fromScale(math.clamp(item.progress / item.goal, 0, 1), 1), BackgroundColor3 = done and TH.green or TH.yellow }, back)
 		corner(fill, 8)
 		text(back, { Size = UDim2.fromScale(1, 1), TextSize = 13, ZIndex = 2, Text = shown .. " / " .. goal })
+	end
+	for index,key in ipairs({"day","week"}) do
+		local row = q[key]
+		if row then
+			local title = lang == "tr" and (key == "day" and "Günlük" or "Haftalık") or (key == "day" and "Daily" or "Weekly")
+			text(content, { Position = UDim2.new((index-1)*0.5,0,0,264), Size = UDim2.new(0.5,-4,0,35),
+				TextSize = 17, TextColor3 = row.count >= row.goal and TH.green or TH.cyan,
+				Text = title .. (lang=="tr" and "  •  Kurtar " or "  •  Rescue ") .. row.count .. "/" .. row.goal .. "  +$" .. row.reward })
+		end
 	end
 	-- sandık
 	local chest = make("Frame", { Position = UDim2.new(0, 0, 1, -110), Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = TH.bg }, content)
@@ -848,194 +853,6 @@ task.spawn(function()
 	end
 end)
 
----------------------------------------------------------------- sıradaki hedef + ısınma / seri / acil çağrı
-local tracker = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -14), Size = UDim2.fromOffset(340, 104), BackgroundColor3 = TH.panel, BackgroundTransparency = 0.08, Visible = false }, drawer)
-corner(tracker, 14)
-local trackerStroke = stroke(tracker, TH.yellow, 2)
-local trHead = text(tracker, { Position = UDim2.fromOffset(14, 6), Size = UDim2.new(1, -28, 0, 20), TextSize = 14, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
-local trText = text(tracker, { Position = UDim2.fromOffset(14, 26), Size = UDim2.new(1, -90, 0, 40), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = "" })
-local trReward = text(tracker, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 28), Size = UDim2.fromOffset(80, 22), TextSize = 16, TextColor3 = TH.green, TextXAlignment = Enum.TextXAlignment.Right, Text = "" })
-local trBack = make("Frame", { Position = UDim2.new(0, 14, 1, -24), Size = UDim2.new(1, -28, 0, 12), BackgroundColor3 = TH.bg }, tracker)
-corner(trBack, 6)
-local trFill = make("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TH.yellow }, trBack)
-corner(trFill, 6)
-
--- ısınma satırı (tracker'ın üstünde)
-local boostLine = text(drawer, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -122), Size = UDim2.fromOffset(340, 22), TextSize = 16, TextColor3 = TH.orange, TextXAlignment = Enum.TextXAlignment.Left, TextStrokeTransparency = 0.5, Text = "" })
-
--- acil çağrı / seri şeridi (üst orta, görev HUD'unun altında kalmasın diye garajda)
-local alert = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86), Size = UDim2.fromOffset(560, 46), BackgroundColor3 = TH.red, Visible = false }, gui)
-corner(alert, 12)
-local alertText = text(alert, { Size = UDim2.fromScale(1, 1), TextSize = 19, TextColor3 = TH.text, Text = "" })
-
-local retRecv = 0 -- state.retention'ın geldiği an (geri sayımlar için)
-local lastStarterIndex = nil
-local function fmt(sec)
-	sec = math.max(0, math.floor(sec))
-	return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
-end
-
-local function goalLine()
-	local r = state and state.retention
-	if r and r.starter then
-		local st = r.starter
-		local def = Config.Starter[st.index]
-		return L("starter_head", st.index, st.total), N(def.Text), "+$" .. st.cash .. (st.pet and " 🛸" or ""), st.progress / st.goal, st.progress .. "/" .. st.goal
-	end
-	-- zincir bittiyse: en yakın günlük görev, yoksa sıradaki robot seviyesi ödülü
-	local wk = state and state.major and state.major.weekly
-	if wk and wk.day and state.rewards and not state.rewards.cosmetics.Owned.paint_weekly then
-		local day = wk.day
-		local hint = wk.available and L("p_wk_goal_claim", day) or L("p_wk_goal_wait", day)
-		return L("p_wk_streak_head"), hint, L("p_wk_goal_skin"), (wk.available and (day - 1) or day) / 7, nil
-	end
-	local q = state and state.rewards and state.rewards.quests
-	if q then
-		for _, item in ipairs(q.list) do
-			if item.progress < item.goal then
-				local def = Config.Quests[item.id]
-				return L("m_daily"), N(def.Text), "+$" .. item.reward, item.progress / item.goal, nil
-			end
-		end
-	end
-	local lvl = state and state.robotLevel or 1
-	for target = lvl + 1, lvl + 40 do
-		if Config.Milestones[target] then
-			return L("next_milestone"), L("reach_robot_level", target), "🎁", 0, nil
-		end
-	end
-	return nil
-end
-
-local function refreshHud()
-	if not state then
-		return
-	end
-	local head, body, reward, frac = goalLine()
-	local mainUi = pg:FindFirstChild("RescueRobotUI")
-	local mainPanel = mainUi and mainUi:FindFirstChild("MainPanel")
-	local summaryUi = mainUi and mainUi:FindFirstChild("Summary")
-	tracker.Visible = head ~= nil and not card.Visible and not panel.Visible and not (mainPanel and mainPanel.Visible) and not (summaryUi and summaryUi.Visible)
-	if head then
-		trHead.Text = head
-		trText.Text = body
-		trReward.Text = reward
-		trFill.Size = UDim2.fromScale(math.clamp(frac or 0, 0, 1), 1)
-	end
-	local r = state.retention
-	if not r then
-		boostLine.Text = ""
-		alert.Visible = false
-		return
-	end
-	local el = os.clock() - retRecv
-	local parts = {}
-	if state.run and state.run.cashMult and state.run.cashMult > 1.001 then
-		table.insert(parts, L("cash_mult", state.run.cashMult))
-	end
-	if r.warmup > 0 then
-		table.insert(parts, L("warmup", math.floor(r.warmup * 100 + 0.5)))
-	end
-	if r.nextWarmup and not state.run then
-		local active = math.max(0, (player:GetAttribute("ActiveSeconds") or 0) - (state.major.playtime.seconds or 0))
-		if r.warmup > 0 then
-			table.insert(parts, L("warmup_next", fmt(r.nextWarmup - active)))
-		else
-			table.insert(parts, L("warmup_soon", fmt(r.nextWarmup - active)))
-		end
-	end
-	boostLine.Text = table.concat(parts, "   ")
-
-	local eventLeft = r.eventLeft - el
-	local comboLeft = r.comboLeft - el
-	if not state.run and eventLeft > 0 then
-		alert.Visible = true
-		alert.BackgroundColor3 = TH.red
-		alertText.Text = L("event_banner", fmt(eventLeft))
-	elseif not state.run and comboLeft > 0 then
-		alert.Visible = true
-		alert.BackgroundColor3 = TH.purple
-		alertText.Text = L("combo_banner", r.combo + 1, math.floor((r.combo + 1) * Config.ComboPer * 100 + 0.5), fmt(comboLeft))
-	else
-		alert.Visible = false
-	end
-end
-
-task.spawn(function()
-	while true do
-		task.wait(0.25)
-		refreshHud()
-		if alert.Visible then
-			alert.BackgroundTransparency = 0.1 + 0.15 * math.sin(os.clock() * 6)
-		end
-	end
-end)
-
--- zincir adımı geçince tracker parlar
-local function onRetention(s)
-	retRecv = os.clock()
-	local st = s.retention and s.retention.starter
-	local idx = st and st.index or 999
-	if lastStarterIndex and idx > lastStarterIndex then
-		trackerStroke.Color = TH.green
-		trackerStroke.Thickness = 5
-		TweenService:Create(trackerStroke, TweenInfo.new(1.2), { Thickness = 2 }):Play()
-		task.delay(1.2, function()
-			trackerStroke.Color = TH.yellow
-		end)
-		chime(CHIME_SMALL, 0.6)
-	end
-	lastStarterIndex = idx
-	refreshHud()
-end
-
----------------------------------------------------------------- yeni oyuncu rehberi + unvan çevirisi
-local tutBanner = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -132), Size = UDim2.fromOffset(640, 58), BackgroundColor3 = TH.panel, Visible = false }, gui)
-corner(tutBanner, 14)
-local tutStroke = stroke(tutBanner, TH.cyan, 3)
-local tutText = text(tutBanner, { Size = UDim2.new(1, -24, 1, 0), Position = UDim2.fromOffset(12, 0), TextSize = 20, TextColor3 = TH.text, Text = "" })
-local highlight = nil
-local function setHighlight(label)
-	if highlight then
-		highlight:Destroy()
-		highlight = nil
-	end
-	local main = pg:FindFirstChild("RescueRobotUI")
-	if not label or not main then
-		return
-	end
-	for _, d in ipairs(main:GetDescendants()) do
-		if d:IsA("TextButton") and d.Text == label then
-			highlight = make("UIStroke", { Color = TH.text, Thickness = 4, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, d)
-			break
-		end
-	end
-end
-local tutTick = 0
-task.spawn(function()
-	while true do
-		task.wait(0.05)
-		tutTick = tutTick + 1
-		if tutTick % 8 == 0 and state and updateTutorialRef then
-			updateTutorialRef(state)
-		end
-		if highlight and highlight.Parent then
-			highlight.Transparency = 0.5 + 0.5 * math.sin(os.clock() * 6)
-		end
-		if tutBanner.Visible then
-			tutStroke.Transparency = 0.4 + 0.4 * math.sin(os.clock() * 4)
-		end
-	end
-end)
-local STEP_BUTTON = { start = "missions", complete = "missions", level2 = "missions", rescue = nil, buy = "garage" }
-local function updateTutorial(s)
-	-- yönlendirme artık sol alttaki hedef kartında; burada yalnız ilgili düğme yanıp söner
-	tutBanner.Visible = false
-	local st = s.retention and s.retention.starter
-	local key = st and not s.run and STEP_BUTTON[st.id] or nil
-	setHighlight(key and L(key) or nil)
-end
-
 local function translateTitle(d)
 	if lang == "tr" and d:IsA("TextLabel") and d.Name == "Title" and d:GetAttribute("TitleTr") then
 		d.Text = d:GetAttribute("TitleTr")
@@ -1061,13 +878,10 @@ local function applyState(s)
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
 	shopBtn.Visible = s.catalog ~= nil and (#s.catalog.passes + #s.catalog.products) > 0
 	drawer:SetAttribute("HasShop", shopBtn.Visible)
-	updateTutorial(s)
-	onRetention(s)
 	if not inRun then
 		task.delay(1.5, showNext) -- görevde bekleyen ödül kartları
 	end
 end
-updateTutorialRef = updateTutorial
 Remotes:WaitForChild("State").OnClientEvent:Connect(applyState)
 task.spawn(function()
 	for _ = 1, 30 do

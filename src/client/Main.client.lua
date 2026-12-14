@@ -49,7 +49,6 @@ local FONT_TITLE = (lang == "tr") and Enum.Font.GothamBlack or Enum.Font.Fredoka
 local state = nil
 local openPanelName = nil
 local selectedSlot = "Drive"
-local selectedLevel = {} -- görev id -> seçilen seviye
 local cashBoostLeft = 0 -- State geldiği andaki kalan saniyeler
 local boostRecv = os.clock()
 local warnedSave = false
@@ -218,7 +217,6 @@ local function shortcut(name, color, slot)
 end
 shortcut("garage", TH.orange, 1)
 shortcut("robot", TH.green, 2)
-shortcut("missions", TH.cyan, 3)
 Hud.mount(gui, menu, quick, stats, uiScale)
 
 -- Panel
@@ -354,14 +352,6 @@ local function invoke(action, arg, arg2)
 	end)
 end
 
-local visitBtn = button(gui, L("go_to_base"), TH.green, UDim2.fromOffset(240, 56), function()
-	invoke("VisitBase")
-end)
-visitBtn.AnchorPoint = returnBtn.AnchorPoint
-visitBtn.Position = UDim2.new(1, -16, 0.5, -64)
-visitBtn.Visible = false
-
----------------------------------------------------------------- paneller
 local function partStatText(id)
 	local p = Config.Parts[id]
 	if p.Slot == "Drive" then
@@ -478,105 +468,6 @@ local function renderRobot()
 	})
 end
 
-local function renderMissions()
-	panelTitle.Text = L("missions")
-	clear(content)
-	if not state then
-		return
-	end
-	local robot = state.robot or Config.GetStats(state.equipped, state.stats)
-	local row = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, content)
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 18), HorizontalAlignment = Enum.HorizontalAlignment.Center }, row)
-	for _, id in ipairs(Config.MissionOrder) do
-		local m = Config.Missions[id]
-		local maxLevel = (state.missionLevels and state.missionLevels[id]) or 0
-		local unlocked = maxLevel >= 1
-		local card = make("Frame", { Size = UDim2.fromOffset(360, 410), BackgroundColor3 = TH.card }, row)
-		corner(card, 16)
-		stroke(card, unlocked and (m.Hazard == "Water" and TH.cyan or TH.orange) or TH.gray, 2)
-		text(card, { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -32, 0, 36), Font = FONT_TITLE, TextSize = 30, TextColor3 = TH.yellow, Text = m.Name })
-		text(card, { Position = UDim2.fromOffset(16, 46), Size = UDim2.new(1, -32, 0, 40), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, Text = m.Desc[lang] or m.Desc.en })
-		if not unlocked then
-			local prev = nil
-			for _, other in ipairs(Config.MissionOrder) do
-				if Config.Missions[other].Unlocks == id then
-					prev = Config.Missions[other].Name
-				end
-			end
-			local b = button(card, L("locked"), TH.gray, UDim2.new(1, -32, 0, 60), nil)
-			b.Position = UDim2.new(0, 16, 1, -76)
-			text(card, { Position = UDim2.new(0, 16, 1, -120), Size = UDim2.new(1, -32, 0, 40), TextSize = 17, TextColor3 = TH.muted, Text = L("unlock_req", prev or "?") })
-		else
-			local lv = math.clamp(selectedLevel[id] or maxLevel, 1, maxLevel)
-			selectedLevel[id] = lv
-			local spec = Config.MissionSpec(id, lv)
-
-			-- seviye seçici
-			local prevB = button(card, "<", lv > 1 and TH.orange or TH.gray, UDim2.fromOffset(48, 44), function()
-				if lv > 1 then
-					selectedLevel[id] = lv - 1
-					renderMissions()
-				end
-			end)
-			prevB.Position = UDim2.fromOffset(16, 92)
-			local nextB = button(card, ">", lv < maxLevel and TH.orange or TH.gray, UDim2.fromOffset(48, 44), function()
-				if lv < maxLevel then
-					selectedLevel[id] = lv + 1
-					renderMissions()
-				end
-			end)
-			nextB.AnchorPoint = Vector2.new(1, 0)
-			nextB.Position = UDim2.new(1, -16, 0, 92)
-			text(card, { Position = UDim2.fromOffset(70, 92), Size = UDim2.new(1, -140, 0, 44), Font = FONT_TITLE, TextSize = 30, TextColor3 = TH.text,
-				Text = L("level") .. " " .. lv .. " / " .. maxLevel })
-
-			local best = (lv == 1) and state.bestTimes and state.bestTimes[id]
-			local info = string.format("%s: %d   %s: $%d", L("robots"), spec.robots, L("bonus"), spec.bonus)
-			if best then
-				info = info .. string.format("   %s: %.1fs", L("best"), best)
-			end
-			text(card, { Position = UDim2.fromOffset(16, 146), Size = UDim2.new(1, -32, 0, 56), TextSize = 19, TextColor3 = TH.text, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = info })
-
-			-- gereksinimler: robot bunları karşılıyor mu
-			local reqs = {}
-			local allOk = true
-			local function req(label, ok)
-				table.insert(reqs, { label, ok })
-				allOk = allOk and ok
-			end
-			if spec.slope then
-				req(L("need_climb", spec.slope) .. "  (" .. robot.Climb .. "°)", robot.Climb >= spec.slope)
-			end
-			if spec.power then
-				req(L("need_power_req", spec.power) .. "  (" .. robot.Power .. ")", robot.Power >= spec.power)
-			end
-			if spec.floats then
-				req(L("need_floats"), robot.Floats == true)
-			end
-			-- önerilenler: kapı değil ama yetmezse görev çok zorlaşır
-			local function rec(label, ok)
-				table.insert(reqs, { label, ok, true })
-			end
-			rec(L("rec_battery", spec.recBattery) .. "  (" .. robot.Duration .. ")", robot.Duration >= spec.recBattery)
-			rec(L("rec_capacity", spec.recCapacity) .. "  (" .. robot.Capacity .. ")", robot.Capacity >= spec.recCapacity)
-			text(card, { Position = UDim2.fromOffset(16, 206), Size = UDim2.new(1, -32, 0, 24), TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("requirements") .. ":" })
-			for i, r in ipairs(reqs) do
-				local color = r[2] and TH.green or (r[3] and TH.yellow or TH.red)
-				local mark = r[2] and "✓ " or (r[3] and "! " or "X ")
-				local suffix = (r[3] and not r[2]) and ("  (" .. L("recommended") .. ")") or ""
-				text(card, { Position = UDim2.fromOffset(16, 204 + i * 22), Size = UDim2.new(1, -32, 0, 22), TextSize = 16, TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = color, Text = mark .. r[1] .. suffix })
-			end
-
-			local b = button(card, (allOk and L("start") or L("not_ready")) .. "  " .. L("level") .. " " .. lv, allOk and TH.green or TH.orange, UDim2.new(1, -32, 0, 60), function()
-				openPanel(nil)
-				invoke("StartMission", id, lv)
-			end)
-			b.Position = UDim2.new(0, 16, 1, -76)
-		end
-	end
-end
-
 openPanel = function(name)
 	if name == nil or (state and state.run) then
 		openPanelName = nil
@@ -588,8 +479,6 @@ openPanel = function(name)
 	gui:SetAttribute("ProgressClose", os.clock())
 	if name == "garage" then
 		renderGarage()
-	elseif name == "missions" then
-		renderMissions()
 	elseif name == "robot" then
 		renderRobot()
 	end
@@ -693,9 +582,8 @@ local function applyState(s)
 	marsSky(inRun)
 	menu:SetAttribute("InRun", inRun or s.boarded == true)
 	missionHud.Visible = inRun
-	visitBtn.Visible = s.selectedMission == true
-	returnBtn.Visible = inRun or s.boarded == true or visitBtn.Visible
-	returnBtn.Text = L(s.selectedMission and "cancel_mission" or "return_garage")
+	returnBtn.Visible = inRun or s.boarded == true
+	returnBtn.Text = L("return_garage")
 	if inRun then
 		panel.Visible = false
 		openPanelName = nil
@@ -961,11 +849,6 @@ animateTag("ParkedVehicle", function(chassis)
 		invoke("BoardVehicle", chassis)
 	end)
 	prompt.Parent = chassis
-end)
-game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
-	if prompt.Name == "MarsBoard" and who == player and state and not state.run and not state.boarded then
-		openPanel("missions")
-	end
 end)
 animateTag("LocLabel", function(bb)
 	local label = bb:FindFirstChild("Label")

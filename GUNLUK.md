@@ -2,6 +2,7 @@
 - [x] Üsler arası yollar genişletildi. Açık hangar, mekik, yaşam kubbeleri ve koloni ekibi eklendi.
 - [x] Yaya zıplaması, 23 stud kamera sınırı ve Roblox grafik tercihi bağlandı.
 - [x] Üs katları sırayla açılıyor. İkinci kat 2 yeniden doğuş ve 2.500, üçüncü kat 4 yeniden doğuş ve 7.500 para istiyor. Kasa zeminde, robot seçimi alt çubukta.
+- [x] Araçla Ares çıkışı, 12 noktadan dört kazı, tek özellikli sürüş XP’si, saatlik görevler ve anahtarlı sandıklar eklendi.
 - [ ] Yağız önce yerel dosyayı inceleyecek. Test, cihaz kontrolleri ve master birleştirmesi bekliyor.
 
 ## 2026-12-14 · [yagiz] · N3-1 Üs rampası karakteri kapattığında yerel görünümü düzelt

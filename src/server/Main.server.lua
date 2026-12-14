@@ -162,7 +162,24 @@ end
 MissionService.ModifyStats = function(player, stats)
 	stats.Range = stats.Range + RewardService.RangeBonus(player)
 end
+local keyRoll = Random.new()
+MissionService.OnDig = function(player)
+	local data = DataService.Get(player)
+	if not data then return end
+	RewardService.Progress(player,"dig",1)
+	RetentionService.Event(player,"dig")
+	if keyRoll:NextInteger(1,200) == 1 then
+		data.MarsKeys = data.MarsKeys + 1
+		player:SetAttribute("MarsKeys",data.MarsKeys)
+		notify(player,"key_found",{data.MarsKeys})
+	end
+end
 MissionService.OnRescueDelivered = function(player, count)
+	local data = DataService.Get(player)
+	if data then
+		local tank = Config.Tanks[data.Tanks.Equipped] or Config.Tanks.starter
+		data.Power = data.Power + math.floor(count * 25 * tank.PowerMult * Config.RebirthMult(data.Rebirths))
+	end
 	Community.Deliver(player, count)
 	RewardService.Progress(player, "rescue", count)
 	RetentionService.Event(player, "rescue", count)
@@ -319,17 +336,14 @@ function handlers.BoardVehicle(player, chassis)
 	return { ok = ok, msg = msg }
 end
 
-function handlers.StartMission(player, missionId, level)
-	if not Security.IsShortString(missionId, 40) or not Security.IsFiniteInt(level, 1, Config.MaxMissionLevel) then
-		return { ok = false }
-	end
-	local ok, msg, args = MissionService.Select(player, missionId, level)
-	return { ok = ok, msg = msg, args = args }
-end
-
 ---------------------------------------------------------------- v2.0 istekleri
 function handlers.Rebirth(player)
-	return ProgressService.Rebirth(player)
+	local result = ProgressService.Rebirth(player)
+	if result.ok then
+		RewardService.Progress(player,"rebirth",1)
+		pushState(player)
+	end
+	return result
 end
 
 function handlers.BuyTank(player, id)
@@ -488,6 +502,7 @@ local function onPlayerAdded(player)
 	if not profile or not player.Parent then
 		return
 	end
+	player:SetAttribute("MarsKeys",profile.data.MarsKeys)
 	ShopService.PlayerAdded(player)
 	ProgressService.ApplyPremium(player)
 	BaseService.PlayerAdded(player)
@@ -526,6 +541,16 @@ Players.PlayerRemoving:Connect(function(player)
 	DataService.Release(player)
 end)
 
+local buildChests = require(Services.MarsChests)
+buildChests(notify,pushState)
+task.spawn(function()
+	while true do
+		task.wait(3600 - os.time() % 3600 + 1)
+		for _,player in ipairs(Players:GetPlayers()) do
+			if DataService.Get(player) then pushState(player) end
+		end
+	end
+end)
 Community.Start(notify, pushState)
 ProgressService.Start()
 DataService.Start()
@@ -625,10 +650,16 @@ if game:GetService("RunService"):IsStudio() then
 				end
 			end
 			for id, r in pairs(run.robots) do
+				if run.completed or run.ended then break end
 				if r.state == "waiting" then
-					hrp.CFrame = CFrame.new(r.body.Position + Vector3.new(0, 3, 4))
+					local position = r.body and r.body.Position or r.site.position
+					hrp.CFrame = CFrame.new(position + Vector3.new(0, 3, 4))
 					task.wait(0.3)
-					MissionService.Rescue(pl, id)
+					if r.kind == "dig" then
+						MissionService.Dig(pl, id)
+					else
+						MissionService.Rescue(pl, id)
+					end
 					if #run.carrying >= run.stats.Capacity or not a then
 						hrp.CFrame = CFrame.new(run.arena.padCenter + Vector3.new(0, 3, 0))
 						task.wait(0.3)

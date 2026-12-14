@@ -25,6 +25,7 @@ end -- (player) -> çarpan, ayrıntı (ısınma/seri/acil çağrı)
 MissionService.OnStarted = function() end -- (player, run)
 MissionService.OnRescueDelivered = function() end -- (player, count)
 MissionService.OnDebrisCleared = function() end -- (player)
+MissionService.OnDig = function() end -- (player): one call for every successful excavation
 MissionService.OnCompleted = function() end -- (player, run, elapsed) -> yıldız sonucu
 
 local runs = {}
@@ -229,8 +230,10 @@ function MissionService.Board(player, chassis)
 	if departures[player] or runs[player] then return false, "already_in_mission" end
 	local cf = BaseService.BoardPosition(player, chassis, root.Position)
 	if not cf then return false, "use_own_vehicle" end
-	local choice = selected[player]
-	if not choice then return false, "take_mission_first" end
+	local data = DataService.Get(player)
+	local missionId = "rubble_run"
+	local level = data and math.max(1, data.MissionLevels[missionId] or 1) or 1
+	local choice = { mission = missionId, level = level }
 	local ok, msg = validate(player, choice.mission, choice.level)
 	if not ok then return false, msg end
 	selected[player] = nil
@@ -273,7 +276,8 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 		robots = {},
 		carrying = {},
 		delivered = 0,
-		total = #arena.spots,
+		forcedRarity = forcedRarity,
+		total = missionId == "rubble_run" and 4 or #arena.spots,
 		earned = 0,
 		startClock = os.clock(),
 		endTime = workspace:GetServerTimeNow() + stats.Duration,
@@ -291,26 +295,43 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 	run.cashMult, run.multInfo = MissionService.CashMult(player)
 
 	for i, spot in ipairs(arena.spots) do
-		-- v2.0: nadirlik ve robot türü sunucuda seçilir (Config.Rarities ihtimalleri)
-		local botId, rarityId = ProgressService.RollBot(arena.rng, i == 1 and forcedRarity or nil)
-		local rarity = Config.Rarities[rarityId]
-		-- Kimlik, nadirlik ve ödeme teslimata kadar sunucuda kalır.
-		local model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "Rescue"
-		prompt.ObjectText = "SOS Robot"
+		local botId, rarityId, rarity, model, body
+		local prompt
+		if spot.kind == "dig" then
+			spot.anchor:SetAttribute("SOSOwner", player.UserId)
+			prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText = "Excavate"
+			prompt.ObjectText = "Dig Site " .. string.format("%02d", i)
+			prompt.HoldDuration = 0.6
+			prompt.MaxActivationDistance = Config.ClearRadius
+			prompt.RequiresLineOfSight = false
+			prompt:SetAttribute("ActionKey", "p_dig")
+			prompt.Parent = spot.anchor
+		else
+			-- Existing mission flow keeps its original robot placement and server-side roll.
+			botId, rarityId = ProgressService.RollBot(arena.rng, i == 1 and forcedRarity or nil)
+			rarity = Config.Rarities[rarityId]
+			model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
+			prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText = "Rescue"
+			prompt.ObjectText = "SOS Robot"
+			prompt.HoldDuration = 0.35 * (stats.RescueSpeed or 1)
+			prompt.MaxActivationDistance = stats.Range
+			prompt.RequiresLineOfSight = true
+			prompt:SetAttribute("ActionKey", "p_rescue")
+			prompt:SetAttribute("ObjectKey", "p_sos")
+			prompt.Parent = body
+			body:SetAttribute("SOSOwner", player.UserId)
+		end
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		prompt.HoldDuration = 0.35 * (stats.RescueSpeed or 1) -- tankın kurtarma hızı
-		prompt.MaxActivationDistance = stats.Range
-		prompt.RequiresLineOfSight = true
-		prompt:SetAttribute("ActionKey", "p_rescue")
-		prompt:SetAttribute("ObjectKey", "p_sos")
-		prompt.Parent = body
-		body:SetAttribute("SOSOwner", player.UserId) -- istemcideki rehber dron bunu arar
-		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind, rarity = rarity, rarityId = rarityId, botId = botId }
+		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind, rarity = rarity, rarityId = rarityId, botId = botId, site = spot }
 		table.insert(run.connections, prompt.Triggered:Connect(function(who)
 			if who == player then
-				MissionService.Rescue(player, i)
+				if spot.kind == "dig" then
+					MissionService.Dig(player, i)
+				else
+					MissionService.Rescue(player, i)
+				end
 			end
 		end))
 	end
@@ -405,13 +426,73 @@ function MissionService.ClearDebris(player, d)
 	MissionService.OnDebrisCleared(player)
 end
 
+function MissionService.Dig(player, id)
+	local run = runs[player]
+	if not run or run.ended or run.completed or run.missionId ~= "rubble_run" then return end
+	if run.delivered + #run.carrying >= run.total then return end
+	local r = run.robots[id]
+	if not r or r.kind ~= "dig" or r.state ~= "waiting" then return end
+	local char, _, hrp = getParts(player)
+	if not char then return end
+	if #run.carrying >= run.stats.Capacity then
+		MissionService.OnNotify(player, "full")
+		return
+	end
+	if (hrp.Position - r.site.position).Magnitude > Config.ClearRadius + Config.RescueTolerance then
+		MissionService.OnNotify(player, "too_far")
+		return
+	end
+
+	-- Selection is server-side and happens only after a valid excavation.
+	if not hasLineOfSight(char,hrp,r.site.marker) then
+		MissionService.OnNotify(player,"blocked")
+		return
+	end
+	local botId, rarityId = ProgressService.RollBot(run.arena.rng,run.forcedRarity)
+	run.forcedRarity = nil
+	local rarity = Config.Rarities[rarityId]
+	local model, body = WorldService.MakeStrandedRobot(run.arena.folder, r.site.position, run.arena.rng, id, botId)
+	r.state = "carried"
+	r.botId, r.rarityId, r.rarity = botId, rarityId, rarity
+	r.model, r.body = model, body
+	if r.prompt then r.prompt:Destroy(); r.prompt = nil end
+	if r.site.marker then r.site.marker:Destroy() end
+	r.site.anchor:SetAttribute("SOSOwner", nil)
+	body:SetAttribute("SOSOwner", nil)
+	table.insert(run.carrying, id)
+	local offset = RobotService.CargoOffset(char, #run.carrying, run.stats.Capacity)
+	setModelAnchored(model, true)
+	model:PivotTo(hrp.CFrame * offset)
+	local weld = Instance.new("WeldConstraint")
+	weld.Name = "CargoWeld"
+	weld.Part0 = hrp
+	weld.Part1 = body
+	weld.Parent = body
+	r.weld = weld
+	setModelAnchored(model, false)
+	setLabel(r, "ON BOARD", Color3.fromRGB(255, 204, 52))
+	r.quote = math.floor(run.spec.reward * run.cashMult * rarity.MissionMult)
+	run.deliverPrompt.Enabled = true
+	MissionService.OnNotify(player, "pickup", { botId, r.quote })
+	MissionService.OnDig(player)
+	if run.delivered + #run.carrying >= run.total then
+		for _, other in ipairs(run.robots) do
+			if other.state == "waiting" then
+				if other.prompt then other.prompt.Enabled = false end
+				if other.site and other.site.marker then other.site.marker:Destroy() end
+			end
+		end
+	end
+	MissionService.OnChanged(player)
+end
+
 function MissionService.Rescue(player, id)
 	local run = runs[player]
 	if not run or run.ended then
 		return
 	end
 	local r = run.robots[id]
-	if not r or r.state ~= "waiting" then
+	if not r or r.kind == "dig" or r.state ~= "waiting" then
 		return
 	end
 	local char, _, hrp = getParts(player)

@@ -15,8 +15,8 @@ RewardService.HasPass = function()
 	return false
 end
 
-local function today()
-	return math.floor(os.time() / 86400)
+local function questHour()
+	return math.floor(os.time() / 3600)
 end
 
 ---------------------------------------------------------------- ortak ödül verme
@@ -89,8 +89,15 @@ function RewardService.CheckMilestones(player)
 end
 
 ---------------------------------------------------------------- günlük görevler
+local goals = {day=8, week=40}
+local bonuses = {day=800, week=4500}
 local function ensureQuests(data)
-	local t = today()
+	local day = math.floor(os.time()/86400)
+	for key,period in pairs({day=day,week=math.floor((day+3)/7)}) do
+		local row = data.Challenges[key]
+		if not row or row.period ~= period then data.Challenges[key] = {period=period,count=0} end
+	end
+	local t = questHour()
 	if data.Quests.Day == t and #data.Quests.List == 3 then
 		return
 	end
@@ -111,7 +118,11 @@ function RewardService.Quests(player)
 		return nil
 	end
 	ensureQuests(data)
-	local out = { list = {}, chest = data.Quests.Chest, done = 0 }
+	local out = { list = {}, chest = data.Quests.Chest, done = 0, resetAt = (data.Quests.Day + 1) * 3600 }
+	for _,key in ipairs({"day","week"}) do
+		local row = data.Challenges[key]
+		out[key] = {count=row.count, goal=goals[key], reward=bonuses[key]}
+	end
 	for _, q in ipairs(data.Quests.List) do
 		local def = Config.Quests[q.Id]
 		local p = math.min(q.Progress, def.Goal)
@@ -129,6 +140,18 @@ function RewardService.Progress(player, questId, amount)
 		return
 	end
 	ensureQuests(data)
+	if questId == "rescue" then
+		for key,goal in pairs(goals) do
+			local row = data.Challenges[key]
+			if row.count < goal then
+				row.count = math.min(goal,row.count+(amount or 1))
+				if row.count == goal then
+					data.Cash = data.Cash + bonuses[key]
+					RewardService.OnNotify(player,"quest_done",{bonuses[key]})
+				end
+			end
+		end
+	end
 	for _, q in ipairs(data.Quests.List) do
 		if q.Id == questId then
 			local def = Config.Quests[questId]

@@ -20,23 +20,23 @@ function TrainingService.Drive(player)
 	if not data or not run or run.completed or run.ended then return end
 	TrainingService.OnTrainTick(player)
 	local mult = TrainingService.GetMult(player)
-	local changed = false
+	-- Her sürüş saniyesinde yalnız en düşük seviyeli bir özellik ilerler.
+	local target
 	for _, stat in ipairs(Config.StatOrder) do
-		local st, def = data.Stats[stat], Config.Stats[stat]
-		if st.Level < def.Max then
-			local rate = Config.TrainRate(stat, data.Equipped, data.TotalRescued, mult)
-			st.Xp = st.Xp + rate
-			local need = Config.XpToNext(st.Level)
-			if st.Xp >= need then
-				st.Xp = st.Xp - need
-				st.Level = st.Level + 1
-				if st.Level >= def.Max then st.Xp = 0 end
-				TrainingService.OnLevelUp(player, stat)
-				changed = true
-			end
+		local st = data.Stats[stat]
+		if st.Level < Config.Stats[stat].Max and (not target or st.Level < data.Stats[target].Level) then
+			target = stat
 		end
 	end
-	if changed then
+	if not target then return end
+	local st = data.Stats[target]
+	st.Xp = st.Xp + Config.TrainRate(target, data.Equipped, data.TotalRescued, mult)
+	local need = Config.XpToNext(st.Level)
+	if st.Xp >= need then
+		st.Xp = st.Xp - need
+		st.Level = st.Level + 1
+		if st.Level >= Config.Stats[target].Max then st.Xp = 0 end
+		TrainingService.OnLevelUp(player, target)
 		TrainingService.OnNotify(player, "drive_level", { Config.RobotLevel(data.Stats) })
 		TrainingService.OnChanged(player)
 	end

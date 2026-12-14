@@ -183,14 +183,14 @@ end
 -- Çaylak görev zinciri: sırayla açılır, her adım küçük ödül, sonuncusu büyük.
 -- Tahmini süre: 1-3 ilk görev (~3 dk), 4 eğitim (~1 dk), 5 parça, 6 SV2 görevi (~3 dk), 7-9 (~2 dk), 10: 10. dakika hediyesi.
 Config.Starter = {
-	{ Id = "start", Goal = 1, Cash = 50, Text = { en = "Start a mission (MISSIONS)", tr = "Bir görev başlat (GÖREVLER)" } },
+	{ Id = "start", Goal = 1, Cash = 50, Text = { en = "Drive your vehicle to Mars", tr = "Aracını sürerek Mars’a git" } },
 	{ Id = "rescue", Goal = 3, Cash = 75, Text = { en = "Rescue 3 robots", tr = "3 robot kurtar" } },
 	{ Id = "complete", Goal = 1, Cash = 100, Text = { en = "Complete a mission", tr = "Bir görevi bitir" } },
 	{ Id = "train", Goal = 1, Cash = 100, Text = { en = "Level up by driving on Mars", tr = "Mars’ta sürüşle seviye atla" } },
 	{ Id = "buy", Goal = 1, Cash = 50, Text = { en = "Buy a new part in GARAGE", tr = "GARAJ'dan yeni bir parça al" } },
 	{ Id = "level2", Goal = 1, Cash = 200, Text = { en = "Complete a mission at LV 2", tr = "Bir görevi SV 2'de bitir" } },
 	{ Id = "stars", Goal = 5, Cash = 150, Text = { en = "Collect 5 stars", tr = "5 yıldız topla" } },
-	{ Id = "debris", Goal = 1, Cash = 150, Text = { en = "Clear a debris pile", tr = "Bir enkazı kaldır" } },
+	{ Id = "dig", Goal = 1, Cash = 150, Text = { en = "Excavate a site", tr = "Bir kazı yap" } },
 	{ Id = "robot3", Goal = 3, Cash = 150, Text = { en = "Reach Robot LV 3", tr = "Robotu SV 3'e çıkar" } },
 	{ Id = "gift10", Goal = 1, Cash = 300, Pet = "scout", Text = { en = "Claim the 10-minute gift", tr = "10. dakika hediyesini al" } },
 }
@@ -268,11 +268,12 @@ Config.PetOrder = { "scout", "spark", "magnet" }
 Config.Quests = {
 	train = { Goal = 600, Reward = 300, Text = { en = "Drive on Mars for 10 minutes", tr = "Mars’ta 10 dakika sür" } },
 	rescue = { Goal = 5, Reward = 300, Text = { en = "Rescue 5 robots", tr = "5 robot kurtar" } },
-	debris = { Goal = 2, Reward = 250, Text = { en = "Clear 2 debris", tr = "2 enkaz kaldır" } },
+	dig = { Goal = 4, Reward = 250, Text = { en = "Excavate 4 sites", tr = "4 kazı yap" } },
+	rebirth = { Goal = 1, Reward = 800, Text = { en = "Rebirth once", tr = "1 kez yeniden doğ" } },
 	stars = { Goal = 3, Reward = 400, Text = { en = "Earn 3 stars", tr = "3 yıldız kazan" } },
 	missions = { Goal = 2, Reward = 350, Text = { en = "Complete 2 missions", tr = "2 görev bitir" } },
 }
-Config.QuestOrder = { "train", "rescue", "debris", "stars", "missions" }
+Config.QuestOrder = { "train", "rescue", "dig", "stars", "missions", "rebirth" }
 Config.ChestCash = { 400, 900 }
 Config.ChestCosmeticChance = 0.2
 
@@ -551,18 +552,18 @@ Config.DuplicateCash = { common = 300, uncommon = 600, rare = 1500, epic = 4000,
 -- Günlük oynama süresi ödülleri: 4x3 ızgara, 120 dakika, her gün sıfırlanır, çıkıp girince kaybolmaz.
 -- Kind: cash, power, boost_cash, skin_crate, effect_crate, special_crate. Cash ve güç Rebirth'e göre ölçeklenir.
 Config.PlaytimeRewards = {
-	{ Minutes = 1, Kind = "cash", Amount = 750 },
-	{ Minutes = 5, Kind = "cash", Amount = 300 },
-	{ Minutes = 10, Kind = "power", Amount = 300 },
-	{ Minutes = 15, Kind = "cash", Amount = 500 },
-	{ Minutes = 20, Kind = "boost_cash", Amount = 10 },
-	{ Minutes = 30, Kind = "boost_cash", Amount = 15 },
-	{ Minutes = 40, Kind = "cash", Amount = 2000 },
-	{ Minutes = 50, Kind = "skin_crate", Amount = 1 },
-	{ Minutes = 60, Kind = "boost_cash", Amount = 20 },
-	{ Minutes = 80, Kind = "cash", Amount = 4000 },
-	{ Minutes = 100, Kind = "effect_crate", Amount = 1 },
-	{ Minutes = 120, Kind = "special_crate", Amount = 1 },
+	{ Minutes = 5, Kind = "cash", Amount = 750 },
+	{ Minutes = 10, Kind = "cash", Amount = 300 },
+	{ Minutes = 15, Kind = "power", Amount = 300 },
+	{ Minutes = 25, Kind = "cash", Amount = 500 },
+	{ Minutes = 35, Kind = "boost_cash", Amount = 10 },
+	{ Minutes = 45, Kind = "boost_cash", Amount = 15 },
+	{ Minutes = 60, Kind = "cash", Amount = 2000 },
+	{ Minutes = 75, Kind = "skin_crate", Amount = 1 },
+	{ Minutes = 90, Kind = "boost_cash", Amount = 20 },
+	{ Minutes = 110, Kind = "cash", Amount = 4000 },
+	{ Minutes = 130, Kind = "effect_crate", Amount = 1 },
+	{ Minutes = 150, Kind = "special_crate", Amount = 1 },
 }
 Config.SpecialCrate = { Cash = 6000, Power = 2500, BotMinRarity = "rare" }
 -- Haftalık giriş: her gün bir ödül, gün kaçarsa seri baştan. 7. gün özel tank skini + büyük Gold.

@@ -90,6 +90,8 @@ local function defaultData()
 		-- v5 (Major Update)
 		Power = 0,
 		Rebirths = 0,
+		MarsKeys = 0,
+		Challenges = {},
 		Tanks = { Owned = { starter = true }, Equipped = "starter" },
 		Bots = {},                                  -- [botId] = kurtarılan adet
 		Base = { Placed = {}, Floors = 1, Bank = 0, LastSeen = 0 }, -- Placed: ["1"] = botId
@@ -296,6 +298,15 @@ local function reconcile(raw)
 	-- v5: güç, rebirth, tanklar, robotlar, üs, ödüller
 	data.Power = safeNumber(raw.Power, 0, LIMIT.Power)
 	data.Rebirths = safeNumber(raw.Rebirths, 0, LIMIT.Rebirths)
+	data.MarsKeys = safeNumber(raw.MarsKeys, 0, 1000000)
+	if type(raw.Challenges) == "table" then
+		for _,key in ipairs({"day","week"}) do
+			local row = raw.Challenges[key]
+			if type(row) == "table" then
+				data.Challenges[key] = {period=safeNumber(row.period,0), count=safeNumber(row.count,0,1000)}
+			end
+		end
+	end
 	data.TotalPlaytime = safeNumber(raw.TotalPlaytime, 0, LIMIT.TotalPlaytime)
 	if type(raw.Tanks) == "table" then
 		if type(raw.Tanks.Owned) == "table" then

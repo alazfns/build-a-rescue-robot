@@ -231,12 +231,10 @@ function RetentionService.Start(getPlayers)
 					if now() >= s.nextEvent then
 						s.nextEvent = now() + Config.EventEvery
 						s.eventUntil = now() + Config.EventWindow
-						RetentionService.OnNotify(player, "event_start", { Config.EventWindow })
 						RetentionService.OnChanged(player)
 					end
 					local w = RetentionService.Warmup(player)
 					if lastWarm[player] and w > lastWarm[player] then
-						RetentionService.OnNotify(player, "warmup_up", { math.floor(w * 100 + 0.5) })
 						RetentionService.OnChanged(player)
 					end
 					lastWarm[player] = w
