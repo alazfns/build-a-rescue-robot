@@ -7,7 +7,7 @@ Bu oyunu iki yapay zekâ birlikte geliştiriyor:
 Sahibi Alaz. Yazışma dili Türkçe.
 
 ## Önce oku
-1. `PLAN.md`: yol haritası ve kimin ne yaptığı.
+1. `DEVIR.md` ve `docs/mars/PLAN.md`: güncel durum ve yol haritası.
 2. `GUNLUK.md`: son değişiklikler. **Her iş bitince en üste kendi girdini yaz** (şablon dosyanın başında).
 3. `README.md`: oyunun sistemleri. `TEST.md`: neyin denendiği.
 
