@@ -30,8 +30,8 @@ Sürüm **v2.0** ve oyuncak tuğla görünümü. Mars planının ilk iki adımı
 | v2.0 sistemleri | Rebirth ve güç tezgâhları, 10 tank (`TankModels`), skin ve efekt, VIP/MVP, 5 fiziksel global pano, 21 robot ve 7 nadirlik, robot üssü (8 arsa), Robot Index, 12'li oynama ödülü, 7 günlük giriş, kamera yönlü sürüş. Ayrıntı `README.md` v2.0 tablosunda. |
 | Görünüş | T1–T4: harita, garaj, eğitim alanı, güç tezgâhları ve üsler tuğla tarzında. Referans görseller `gorseller/referans/`. |
 | Arayüz | Türkçe eksikleri (A2) ve küçük kusurlar (A3) düzeltildi. Uzak açıda yazı kalabalığı giderildi (T3). |
-| Performans | Masaüstünde 60 FPS, v1.1 ile aynı (`PERFORMANS-T3.md`). Telefonda ölçülmedi. |
-| Denge | Secret robot geliri 75, çevrim dışı oran 0,25. Gerekçe: `DENGE-RAPORU.md` ve `tools/denge_deney.py` (13 Aralık). |
+| Performans | Masaüstünde 60 FPS, v1.1 ile aynı. Telefonda ölçülmedi. |
+| Denge | Secret robot geliri 75, çevrim dışı oran 0,25. Gerekçe: `tools/denge_deney.py` ve `GUNLUK.md` 13 Aralık girdisi. |
 | Güvenlik | Y5: kayıtta sayı sınırları. G1: kayıt yabancı kilitte artık "kaydedildi" demiyor; Robux fişi yalnız kayıt yazılınca onaylanıyor. A1: isteklerde sayı doğrulaması. |
 | Mars | 01 (`docs/mars/BASELINE.md`) ve 02 (`ReleaseFlags`, 4 anahtar, hepsi KAPALI) yapıldı. Anahtarlar kapalıyken oyun v2.0 ile aynı. |
 | Testler | Studio'da `ServerStorage.UnitTest`: 33/34 geçiyor. Tek hata bilinen bir karar konusu: `fx_neon` ve `fx_smoke` efektleri hiçbir kutudan çıkmıyor. |
@@ -60,7 +60,7 @@ Hazır prompt `GOREV-YAGIZ.md` → **M1** başlığında. Kısaca:
   - Studio'da elle yapılan değişiklik bir sonraki derlemede silinir. Kalıcı her şey `src/` içinde kod olur.
   - Test kopyasını kaydetme.
   - İş bitince geçici Studio pencerelerini kapat (`AGENTS.md`).
-- **Kod ve görev sahipliği:** `GOREVLER.md` dosyasında. Şu an sen tek geliştiricisin. `Config.lua` sayıları ve `DataService` hassas: değiştirmeden önce `GUNLUK.md`'ye gerekçeyi yaz.
+- **Kod ve görev sahipliği:** Sıradaki işler `GOREV-YAGIZ.md`'de. Şu an sen tek geliştiricisin. `Config.lua` sayıları ve `DataService` hassas: değiştirmeden önce `GUNLUK.md`'ye gerekçeyi yaz.
 
 ## 5. Studio test kancası (yalnız Studio)
 `game.ServerStorage.RRDebug:Invoke(...)`:
@@ -107,9 +107,9 @@ Hazır prompt `GOREV-YAGIZ.md` → **M1** başlığında. Kısaca:
 |---|---|
 | `README.md` | Oyunun sistemleri, v2.0 tablosu, Alaz'ın elle yapacakları |
 | `AGENTS.md` | Kurallar, dokunulmaz yerler, git düzeni |
-| `GOREVLER.md` | Kim neye dokunur, iş listesi |
 | `GOREV-YAGIZ.md` | Sıradaki işler, hazır Codex promptları |
 | `GUNLUK.md` | Ortak değişiklik günlüğü |
 | `docs/mars/` | Mars geliştirme planı (25 iş) ve kanıtları |
-| `INCELEME-*.md`, `PERFORMANS-T3.md`, `DENGE-RAPORU.md` | İnceleme, ölçüm ve denge raporları |
+| `FIKIRLER.md` | Yeni sistem fikirleri ve araştırma notu |
+| `TEST.md` | Test sonuçları |
 | `tools/` | `build_rbxlx.py` (derleme), `luacheck.py` (sözdizimi), `denge_sim.py` ve `denge_deney.py` (ekonomi) |
