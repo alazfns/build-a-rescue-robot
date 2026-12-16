@@ -1,3 +1,32 @@
+## 16 Aralık 2026 · [codex] Y2 · Ares ve gizli kazılar
+
+Ares 260 × 260 yerine 420 × 420 stud oldu (zemin alanı 2,61 kat). Merkez aralığı 560 stud. Dekor dahil ölçülen en büyük yatay uzanım 250,1 stud. Su Baskını kendi 130 stud yarı genişliğini koruyor. Krater, bazalt geçidi, kumullar, istasyon kalıntısı ve yeşil teslim kapısı eklendi.
+
+Sunucu 34 adaydan her sefer için 12 nokta seçiyor. Kalkış koridorunda bir, yakın kumlukta en az bir iz var. Dolu ve boş izler aynı parçalarla aynı sırada çiziliyor. 48 stud dışından görünmüyor, 22 stud içinde tamamen beliriyorlar. İstemciye sinyal kademesi gidiyor. Sunucu yalnız 12 stud içinde kazı istemi oluşturuyor, mesafe ve görüşü kazıda tekrar denetliyor. Dört kazı, nadirlik, ödüller, batarya ve kayıt yapısı korundu.
+
+**Denendi**
+
+- Derleme ve değişen sekiz Lua dosyasında luacheck geçti. Studio UnitTest 65/65. Yeni testler 100 tohumda 12 ayrı nokta, en az 48 stud ara, sınır, yakın başlangıç ve boş kapasiteyle beşinci kazı reddini denetliyor.
+- Studio Play’de RRDebug ile Ares 1 başlatıldı. Başlangıç aracı (18 hız, 95 sn pil, tek yer) W, S, W+D ve E girdileriyle sürüldü. Bu sürüşte ışınlama veya otomatik teslim kullanılmadı. İlk teslim 18,0 sn, ikinci teslim 41,3 sn içinde doğrulandı. Ayrı seferde yalnız test kopyasında kapasite 2 yapılıp kontrollü konumlarla gerçek Dig ve Deliver çağrıldı. Üç teslim ve bir yük varken beşinci Dig false döndü, robot beklemede kaldı.
+- Sunucu örneklerinde aşağıdaki 12 konum her seferde farklı bir küme oluşturdu. Koordinatlar arena merkezine göre (X, Z). Test sorgusu oyun kaynaklarında yok.
+  1. `(-5,96) (-54,166) (-183,83) (-155,21) (52,104) (49,159) (-31,-17) (-20,-87) (-109,-164) (177,-74) (42,-42) (61,-177)`
+  2. `(4,137) (-108,96) (-183,83) (-54,166) (49,159) (52,104) (-20,-87) (-109,-164) (-183,-54) (124,-174) (108,-43) (18,-147)`
+  3. `(4,137) (-108,96) (-155,21) (-43,65) (49,159) (96,169) (-185,-145) (-183,-54) (-107,-42) (18,-147) (54,-104) (61,-177)`
+- Studio’da 4 stud adımlı, 11 × 6 × 11 kutulu engel taramasında 34/34 adaya kalkıştan ulaşılabildi. En dik kumul 15,95°, başlangıç sınırı 32°. Yan arenada Su Baskını 1 kuruldu, 260 × 260 zemin, 4 konum ve 2 su bölgesi doğrulandı.
+- Aynı Studio penceresinde, 1452 × 764 PC, tek oyuncu, kalkışta sabit 6 saniyelik RenderStepped ölçümü. Arena BasePart sayısı 273 → 484, ortalama FPS 60,01 → 60,03. Ölçüm 60 FPS civarında sınırlı.
+- [Genel](gorseller/test-Y2-genel.png), [krater](gorseller/test-Y2-krater.png), [kanyon](gorseller/test-Y2-kanyon.png), [uzak](gorseller/test-Y2-ipucu-uzak.png), [yakın](gorseller/test-Y2-ipucu-yakin.png) ve [telefon](gorseller/test-Y2-telefon.png) incelendi. Arazi çekimlerinde kamera ve HUD yalnız testte ayarlandı. Yatay iPhone 17 Pro simülasyonunda ROBOTLARIM tek satır, metin 48 px, alan 51,9 px ve TextFits doğru.
+- Play durduruldu. Normal kapatma pencereye odaklanamadığı için yalnız Y2-Test kopyasının süreci kaydedilmeden sonlandırıldı. Studio listesi boş.
+
+**Denenmedi** — Fiziksel telefon, sekiz eşzamanlı oyuncu, her güzergâhın elle sürülmesi ve Su Baskını’nın baştan sona oynanması.
+
+## 16 Aralık 2026 · [codex] Y1 · Oynama süresi ve menüler
+
+- Sunucu her saniye günlük ve toplam süreyi, ActiveSeconds ile ActiveBank değerlerini güncelliyor. Üs geliri, ısınma ve sürüş XP’si mevcut hareket koşulunda kaldı. Ekonomi, kayıt yapısı, zıplama, kat koşulları ve Mars haritası değişmedi.
+- Düğmeler geniş ekranda sağda, yatay telefonda üstte. Kodla çizilen simgeler, rozetler, sabit başlık ve kaydırma ortak. Mağaza yalnız “Yakında gelecek” gösteriyor. Saatlik görevler mevcut resetAt ve sunucunun saat başı yenilemesini kullanıyor.
+- **Denendi** — Derleme, 7 Lua dosyasında luacheck ve Studio UnitTest 63/63 geçti. Yeni testte eski güne ait süre ve alınan ödüller sıfırlandı. Hareketsiz 15 adımda banka 7 kaldı, hareketle 8 oldu. Play’de aynı konumda 21 saniyede açık panel 00:32 → 00:53, ilk kart 04:28 → 04:07, banka 0 → 0. RRDebug ile 04:59 sonrası kart ve rozet açıldı, ödül alınınca rozet söndü. Görevde ve ölümden yeniden doğuşa süre ilerledi. Saat başında açık panel 00:01 → 00:00 → 59:59 geçti, üç görev değişti ve sandık rozeti söndü.
+- **Görsel kontrol** — [PC](gorseller/test-Y1-pc.png), [iPhone 17 Pro](gorseller/test-Y1-telefon.png) ve [iPad A16](gorseller/test-Y1-tablet.png) yatay Studio simülasyonunda incelendi. [Mağaza](gorseller/test-Y1-magaza.png) ve [görev](gorseller/test-Y1-gorev.png) panelleri açıldı. Tablet para göstergesi ve telefon paneli dokunmatik kontrollerden ayrıldı. Telefonda yeni düğmeler yaklaşık 57 × 51 px, kapatma 45 × 45 px. Play durduruldu. Kaydetme iletişim kutusu görünmediği için yalnız geçici Y1-Test işlemi kaydedilmeden sonlandırıldı. Studio listesi boş.
+- **Denenmedi** — Fiziksel telefon ve tablet, İngilizce görsel kontrol ve gerçek gece yarısı. İngilizce anahtarlar ve gün değişimi birim testleriyle kontrol edildi.
+
 ## 14 Aralık 2026 · Yağız’ın akşam testi
 
 Zıplama, fare tekerleğiyle kamera kontrolü ve duvar çarpışmaları geçti. Önceki zıplama kontrolü kapandı. Günlük görev sayacı yer değiştirene kadar güncellenmiyor. Mars’ın genişletilmesi, robot konumlarının gizlenmesi ve mağaza, görev ve ödül düğmelerinin yenilenmesi [15 Aralık listesine](ensonyagizyapilanlar.md) eklendi.

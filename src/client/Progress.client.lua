@@ -54,6 +54,7 @@ local FONT_REG = Enum.Font.Gotham
 local FONT_TITLE = (lang == "tr") and Enum.Font.GothamBlack or Enum.Font.FredokaOne
 
 ---------------------------------------------------------------- yardımcılar
+local Hud = require(script.Parent:WaitForChild("RescueHud"))
 local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -162,7 +163,7 @@ local function f2(v)
 end
 local function mmss(sec)
 	sec = math.max(0, math.floor(sec))
-	return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+	return string.format("%02d:%02d", math.floor(sec / 60), sec % 60)
 end
 local function pctText(p)
 	if lang == "tr" then
@@ -452,7 +453,7 @@ local function closePanel(instant)
 	spinRemove("panel")
 	closeToken = closeToken + 1
 	local my = closeToken
-	if instant then
+	if instant or content.Parent:IsA("ScrollingFrame") then
 		panel.Visible = false
 		clear(content)
 		return
@@ -466,6 +467,7 @@ local function closePanel(instant)
 	end)
 end
 
+local showSheet
 local function openPanel(name)
 	local meta = PANELS[name]
 	if not meta then
@@ -487,8 +489,10 @@ local function openPanel(name)
 	end
 	panelStroke.Color = meta.color
 	panelTitle.Text = L(meta.title)
+	local sheet = name == "rewards" or name == "weekly"
+	showSheet(sheet, fresh)
 	panel.Visible = true
-	if fresh then
+	if fresh and not sheet then
 		panelScale.Scale = 0.9
 		TweenService:Create(panelScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
@@ -508,6 +512,7 @@ local closeBtn = button(panel, L("close"), TH.red, UDim2.fromOffset(52, 52), fun
 end)
 closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -14, 0, 10)
+showSheet = Hud.bindSheet(panel,panelScale,closeBtn,content)
 
 gui:GetAttributeChangedSignal("CloseProgress"):Connect(function()
 	closePanel(false)
@@ -1117,8 +1122,6 @@ local function playSeconds()
 end
 local rwRefs = nil
 builders.rewards = function(c)
-	local m = M()
-	local pt = m.playtime or { claimed = {} }
 	rwRefs = { cards = {} }
 	rwRefs.head = text(c, { Size = UDim2.fromOffset(760, 26), TextSize = 18, TextColor3 = TH.cyan, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
 	for i, r in ipairs(Config.PlaytimeRewards) do
@@ -1253,7 +1256,7 @@ local function addDot(btn)
 	corner(d, 7)
 	return d
 end
-local rewardsBtn, rewardsStroke, weeklyDot, rewardsPulse = nil, nil, nil, nil
+local rewardsBtn, rewardClock, weeklyDot
 local function updateRewardButtons()
 	if not rewardsBtn then
 		return
@@ -1261,10 +1264,9 @@ local function updateRewardButtons()
 	local m = M()
 	local cl = m.playtime and m.playtime.claimed or {}
 	local secs = playSeconds()
-	local ready, bestLeft, allDone = false, nil, true
+	local ready, bestLeft = false, nil
 	for i, r in ipairs(Config.PlaytimeRewards) do
 		if not cl[i] then
-			allDone = false
 			local left = r.Minutes * 60 - secs
 			if left <= 0 then
 				ready = true
@@ -1274,24 +1276,8 @@ local function updateRewardButtons()
 		end
 	end
 	rewardsBtn.Notice.Visible = ready
-	if ready then
-		setBtn(rewardsBtn, L("p_rewards_claim"), TH.yellow)
-		if not rewardsPulse then
-			rewardsPulse = TweenService:Create(rewardsStroke, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 5 })
-			rewardsPulse:Play()
-		end
-	else
-		if rewardsPulse then
-			rewardsPulse:Cancel()
-			rewardsPulse = nil
-			rewardsStroke.Thickness = 0
-		end
-		if bestLeft then
-			setBtn(rewardsBtn, L("p_rewards_in", mmss(bestLeft)), TH.card)
-		else
-			setBtn(rewardsBtn, L("p_rewards_done"), TH.gray)
-		end
-	end
+	rewardClock.Text = ready and L("p_rw_claim") or (bestLeft and mmss(bestLeft) or "✓")
+	rewardClock.TextColor3 = ready and TH.yellow or TH.cyan
 	if weeklyDot then
 		weeklyDot.Visible = (m.weekly ~= nil and m.weekly.available == true)
 	end
@@ -1325,7 +1311,6 @@ task.spawn(function()
 	local drawer = menu:WaitForChild("Drawer")
 	local dock = drawer:WaitForChild("ProgressDock")
 	local quick = menu:WaitForChild("Quick")
-	local Hud = require(script.Parent:WaitForChild("RescueHud"))
 	local defs = {
 		{ "tanks", "p_dock_tanks", TH.orange },
 		{ "bots", "p_dock_bots", TH.green },
@@ -1346,20 +1331,17 @@ task.spawn(function()
 		dockDots[d[1]] = addDot(b)
 	end
 	local rc = main:WaitForChild("RewardCol")
-	rewardsBtn = button(rc, L("p_rewards_done"), TH.gray, UDim2.fromOffset(200, 56), function()
+	rewardsBtn = button(rc, L("p_rewards_button"), TH.yellow, UDim2.fromOffset(102,91), function()
 		toggle("rewards")
 	end)
-	addDot(rewardsBtn)
-	rewardsBtn.LayoutOrder = 1
-	fit(rewardsBtn, 20, 10)
-	rewardsStroke = stroke(rewardsBtn, TH.text, 0)
-	local wb = button(rc, L("p_weekly_btn"), TH.cyan, UDim2.fromOffset(200, 56), function()
+	Hud.tile(rewardsBtn,"rewards",4,true)
+	Hud.notice(rewardsBtn)
+	rewardClock = Hud.clock(rewardsBtn)
+	local wb = button(rc, L("p_weekly_btn"), TH.cyan, UDim2.fromOffset(102,91), function()
 		toggle("weekly")
 	end)
-	wb.LayoutOrder = 2
-	fit(wb, 20, 10)
-	weeklyDot = addDot(wb)
-	weeklyDot.Position = UDim2.new(1, -6, 0, 6)
+	Hud.tile(wb,"weekly",1,true)
+	weeklyDot = Hud.notice(wb)
 	updateRewardButtons()
 	updateDots()
 end)
@@ -1573,14 +1555,19 @@ task.spawn(function()
 	end
 end)
 
--- saniyelik döngü: geri sayımlar ve banka
+-- Sunucunun saniyesini ikinci bir bekleme döngüsüne bağlama.
+player:GetAttributeChangedSignal("ActiveSeconds"):Connect(function()
+	updateRewardButtons()
+	if current == "rewards" then live.rewards() end
+end)
+
+-- Diğer geri sayımlar ve banka
 task.spawn(function()
 	while true do
 		task.wait(1)
 		if state then
-			updateRewardButtons()
 			updateDots()
-			if current and live[current] then
+			if current and current ~= "rewards" and live[current] then
 				live[current]()
 			end
 		end

@@ -52,6 +52,7 @@ local state = nil
 local openName = nil
 
 ---------------------------------------------------------------- yardımcılar
+local Hud = require(script.Parent:WaitForChild("RescueHud"))
 local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -274,13 +275,16 @@ toastFn = function(msg,good)
 end
 
 local renderers = {}
+local showSheet
 local function openPanel(name)
+	local fresh = name ~= openName or not panel.Visible
 	openName = name
 	if not name or not state then
 		panel.Visible = false
 		return
 	end
 	clear(content)
+	showSheet(name == "shop" or name == "daily", fresh, name == "shop")
 	panel.Visible = true
 	local main = player.PlayerGui:FindFirstChild("RescueRobotUI")
 	if main then
@@ -303,6 +307,7 @@ end)
 closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -14, 0, 10)
 closeBtn.TextColor3 = TH.text
+showSheet = Hud.bindSheet(panel,make("UIScale",{},panel),closeBtn,content)
 
 -- Aynı düğmeye ikinci tıklama paneli kapatır.
 -- (Eski hali `x and nil or y` idi; bu her zaman y döndüğü için panel hiç kapanmıyordu.
@@ -315,20 +320,32 @@ local function togglePanel(name)
 	end
 end
 
-local dailyBtn = button(drawer.Parent.Parent:WaitForChild("RewardCol"), lang == "tr" and "GÖREVLER" or "QUESTS", TH.yellow, UDim2.fromOffset(200, 48), function()
+local rc = drawer.Parent.Parent:WaitForChild("RewardCol")
+local dailyBtn = button(rc, L("quest_button"), TH.purple, UDim2.fromOffset(102,91), function()
 	togglePanel("daily")
 end)
-dailyBtn.LayoutOrder = 3
-local dailyDot = make("Frame", { Name = "Notice", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
-corner(dailyDot, 9)
+Hud.tile(dailyBtn,"daily",3,true)
+local dailyDot = Hud.notice(dailyBtn)
+local questClock = Hud.clock(dailyBtn)
+local resetLabel
+local function updateQuestClock()
+	local q = state and state.rewards and state.rewards.quests
+	if not q then return end
+	local left = math.max(0, math.ceil(q.resetAt - workspace:GetServerTimeNow()))
+	local time = string.format("%02d:%02d", math.floor(left/60), left%60)
+	questClock.Text = time
+	if openName == "daily" and resetLabel then
+		resetLabel.Text = L("quest_reset", time)
+	end
+end
+player:GetAttributeChangedSignal("ActiveSeconds"):Connect(updateQuestClock)
 button(menu, L("m_collection"), TH.purple, UDim2.fromOffset(200, 48), function()
 	togglePanel("collection")
 end)
-local shopBtn = button(drawer.Parent.Parent:WaitForChild("ShopDock"), L("m_shop"), TH.green, UDim2.fromScale(1,1), function()
+local shopBtn = button(rc, L("m_shop"), TH.orange, UDim2.fromOffset(102,91), function()
 	togglePanel("shop")
 end)
--- Mağaza erişimi menüde sabit kalır; satış içeriği henüz gösterilmez.
-shopBtn.Visible = true
+Hud.tile(shopBtn,"shop",2,true)
 
 ---------------------------------------------------------------- GÜNLÜK
 renderers.daily = function()
@@ -339,7 +356,10 @@ renderers.daily = function()
 	if not q then
 		return
 	end
-	text(content, { Size = UDim2.new(1, 0, 0, 26), Font = FONT_REG, TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("daily_tip") .. "    🔑 " .. tostring(player:GetAttribute("MarsKeys") or 0) })
+	resetLabel = text(content, { Name = "Reset", Position = UDim2.fromOffset(532,0), Size = UDim2.fromOffset(228,26),
+		TextXAlignment = Enum.TextXAlignment.Right, TextSize = 18, TextColor3 = TH.cyan })
+	updateQuestClock()
+	text(content, { Size = UDim2.fromOffset(528,26), Font = FONT_REG, TextSize = 15, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("daily_tip") .. "    🔑 " .. tostring(player:GetAttribute("MarsKeys") or 0) })
 	for i, item in ipairs(q.list) do
 		local def = Config.Quests[item.id]
 		local done = item.progress >= item.goal
@@ -369,10 +389,10 @@ renderers.daily = function()
 		end
 	end
 	-- sandık
-	local chest = make("Frame", { Position = UDim2.new(0, 0, 1, -110), Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = TH.bg }, content)
+	local chest = make("Frame", { Position = UDim2.new(0, 0, 1, -104), Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = TH.bg }, content)
 	corner(chest, 14)
 	stroke(chest, TH.yellow, 2)
-	text(chest, { Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -260, 0, 34), Font = FONT_TITLE, TextSize = 26, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 " .. L("chest_title") })
+	text(chest, { Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -260, 0, 34), Font = FONT_TITLE, TextSize = 26, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = L("chest_title") })
 	text(chest, { Position = UDim2.fromOffset(20, 48), Size = UDim2.new(1, -260, 0, 44), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("chest_tip", q.done) })
 	local label, color = L("chest_open"), TH.yellow
 	if q.chest then
@@ -380,7 +400,7 @@ renderers.daily = function()
 	elseif q.done < 3 then
 		label, color = q.done .. "/3", TH.gray
 	end
-	local b = button(chest, label, color, UDim2.fromOffset(200, 60), function()
+	local b = button(chest, label, color, UDim2.fromOffset(200, 76), function()
 		invoke("ClaimChest")
 	end)
 	b.AnchorPoint = Vector2.new(1, 0.5)
@@ -493,11 +513,12 @@ end
 renderers.shop = function()
 	panelTitle.Text = L("m_shop")
 	panelStroke.Color = TH.green
-	local coming = lang == "tr" and "Yakında gelecek" or "Coming soon"
-	local card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -36, 0, 112), BackgroundColor3 = TH.card }, content)
-	corner(card, 18)
+	local card = make("Frame", { Size = UDim2.fromScale(1,1), BackgroundColor3 = TH.card }, content)
+	corner(card, 12)
 	stroke(card, TH.cyan, 2)
-	text(card, { Size = UDim2.fromScale(1, 1), Font = FONT_TITLE, TextSize = 28, TextColor3 = TH.cyan, Text = "✦  " .. coming .. "  ✦" })
+	Hud.shopArt(card)
+	text(card, { Position = UDim2.fromScale(0,0.67), Size = UDim2.new(1,0,0,54),
+		Font = FONT_TITLE, TextSize = 36, TextColor3 = TH.yellow, Text = L("shop_soon") })
 end
 
 ---------------------------------------------------------------- görevde batarya doldurma (yalnız ürün ID'si girildiyse)
@@ -789,7 +810,7 @@ local function applyState(s)
 	end
 	local q = s.rewards and s.rewards.quests
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
-	shopBtn.Visible = true
+	updateQuestClock()
 end
 Remotes:WaitForChild("State").OnClientEvent:Connect(applyState)
 task.spawn(function()

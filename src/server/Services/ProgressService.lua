@@ -465,27 +465,34 @@ function ProgressService.ClaimIndex(player, pct)
 end
 
 ---------------------------------------------------------------- saniyelik döngü
-local function tick(player)
-	local data = DataService.Get(player)
-	if not data then
-		return
-	end
+local function isMoving(player)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or hum.Health <= 0 then
 		previous[player] = nil
-		return
+		return false
 	end
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	local distance = previous[player] and (pos - previous[player]).Magnitude or 0
 	previous[player] = pos
-	local moving = distance >= 1 and distance <= 100 and not root.Anchored
-	if not moving then return end
-	ProgressService.OnActive(player)
+	return distance >= 1 and distance <= 100 and not root.Anchored
+end
+
+function ProgressService.Tick(player)
+	local data = DataService.Get(player)
+	if not data then return end
+
+	-- Oynama süresi karaktere bağlı değil. Gelir, ısınma ve sürüş XP'si hareket ister.
 	rollPlaytimeDay(data)
 	data.Playtime.Seconds = data.Playtime.Seconds + 1
 	data.TotalPlaytime = data.TotalPlaytime + 1
+	player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
+	if isMoving(player) then
+		ProgressService.OnActive(player)
+	end
+	player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
+
 	if ProgressService.HasPass(player, "autogift") then
 		autoClaim(player, data)
 	else
@@ -495,11 +502,6 @@ local function tick(player)
 				break
 			end
 		end
-	end
-
-	if data.Playtime.Seconds % 2 == 0 then
-		player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
-		player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
 	end
 end
 
@@ -512,7 +514,7 @@ function ProgressService.Start()
 		while true do
 			task.wait(1)
 			for _, player in ipairs(Players:GetPlayers()) do
-				local ok, err = pcall(tick, player)
+				local ok, err = pcall(ProgressService.Tick, player)
 				if not ok then
 					warn("[Progress] " .. tostring(err))
 				end

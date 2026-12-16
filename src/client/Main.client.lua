@@ -283,6 +283,27 @@ local hudInfo = text(missionHud, {
 	TextSize = 20, TextColor3 = TH.text, Text = "",
 })
 
+local signal = text(missionHud, {
+	Name = "Signal", Position = UDim2.fromOffset(0,94), Size = UDim2.new(1,0,0,27),
+	TextSize = 18, TextColor3 = TH.cyan, Text = "",
+})
+local function updateSignal()
+	local run = state and state.run
+	signal.Visible = run ~= nil and run.missionId == "rubble_run" and not run.completed
+	missionHud.Size = UDim2.fromOffset(520,signal.Visible and 128 or 104)
+	if not signal.Visible then return end
+	local strength = player:GetAttribute("MarsSignal")
+	if strength == nil then
+		signal.Text = ""
+	elseif strength == 0 then
+		signal.Text = L("signal_home")
+	else
+		signal.Text = L("signal_" .. strength)
+	end
+	signal.TextColor3 = (strength == 3 or strength == 0) and TH.green or TH.cyan
+end
+player:GetAttributeChangedSignal("MarsSignal"):Connect(updateSignal)
+
 local returnBtn = button(gui, L("return_garage"), TH.red, UDim2.fromOffset(240, 56), function()
 	task.spawn(function()
 		Request:InvokeServer("ReturnToGarage")
@@ -511,16 +532,46 @@ local tint = make("ColorCorrectionEffect", {
 	Name = "MarsDust", Enabled = false, TintColor = Color3.fromRGB(255, 221, 191),
 	Contrast = 0.05, Saturation = 0.06,
 }, lighting)
-local function marsSky(enabled)
+local function marsSky(enabled,ares)
 	if tint.Enabled == enabled then return end
 	tint.Enabled = enabled
-	lighting.ClockTime = enabled and 16.9 or homeTime
+	lighting.ClockTime = enabled and (ares and 14.5 or 16.9) or homeTime
 	if air and homeAir then
 		air.Color = enabled and Color3.fromRGB(255, 168, 119) or homeAir[1]
 		air.Decay = enabled and Color3.fromRGB(185, 80, 42) or homeAir[2]
 		air.Haze = enabled and 4.2 or homeAir[3]
 		air.Density = enabled and 0.43 or homeAir[4]
 	end
+end
+
+-- Boş izler dahil tüm yüzey ayrıntıları araç yaklaşınca belirir.
+local function watchSurface(arena)
+	if arena.Name ~= "Arena_" .. player.UserId .. "_rubble_run" then return end
+	local surface = arena:WaitForChild("Surface",5)
+	if not surface then return end
+	local fades = {}
+	while arena.Parent do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			for _,patch in ipairs(surface:GetChildren()) do
+				if patch.PrimaryPart then
+					local distance = (patch.PrimaryPart.Position-root.Position).Magnitude
+					local fade = math.clamp((distance-22)/26,0,1)
+					if fades[patch] ~= fade then
+						fades[patch] = fade
+						for _,part in ipairs(patch:GetChildren()) do
+							part.LocalTransparencyModifier = fade
+						end
+					end
+				end
+			end
+		end
+		task.wait(0.15)
+	end
+end
+workspace.ChildAdded:Connect(watchSurface)
+for _,child in ipairs(workspace:GetChildren()) do
+	if child:IsA("Folder") then task.spawn(watchSurface,child) end
 end
 
 local function applyState(s)
@@ -543,9 +594,10 @@ local function applyState(s)
 	end
 
 	local inRun = s.run ~= nil
-	marsSky(inRun)
+	marsSky(inRun, inRun and s.run.missionId == "rubble_run")
 	menu:SetAttribute("InRun", inRun or s.boarded == true)
 	missionHud.Visible = inRun
+	updateSignal()
 	returnBtn.Visible = inRun or s.boarded == true
 	returnBtn.Text = L("return_garage")
 	if inRun then
@@ -580,7 +632,7 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 7, 12)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
-		toast(L("mission_hint"),TH.cyan)
+		if s.run.missionId == "rubble_run" then toast(L("mission_hint"),TH.cyan) end
 
 	end
 end)
