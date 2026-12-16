@@ -27,8 +27,8 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 ## Mars
 
 - [x] Kendi aracına binip ilerleyince açık en yüksek Ares seviyesine çıkış. Görev seçimi, ışınlanma uyarısı ve acil çağrı kaldırıldı. — Test edildi. Görev seçmeden araçla harekette Ares başladı.
-- [x] Kızıl zemin, bazalt kayaları, keşif istasyonu ve güneş panelleri. — Test edildi. Arena yüklendi. Ayrıntılı görsel inceleme yapılmadı.
-- [x] 12 işaretli noktadan sefer başına en çok dört kazı. Robot kazı anında sunucuda seçiliyor. — Test edildi. 12 nokta, dört kazı ve teslim, tekrarlı kazı engeli geçti. Beşinci istek de reddedildi ancak araç doluydu.
+- [x] Y2 · Ares 420 × 420 stud. Krater, bazalt geçidi, kumul, eski istasyon ve uzaktan görünen yeşil teslim kapısı. — Studio’da görsel olarak incelendi.
+- [x] Y2 · 34 adaydan 12 gizli kazı yeri, boş izler, üç kademeli sinyal ve 12 stud mesafede kazı istemi. Robot kazı anında sunucuda seçiliyor. Sefer sınırı dört.
 - [x] Robotun adı ve teslim değeri kazıda gösteriliyor. Ödeme ve envantere ekleme teslimde. — Test edildi. Sunucuda ad ve değer üretildi, dört teslim sayıldı. Ekrandaki metin doğrulanmadı.
 
 ## Menü ve görünüm
@@ -64,7 +64,12 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 
 #### 15 Aralık için öncelikler
 
-- [ ] Mars’ı genişlet ve araziyi yeniden tasarla. Şu anda robotların yerleri tam olarak belli oluyor. Kesin noktalar yerine kraterler, kaya katmanları ve kum izleriyle arama bölgelerini sezdir. Dört kazı sınırını koru.
+- [x] Y2 · Mars genişletildi, robot yerleri gizlendi ve dört kazı sınırı doğrulandı.
+- [x] Y2 · Yatay telefonda ROBOTLARIM yazısının son harfi de sığıyor.
+
+**Y2 denendi** — Üç ayrı seçim, başlangıç aracıyla 41,3 saniyede iki teslim, boş yer varken beşinci kazı reddi, 34 adayın yol taraması, iPhone 17 Pro simülasyonu, PC’de parça ve FPS karşılaştırması. UnitTest 65/65. [Ölçümler ve görüntüler](GUNLUK.md).
+
+**Y2 denenmedi** — Fiziksel telefon, sekiz oyuncu ile yük testi, tüm yolların elle sürülmesi ve tam Su Baskını seferi.
 - [x] Y1 · Günlük oynama ve saatlik görev sayaçları hareket beklemeden ilerliyor. Açık kart, rozet ve ödül alma durumu yenileniyor.
 - [x] Y1 · Mağaza, görev ve ödül düğmeleri diğer menülerle aynı simge ve panel düzenine geçti.
 
@@ -74,7 +79,8 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 
 #### Önceki turdan kalan kontroller
 
-- [ ] Dördüncü kazıda boş kapasite varken beşinci noktayı dene. Anahtar düşüşünü, sandık ödül dağılımını ve güç çarpanını ölç.
+- [x] Y2 · Dördüncü kazıdan sonra 1/2 yükle beşinci istek reddedildi.
+- [ ] Anahtar düşüşünü, sandık ödül dağılımını ve güç çarpanını ölç.
 - [ ] İki oyuncuyla üs izinlerini, arsa ziyaretini ve yeniden girişte kasayı doğrula. Elle robot seçimi ve tüm katlarda rampa geçişini dene.
 - [ ] Açılır menüyü, petleri, RGB ve düşük grafik ayarını, araçların kargo açıklığını görsel olarak kontrol et.
 - [ ] Telefon ve tablette dokunma, zoom, ekran taşması ve FPS ölç. Kalan testlerin ardından master birleştirmesini değerlendir.

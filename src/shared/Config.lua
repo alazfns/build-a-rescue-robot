@@ -383,8 +383,9 @@ function Config.MissionSpec(missionId, level)
 end
 
 -- Görev alanı ayarları
-Config.ArenaHalf = 130
-Config.ArenaSpacing = 360
+Config.ArenaHalf = 130 -- Su Baskını
+Config.AresHalf = 210
+Config.ArenaSpacing = 560
 Config.ArenaBaseX = 1400
 Config.RescueTolerance = 4
 Config.DeliverRadius = 16

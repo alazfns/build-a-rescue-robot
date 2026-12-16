@@ -20,6 +20,7 @@ if not okBots then
 	BotModels = nil
 end
 
+local Ares = require(script.Parent.Ares)
 local WorldService = { Charge = function() end }
 
 local C = {
@@ -430,24 +431,6 @@ local function addZone(zones, kind, origin, cx, cz, sx, sz)
 	})
 end
 
-local function addRubbleBed(folder, origin, cx, cz, sx, sz, rng, zones, chunks)
-	decor(folder, "RubbleBed", Vector3.new(sx, 0.2, sz), CFrame.new(origin + Vector3.new(cx, 0.1, cz)), C.rubble, Enum.Material.SmoothPlastic)
-	for _ = 1, chunks do
-		local px = cx + (rng:NextNumber() - 0.5) * (sx - 2)
-		local pz = cz + (rng:NextNumber() - 0.5) * (sz - 2)
-		local s = rng:NextNumber(0.6, 1.4)
-		-- yassı moloz: robot üstünden geçer, görsel olarak da gömülü durur
-		decor(folder, "Gravel", Vector3.new(s, s * 0.35, s * rng:NextNumber(0.7, 1.3)),
-			CFrame.new(origin + Vector3.new(px, 0.2 + s * 0.1, pz)) * CFrame.Angles(rng:NextNumber(-0.3, 0.3), rng:NextNumber(0, 6.28), rng:NextNumber(-0.3, 0.3)),
-			BRICK_COLORS[rng:NextInteger(1, 4)], Enum.Material.SmoothPlastic)
-	end
-	local pile = CFrame.new(origin + Vector3.new(cx + math.min(sx / 3, 23), 0.75, cz + sz / 4))
-	looseBrick(folder, pile * CFrame.Angles(0, 0.33, 0), Vector3.new(4.6, 1.2, 2.7), C.red)
-	looseBrick(folder, pile * CFrame.new(-0.35, 1.1, 0.1) * CFrame.Angles(0, -0.28, 0),
-		Vector3.new(3.2, 1, 1.9), C.yellow)
-	addZone(zones, "Rubble", origin, cx, cz, sx, sz)
-end
-
 -- Tepe: üstü düz platform, dört yanı verilen açıda rampa. Robot ancak tırmanma açısı yeterse çıkar.
 local PLATEAU_TOP = 20
 local PLATEAU_H = 6
@@ -576,93 +559,7 @@ local function brickPile(folder, frame, baseColor, topColor)
 		Vector3.new(4.9, 1.45, 2.8), C.yellow)
 end
 
-local function buildDigSite(folder, position, index)
-	local marker = Instance.new("Model")
-	marker.Name = "ExcavationSite" .. index
-	local pad = decor(marker, "SitePad", Vector3.new(8, 0.45, 8), CFrame.new(position + Vector3.new(0, 0.23, 0)), Color3.fromRGB(71, 45, 37), Enum.Material.Slate)
-	decor(marker, "InnerRing", Vector3.new(5.5, 0.18, 5.5), CFrame.new(position + Vector3.new(0, 0.53, 0)), Color3.fromRGB(243, 143, 64), Enum.Material.Neon, { Transparency = 0.15 })
-	decor(marker, "Dust", Vector3.new(3.5, 0.32, 3.5), CFrame.new(position + Vector3.new(0, 0.55, 0)), Color3.fromRGB(190, 103, 62), Enum.Material.Sand)
-	for i = 0, 3 do
-		local a = i * math.pi / 2
-		local x, z = math.cos(a) * 4.5, math.sin(a) * 4.5
-		decor(marker, "GuideLight", Vector3.new(0.55, 0.55, 0.55), CFrame.new(position + Vector3.new(x, 0.65, z)), Color3.fromRGB(81, 222, 242), Enum.Material.Neon, { Shape = Enum.PartType.Ball })
-	end
-	local anchor = block(marker, "PromptAnchor", Vector3.new(7, 2, 7), CFrame.new(position + Vector3.new(0, 1.5, 0)), Color3.new(1, 1, 1), Enum.Material.SmoothPlastic, { Transparency = 1, CanCollide = false, CanTouch = false })
-	anchor.CanQuery = true
-	marker.PrimaryPart = anchor
-	local tag = billboard(anchor, string.format("◆  %02d", index), Color3.fromRGB(255,213,133),4.4,UDim2.fromOffset(65,23))
-	tag.MaxDistance = 65
-	tag.AlwaysOnTop = false
-	marker.Parent = folder
-	return marker, anchor
-end
-
-local function buildAresOutpost(folder, origin)
-	local ivory = Color3.fromRGB(226, 196, 151)
-	local oxide = Color3.fromRGB(110, 47, 36)
-	local glass = Color3.fromRGB(35, 90, 108)
-	local hub = CFrame.new(origin + Vector3.new(0, 0, -115))
-	solid(folder, "AresHabitat", Vector3.new(27, 18, 22), hub * CFrame.new(0, 9, 0), ivory, Enum.Material.SmoothPlastic, { Shape = Enum.PartType.Cylinder })
-	decor(folder, "HabitatBand", Vector3.new(27.4, 1, 22.4), hub * CFrame.new(0, 6, 0), oxide, Enum.Material.Metal, { Shape = Enum.PartType.Cylinder })
-	for i = -2, 2 do
-		decor(folder, "HabitatWindow", Vector3.new(3, 3.5, 0.5), hub * CFrame.new(i * 4.2, 10, -11.2), glass, Enum.Material.Glass)
-	end
-	solid(folder, "Airlock", Vector3.new(8, 7, 7), hub * CFrame.new(0, 3.5, 12), oxide, Enum.Material.Metal)
-	solid(folder, "AntennaMast", Vector3.new(0.7, 20, 0.7), hub * CFrame.new(17, 10, 0), ivory, Enum.Material.Metal)
-	solid(folder, "AntennaDish", Vector3.new(4.5, 0.7, 3), hub * CFrame.new(17, 18, 0), C.cyan, Enum.Material.Neon)
-	for _, x in ipairs({ -1, 1 }) do
-		local array = CFrame.new(origin + Vector3.new(x * 105, 0, -38))
-		solid(folder, "SolarSupport", Vector3.new(1, 4, 1), array * CFrame.new(0, 2, 0), oxide, Enum.Material.Metal)
-		solid(folder, "SolarPanel", Vector3.new(24, 0.6, 12), array * CFrame.new(0, 4.4, 0) * CFrame.Angles(math.rad(-12), 0, 0), Color3.fromRGB(26, 62, 91), Enum.Material.Metal)
-		for stripe = -2, 2 do
-			decor(folder, "SolarCell", Vector3.new(0.18, 0.64, 11.5), array * CFrame.new(stripe * 4.4, 4.75, 0) * CFrame.Angles(math.rad(-12), 0, 0), C.cyan, Enum.Material.Neon, { Transparency = 0.35 })
-		end
-	end
-	for _, spot in ipairs({ Vector3.new(-112, 0, 20), Vector3.new(112, 0, 20), Vector3.new(-112, 0, 76), Vector3.new(112, 0, 76) }) do
-		local at = origin + spot
-		local size = 10
-		solid(folder, "BasaltSpire", Vector3.new(size, size * 1.8, size * 0.8), CFrame.new(at + Vector3.new(0, size * 0.7, 0)) * CFrame.Angles(0, 0.2, math.rad(8)), oxide, Enum.Material.Slate)
-		solid(folder, "Strata", Vector3.new(size + 1, 1.2, size), CFrame.new(at + Vector3.new(0, size * 0.75, 0)), Color3.fromRGB(203, 111, 63), Enum.Material.Sandstone)
-	end
-end
-
--- Hücreler yakından uzağa sıralı; zor robotlar uzak hücrelere düşer.
 local LAYOUTS = {
-	rubble_run = {
-		floor = C.concrete, floorMat = Enum.Material.Concrete, wall = C.blue, roomWall = C.blue,
-		cells = {
-			Vector3.new(0, 0, 40), Vector3.new(-75, 0, 40), Vector3.new(75, 0, 40),
-			Vector3.new(0, 0, -20), Vector3.new(-75, 0, -20), Vector3.new(75, 0, -20),
-			Vector3.new(0, 0, -80), Vector3.new(-75, 0, -80), Vector3.new(75, 0, -80),
-		},
-		build = function(folder, origin, rng, zones)
-			addRubbleBed(folder, origin, 0, 78, 250, 10, rng, zones, 40)
-
-			scatterBricks(folder, origin, {
-				{ -27, 0.75, 83, -0.4 }, { 17, 0.75, 90, 0.7 }, { -55, 0.75, 56, 0.2 },
-				{ 58, 0.75, 51, -0.6 }, { -24, 0.75, -31, 0.8 }, { 32, 0.75, -97, -0.2 },
-			})
-			brickPile(folder, CFrame.new(origin + Vector3.new(-22, 0, 66)) * CFrame.Angles(0, -0.24, 0), C.blue, C.red)
-			brickPile(folder, CFrame.new(origin + Vector3.new(53, 0, 28)) * CFrame.Angles(0, 0.55, 0), C.red, C.cyan)
-			brickPile(folder, CFrame.new(origin + Vector3.new(-103, 0, -53)) * CFrame.Angles(0, -0.6, 0), C.green, C.blue)
-			-- makineler ve kolonlar: katı, robot gövdesi çarpar
-			local machines = {
-				{ -37, 10, 9, 7, 8 }, { 37, 10, 9, 7, 8 }, { -37, -50, 9, 7, 8 }, { 37, -50, 9, 7, 8 },
-				{ 0, 10, 7, 5, 6 }, { 0, -50, 7, 5, 6 },
-			}
-			for i, m in ipairs(machines) do
-				solid(folder, "Machine", Vector3.new(m[3], m[4], m[5]), CFrame.new(origin + Vector3.new(m[1], m[4] / 2, m[2])) * CFrame.Angles(0, rng:NextNumber(-0.4, 0.4), 0), BRICK_COLORS[i], Enum.Material.SmoothPlastic)
-				decor(folder, "Stripe", Vector3.new(m[3] + 0.1, 0.6, m[5] + 0.1), CFrame.new(origin + Vector3.new(m[1], m[4] * 0.7, m[2])), C.yellow, Enum.Material.SmoothPlastic)
-			end
-			for _, p in ipairs({ { -118, -118 }, { 118, -118 }, { -118, 10 }, { 118, 10 }, { -118, 70 }, { 118, 70 } }) do
-				solid(folder, "Column", Vector3.new(4, 22, 4), CFrame.new(origin + Vector3.new(p[1], 11, p[2])), C.cyan, Enum.Material.SmoothPlastic)
-			end
-			-- devrik kütük/kirişler: alçak (0.9), robot üstünden geçer
-			for _, b in ipairs({ { -40, 62, 0.3 }, { 45, 62, -0.5 }, { 0, -110, 0.1 } }) do
-				block(folder, "FallenBeam", Vector3.new(20, 0.9, 0.9), CFrame.new(origin + Vector3.new(b[1], 0.45, b[2])) * CFrame.Angles(0, b[3], 0), C.orange, Enum.Material.Metal)
-			end
-		end,
-	},
 	flood_zone = {
 		floor = C.asphalt, floorMat = Enum.Material.Asphalt, wall = C.cyan, roomWall = C.green,
 		cells = {
@@ -710,11 +607,12 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	local layout = LAYOUTS[missionId]
 	local mission = Config.Missions[missionId]
 	local rng = Random.new()
-	local H = Config.ArenaHalf
+	local mars = missionId == "rubble_run"
+	local H = mars and Config.AresHalf or Config.ArenaHalf
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena_" .. owner.UserId .. "_" .. missionId
 
-	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), missionId == "rubble_run" and Color3.fromRGB(192, 85, 47) or layout.floor, missionId == "rubble_run" and Enum.Material.Sandstone or layout.floorMat)
+	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), mars and Color3.fromRGB(192, 85, 47) or layout.floor, mars and Enum.Material.Sandstone or layout.floorMat)
 	local walls = {
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, -H - 1) },
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, H + 1) },
@@ -727,32 +625,16 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	end
 
 	local zones = {}
-	if missionId == "rubble_run" then
-		buildAresOutpost(folder, origin)
+	local spots = {}
+	local debrisList = {}
+	if mars then
+		spots = Ares.Build(folder, origin, rng, solid, decor, wedge)
 	else
 		layout.build(folder, origin, rng, zones)
 	end
-
-	-- Robot yerleri: her robot bir hücreye, türüne göre engelle
-	local spots = {}
-	local debrisList = {}
-	if missionId == "rubble_run" then
-		-- Ares has twelve visible, ground-level dig points. Players can choose any four.
-		local xs = { -96, -32, 32, 96 }
-		local zs = { -92, -16, 60 }
-		local index = 0
-		for _, z in ipairs(zs) do
-			for _, x in ipairs(xs) do
-				index = index + 1
-				local pos = origin + Vector3.new(x, 0, z)
-				local marker, anchor = buildDigSite(folder, pos, index)
-				spots[index] = { position = pos, kind = "dig", marker = marker, anchor = anchor }
-			end
-		end
-	end
 	local cellIndex = 0
 	local pendingPair = nil
-	for i, kind in ipairs(missionId == "rubble_run" and {} or spec.types) do
+	for i, kind in ipairs(mars and {} or spec.types) do
 		if pendingPair and kind == "open" then
 			spots[i] = { position = pendingPair + Vector3.new(6, 0, 2), kind = kind }
 			pendingPair = nil
@@ -774,9 +656,6 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 				pos = cell + Vector3.new(rng:NextNumber(-4, 0), 0, rng:NextNumber(-4, 4))
 				if spec.pairs then
 					pendingPair = pos
-				end
-				if missionId == "rubble_run" then
-					addRubbleBed(folder, origin, cellOffset.X, cellOffset.Z, 30, 26, rng, zones, 14)
 				end
 			end
 			spots[i] = { position = pos, kind = kind }
@@ -804,7 +683,23 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 			end
 		end
 	end
-	marsHorizon(folder, origin)
+	if mars then
+		-- Yüksek yeşil kapı dönüş rotasını duvarların üstünden de gösterir.
+		local gate = CFrame.new(padCenter)
+		for _,side in ipairs({-1,1}) do
+			local frame = gate*CFrame.new(17*side,0,6)
+			solid(folder,"Tower",Vector3.new(4,32,4),frame*CFrame.new(0,16,0),C.navy)
+			decor(folder,"Beacon",Vector3.new(4.3,14,4.3),frame*CFrame.new(0,25,0),C.green,Enum.Material.Neon)
+			for i=1,3 do
+				decor(folder,"Band",Vector3.new(4.5,1.3,4.5),frame*CFrame.new(0,i*4,0),C.yellow)
+			end
+		end
+		decor(folder,"Gate",Vector3.new(39,4,5),gate*CFrame.new(0,30,6),C.green)
+		local tag = billboard(deliverPoint,"SAFE ZONE",C.green,34,UDim2.fromOffset(126,23),"p_safe")
+		tag.MaxDistance = 490
+	else
+		marsHorizon(folder, origin)
+	end
 	sign(folder, mission.Name .. "  LV " .. spec.level, Vector3.new(40, 5, 0.5), CFrame.new(origin + Vector3.new(0, 10, -H)), Enum.NormalId.Back, C.navy, C.yellow)
 
 	folder.Parent = workspace

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local DataService = require(script.Parent.DataService)
 local BaseService = require(script.Parent.BaseService)
+local Ares = require(script.Parent.Ares)
 local WorldService = require(script.Parent.WorldService)
 local RobotService = require(script.Parent.RobotService)
 local Security = require(script.Parent.Security)
@@ -277,7 +278,7 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 		carrying = {},
 		delivered = 0,
 		forcedRarity = forcedRarity,
-		total = missionId == "rubble_run" and 4 or #arena.spots,
+		total = missionId == "rubble_run" and Ares.Limit or #arena.spots,
 		earned = 0,
 		startClock = os.clock(),
 		endTime = workspace:GetServerTimeNow() + stats.Duration,
@@ -295,24 +296,13 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 	run.cashMult, run.multInfo = MissionService.CashMult(player)
 
 	for i, spot in ipairs(arena.spots) do
-		local botId, rarityId, rarity, model, body
-		local prompt
-		if spot.kind == "dig" then
-			spot.anchor:SetAttribute("SOSOwner", player.UserId)
-			prompt = Instance.new("ProximityPrompt")
-			prompt.ActionText = "Excavate"
-			prompt.ObjectText = "Dig Site " .. string.format("%02d", i)
-			prompt.HoldDuration = 0.6
-			prompt.MaxActivationDistance = Config.ClearRadius
-			prompt.RequiresLineOfSight = false
-			prompt:SetAttribute("ActionKey", "p_dig")
-			prompt.Parent = spot.anchor
-		else
-			-- Existing mission flow keeps its original robot placement and server-side roll.
-			botId, rarityId = ProgressService.RollBot(arena.rng, i == 1 and forcedRarity or nil)
-			rarity = Config.Rarities[rarityId]
-			model, body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
-			prompt = Instance.new("ProximityPrompt")
+		local r = {id=i, state="waiting", kind=spot.kind, site=spot}
+		run.robots[i] = r
+		if spot.kind ~= "dig" then
+			r.botId, r.rarityId = ProgressService.RollBot(arena.rng, i == 1 and forcedRarity or nil)
+			r.rarity = Config.Rarities[r.rarityId]
+			r.model, r.body = WorldService.MakeStrandedRobot(arena.folder, spot.position, arena.rng, i)
+			local prompt = Instance.new("ProximityPrompt")
 			prompt.ActionText = "Rescue"
 			prompt.ObjectText = "SOS Robot"
 			prompt.HoldDuration = 0.35 * (stats.RescueSpeed or 1)
@@ -320,20 +310,14 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 			prompt.RequiresLineOfSight = true
 			prompt:SetAttribute("ActionKey", "p_rescue")
 			prompt:SetAttribute("ObjectKey", "p_sos")
-			prompt.Parent = body
-			body:SetAttribute("SOSOwner", player.UserId)
+			prompt.KeyboardKeyCode = Enum.KeyCode.E
+			prompt.Parent = r.body
+			r.body:SetAttribute("SOSOwner", player.UserId)
+			r.prompt = prompt
+			table.insert(run.connections, prompt.Triggered:Connect(function(who)
+				if who == player then MissionService.Rescue(player, i) end
+			end))
 		end
-		prompt.KeyboardKeyCode = Enum.KeyCode.E
-		run.robots[i] = { id = i, model = model, body = body, prompt = prompt, state = "waiting", kind = spot.kind, rarity = rarity, rarityId = rarityId, botId = botId, site = spot }
-		table.insert(run.connections, prompt.Triggered:Connect(function(who)
-			if who == player then
-				if spot.kind == "dig" then
-					MissionService.Dig(player, i)
-				else
-					MissionService.Rescue(player, i)
-				end
-			end
-		end))
 	end
 
 	for _, d in ipairs(arena.debris) do
@@ -426,10 +410,52 @@ function MissionService.ClearDebris(player, d)
 	MissionService.OnDebrisCleared(player)
 end
 
+-- Uzak adaylarda devre dışı bir istem bile bırakma. Sunucu yalnız en yakın
+-- izin kuvvetini iletir, hedef kimliği ve kesin mesafe run içinde kalır.
+local function scan(player, run, hrp)
+	local nearest, distance = nil, math.huge
+	if Ares.CanDig(run) and #run.carrying < run.stats.Capacity then
+		for _, r in ipairs(run.robots) do
+			if r.state == "waiting" then
+				local d = (r.site.position - hrp.Position).Magnitude
+				if d < distance then nearest, distance = r, d end
+			end
+		end
+	end
+	local strength = nearest and (distance <= 28 and 3 or distance <= 66 and 2 or 1) or 0
+	if run.strength ~= strength then
+		run.strength = strength
+		player:SetAttribute("MarsSignal", strength)
+	end
+	local target = distance <= Ares.Reach and nearest or nil
+	if target == run.target then return end
+	if run.target and run.target.prompt then
+		run.target.prompt:Destroy()
+		run.target.prompt = nil
+	end
+	run.target = target
+	if not target then return end
+
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Excavate"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0.6
+	prompt.MaxActivationDistance = Ares.Reach
+	prompt.RequiresLineOfSight = false
+	prompt.UIOffset = Vector2.new(0,-65)
+	prompt:SetAttribute("ActionKey","p_dig")
+	prompt.Triggered:Connect(function(who)
+		if who == player and runs[player] == run and run.target == target then
+			MissionService.Dig(player,target.id)
+		end
+	end)
+	target.prompt = prompt
+	prompt.Parent = target.site.marker.PrimaryPart
+end
+
 function MissionService.Dig(player, id)
 	local run = runs[player]
-	if not run or run.ended or run.completed or run.missionId ~= "rubble_run" then return end
-	if run.delivered + #run.carrying >= run.total then return end
+	if not run or not Ares.CanDig(run) then return false end
 	local r = run.robots[id]
 	if not r or r.kind ~= "dig" or r.state ~= "waiting" then return end
 	local char, _, hrp = getParts(player)
@@ -438,7 +464,7 @@ function MissionService.Dig(player, id)
 		MissionService.OnNotify(player, "full")
 		return
 	end
-	if (hrp.Position - r.site.position).Magnitude > Config.ClearRadius + Config.RescueTolerance then
+	if (hrp.Position - r.site.position).Magnitude > Ares.Reach then
 		MissionService.OnNotify(player, "too_far")
 		return
 	end
@@ -457,7 +483,6 @@ function MissionService.Dig(player, id)
 	r.model, r.body = model, body
 	if r.prompt then r.prompt:Destroy(); r.prompt = nil end
 	if r.site.marker then r.site.marker:Destroy() end
-	r.site.anchor:SetAttribute("SOSOwner", nil)
 	body:SetAttribute("SOSOwner", nil)
 	table.insert(run.carrying, id)
 	local offset = RobotService.CargoOffset(char, #run.carrying, run.stats.Capacity)
@@ -475,15 +500,9 @@ function MissionService.Dig(player, id)
 	run.deliverPrompt.Enabled = true
 	MissionService.OnNotify(player, "pickup", { botId, r.quote })
 	MissionService.OnDig(player)
-	if run.delivered + #run.carrying >= run.total then
-		for _, other in ipairs(run.robots) do
-			if other.state == "waiting" then
-				if other.prompt then other.prompt.Enabled = false end
-				if other.site and other.site.marker then other.site.marker:Destroy() end
-			end
-		end
-	end
+	scan(player,run,hrp)
 	MissionService.OnChanged(player)
+	return true
 end
 
 function MissionService.Rescue(player, id)
@@ -657,6 +676,7 @@ function MissionService.End(player, reason)
 		return
 	end
 	run.ended = true
+	player:SetAttribute("MarsSignal",nil)
 	runs[player] = nil
 	for _, c in ipairs(run.connections) do
 		c:Disconnect()
@@ -691,6 +711,7 @@ local function tickRun(player, run)
 		return
 	end
 	local s = run.stats
+	if run.missionId == "rubble_run" then scan(player,run,hrp) end
 	local zone = WorldService.ZoneAt(run.arena, hrp.Position)
 	local mult = s.GroundMult
 	if zone == "Rubble" then

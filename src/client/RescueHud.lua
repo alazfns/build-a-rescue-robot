@@ -70,7 +70,10 @@ function Hud.tile(button, key, slot, responsive)
 	local caption = block(button, 51, 73, 94, 28, ink, 9)
 	local title = symbol(caption, button.Text, 16)
 	title.TextScaled = true
-	build(title, "UITextSizeConstraint", { MinTextSize = 9, MaxTextSize = 16 })
+	if key == "bots" then
+		title.Position, title.Size = UDim2.fromOffset(3,0), UDim2.new(1,-6,1,0)
+	end
+	build(title, "UITextSizeConstraint", { MinTextSize = key == "bots" and 6 or 9, MaxTextSize = 16 })
 	button.TextTransparency = 1
 	if key == "shop" then
 		storefront(button)
