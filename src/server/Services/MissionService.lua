@@ -313,6 +313,7 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt.Parent = r.body
 			r.body:SetAttribute("SOSOwner", player.UserId)
+			r.body:AddTag("RescueNavigation")
 			r.prompt = prompt
 			table.insert(run.connections, prompt.Triggered:Connect(function(who)
 				if who == player then MissionService.Rescue(player, i) end
@@ -352,6 +353,7 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 	dp:SetAttribute("ObjectKey", "p_safe")
 	dp.Parent = arena.deliverPoint
 	arena.deliverPoint:SetAttribute("SafeOwner", player.UserId)
+	arena.deliverPoint:AddTag("RescueNavigation")
 	run.deliverPrompt = dp
 	table.insert(run.connections, dp.Triggered:Connect(function(who)
 		if who == player then

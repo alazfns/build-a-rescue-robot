@@ -214,16 +214,16 @@ local function buildModel(equipped, statLevels, look, origin, hrp, g)
 	-- kapasite kadar taşıma yuvası (kabin üstünde sarı çerçeve)
 	local cap = Config.GetStats(equipped, statLevels, tankId).Capacity
 	for i = 1, cap do
-		local x = RobotService.SlotX(i, cap)
-		piece("CargoPad", Vector3.new(2.1, 0.15, 2.1), x, 4.18, 0.7, YELLOW, Enum.Material.Neon)
+		local x, z = RobotService.CargoSlot(i, cap)
+		piece("CargoPad", Vector3.new(2.1, 0.15, 2.1), x, 4.18, z, YELLOW, Enum.Material.Neon)
 	end
 
 	-- Yardımcı
 	if equipped.Utility == "impact_shield" then
 		piece("Shield", Vector3.new(5.6, 1.8, 0.4), 0, 1.6, -3.25, STEEL, Enum.Material.DiamondPlate)
 	elseif equipped.Utility == "rescue_scanner" then
-		piece("ScannerMast", Vector3.new(0.25, 1.2, 0.25), 1.0, 4.6, 0.9, DARK, Enum.Material.Metal)
-		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 1.0, 5.3, 0.9, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
+		piece("ScannerMast", Vector3.new(0.25, 1.2, 0.25), 2.1, 4.6, -1.65, DARK, Enum.Material.Metal)
+		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 2.1, 5.3, -1.65, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
 	end
 
 	-- Parkta sürüş çarpışması, far ve sürücü etiketi gerekmez.
@@ -411,13 +411,13 @@ function RobotService.AddEffect(model, kind, color, g)
 	end
 end
 
-function RobotService.SlotX(slotIndex, capacity)
-	if capacity >= 3 then
-		return ({ -2.2, 0, 2.2 })[math.clamp(slotIndex, 1, 3)]
-	elseif capacity == 2 then
-		return (slotIndex == 1) and -1.15 or 1.15
-	end
-	return 0
+function RobotService.CargoSlot(slotIndex, capacity)
+	-- Her sırayı ayrı ortala. Vinç, Grip ve tank birlikte altı yuva açabilir.
+	local columns = math.min(3, math.ceil(capacity / math.ceil(capacity / 3)))
+	local row = math.floor((slotIndex - 1) / columns)
+	local count = math.min(columns, capacity - row * columns)
+	local x = ((slotIndex - 1) % columns - (count - 1) / 2) * 3
+	return x, 0.7 + row * 2.6
 end
 
 -- Taşınan robotların robot üstündeki yeri
@@ -425,9 +425,9 @@ function RobotService.CargoOffset(character, slotIndex, capacity)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local hrp = character:FindFirstChild("HumanoidRootPart")
 	local g = groundOffset(humanoid, hrp)
-	local x = RobotService.SlotX(slotIndex, capacity)
+	local x, z = RobotService.CargoSlot(slotIndex, capacity)
 	-- kabin üstü 4.1, robot gövdesinin yarı yüksekliği 0.9
-	return CFrame.new(x, 4.1 + 0.95 - g, 0.7)
+	return CFrame.new(x, 4.1 + 0.95 - g, z)
 end
 
 -- İstemci bu öznitelikleri okuyup ivme ve dönüş sınırını uygular (Handling)

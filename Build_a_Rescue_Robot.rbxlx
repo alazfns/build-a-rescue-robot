@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000003B"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000003C"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000D"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -1463,6 +1463,7 @@ return {
 		not_for_sale = "Not for sale",
 		base_placed = "Robot placed in your base",
 		base_removed = "Robot returned to inventory",
+		base_pad_occupied = "This pad is occupied",
 		base_no_bot = "You don't have that robot free",
 		base_slot_locked = "That slot is locked",
 		base_collected = "+$%d collected from your base",
@@ -1525,6 +1526,7 @@ return {
 		not_for_sale = "Satılık değil",
 		base_placed = "Robot üssüne yerleşti",
 		base_removed = "Robot envantere döndü",
+		base_pad_occupied = "Bu alan dolu",
 		base_no_bot = "Bu robottan boşta yok",
 		base_slot_locked = "Bu yer kilitli",
 		base_collected = "Üssünden +$%d toplandı",
@@ -2414,7 +2416,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000003C"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000022"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000003D"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000022"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000E"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -3825,10 +3827,10 @@ function BaseService.Place(player, botId, slotIndex)
 	end
 	local key = tostring(slotIndex)
 	local current = data.Base.Placed[key]
-	if current and current ~= botId then
+	if current then
 		return { ok = false, msg = "base_pad_occupied" }
 	end
-	local free = (data.Bots[botId] or 0) - placedCount(data, botId) + ((current == botId) and 1 or 0)
+	local free = (data.Bots[botId] or 0) - placedCount(data, botId)
 	if free <= 0 then
 		return { ok = false, msg = "base_no_bot" }
 	end
@@ -5255,6 +5257,7 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 			prompt.KeyboardKeyCode = Enum.KeyCode.E
 			prompt.Parent = r.body
 			r.body:SetAttribute("SOSOwner", player.UserId)
+			r.body:AddTag("RescueNavigation")
 			r.prompt = prompt
 			table.insert(run.connections, prompt.Triggered:Connect(function(who)
 				if who == player then MissionService.Rescue(player, i) end
@@ -5294,6 +5297,7 @@ function MissionService.Start(player, missionId, level, forcedRarity)
 	dp:SetAttribute("ObjectKey", "p_safe")
 	dp.Parent = arena.deliverPoint
 	arena.deliverPoint:SetAttribute("SafeOwner", player.UserId)
+	arena.deliverPoint:AddTag("RescueNavigation")
 	run.deliverPrompt = dp
 	table.insert(run.connections, dp.Triggered:Connect(function(who)
 		if who == player then
@@ -7258,16 +7262,16 @@ local function buildModel(equipped, statLevels, look, origin, hrp, g)
 	-- kapasite kadar taşıma yuvası (kabin üstünde sarı çerçeve)
 	local cap = Config.GetStats(equipped, statLevels, tankId).Capacity
 	for i = 1, cap do
-		local x = RobotService.SlotX(i, cap)
-		piece("CargoPad", Vector3.new(2.1, 0.15, 2.1), x, 4.18, 0.7, YELLOW, Enum.Material.Neon)
+		local x, z = RobotService.CargoSlot(i, cap)
+		piece("CargoPad", Vector3.new(2.1, 0.15, 2.1), x, 4.18, z, YELLOW, Enum.Material.Neon)
 	end
 
 	-- Yardımcı
 	if equipped.Utility == "impact_shield" then
 		piece("Shield", Vector3.new(5.6, 1.8, 0.4), 0, 1.6, -3.25, STEEL, Enum.Material.DiamondPlate)
 	elseif equipped.Utility == "rescue_scanner" then
-		piece("ScannerMast", Vector3.new(0.25, 1.2, 0.25), 1.0, 4.6, 0.9, DARK, Enum.Material.Metal)
-		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 1.0, 5.3, 0.9, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
+		piece("ScannerMast", Vector3.new(0.25, 1.2, 0.25), 2.1, 4.6, -1.65, DARK, Enum.Material.Metal)
+		piece("ScannerDish", Vector3.new(0.3, 1.6, 1.6), 2.1, 5.3, -1.65, CYAN, Enum.Material.Neon, CFrame.Angles(0, math.rad(90), math.rad(30)), CYL)
 	end
 
 	-- Parkta sürüş çarpışması, far ve sürücü etiketi gerekmez.
@@ -7455,13 +7459,13 @@ function RobotService.AddEffect(model, kind, color, g)
 	end
 end
 
-function RobotService.SlotX(slotIndex, capacity)
-	if capacity >= 3 then
-		return ({ -2.2, 0, 2.2 })[math.clamp(slotIndex, 1, 3)]
-	elseif capacity == 2 then
-		return (slotIndex == 1) and -1.15 or 1.15
-	end
-	return 0
+function RobotService.CargoSlot(slotIndex, capacity)
+	-- Her sırayı ayrı ortala. Vinç, Grip ve tank birlikte altı yuva açabilir.
+	local columns = math.min(3, math.ceil(capacity / math.ceil(capacity / 3)))
+	local row = math.floor((slotIndex - 1) / columns)
+	local count = math.min(columns, capacity - row * columns)
+	local x = ((slotIndex - 1) % columns - (count - 1) / 2) * 3
+	return x, 0.7 + row * 2.6
 end
 
 -- Taşınan robotların robot üstündeki yeri
@@ -7469,9 +7473,9 @@ function RobotService.CargoOffset(character, slotIndex, capacity)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local hrp = character:FindFirstChild("HumanoidRootPart")
 	local g = groundOffset(humanoid, hrp)
-	local x = RobotService.SlotX(slotIndex, capacity)
+	local x, z = RobotService.CargoSlot(slotIndex, capacity)
 	-- kabin üstü 4.1, robot gövdesinin yarı yüksekliği 0.9
-	return CFrame.new(x, 4.1 + 0.95 - g, 0.7)
+	return CFrame.new(x, 4.1 + 0.95 - g, z)
 end
 
 -- İstemci bu öznitelikleri okuyup ivme ve dönüş sınırını uygular (Handling)
@@ -8740,7 +8744,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000003E"><Properties><string name="Name">StarterPlayer</string><float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000003D"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX0000002E"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">BaseHotbar</string><ProtectedString name="Source"><![CDATA[-- Üs robot hotbarı: seçim klavye/dokunmatik, pad kullanımı ProximityPrompt.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX0000003F"><Properties><string name="Name">StarterPlayer</string><float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX0000003E"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX0000002E"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000023"><Properties><string name="Name">BaseHotbar</string><ProtectedString name="Source"><![CDATA[-- Üs robot hotbarı: seçim klavye/dokunmatik, pad kullanımı ProximityPrompt.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8758,7 +8762,7 @@ local pg = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
 gui.Name = "BaseRobotHotbar"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
+gui.IgnoreGuiInset = false
 gui.DisplayOrder = 20
 gui.Parent = pg
 
@@ -8784,6 +8788,7 @@ local state, entries, selected, page = nil, {}, nil, 1
 local driving = false
 local buttons = {}
 local refreshPrompts
+local prev, nextPage
 local lastPickup
 local function remaining(botId)
 	local count = (state and state.bots and state.bots[botId]) or 0
@@ -8801,7 +8806,14 @@ local function refresh()
 	if lastPickup and remaining(lastPickup) <= 0 then lastPickup = nil end
 	local pageCount = math.max(1, math.ceil(#entries / 5))
 	page = math.min(page, pageCount)
-	if selected and remaining(selected) <= 0 then selected = nil end
+	local index = selected and table.find(entries, selected)
+	if index then
+		page = math.ceil(index / 5)
+	else
+		selected = nil
+	end
+	prev.Visible = page > 1
+	nextPage.Visible = page < pageCount
 	for i = 1, 5 do
 		local id = entries[(page - 1) * 5 + i]
 		local b = buttons[i]
@@ -8822,14 +8834,38 @@ local function refresh()
 	if refreshPrompts then refreshPrompts() end
 end
 
+-- İki ScreenGui aynı güvenli alanı kullanır. Sayaçlar ve sayfa okları için yer bırak.
+local stats
 local function resizeForScreen()
-	local camera = workspace.CurrentCamera
-	if camera then uiScale.Scale = math.min(1, camera.ViewportSize.X / 495, camera.ViewportSize.Y / 510) end
+	local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
+	if w <= 0 or h <= 0 then return end
+	local touch = UserInputService.TouchEnabled
+	local portrait = touch and w <= h
+	local right = w - (touch and not portrait and (h >= 450 and 186 or 114) or 8)
+	local left = 8
+	local bottom = 14
+	if stats and not portrait then
+		left = math.max(left, stats.AbsolutePosition.X + stats.AbsoluteSize.X + 10)
+		if right - left < 218 then
+			-- Çok dar ekranlarda çubuğu sayaçların üstüne taşı.
+			bottom = stats.AbsoluteSize.Y + 22
+			left, right = 8, w - 8
+		end
+	end
+	local scale = math.min(1, (right - left) / 412, math.max(0.6, h / 510))
+	local half = 206 * scale
+	uiScale.Scale = scale
+	bar.Position = UDim2.fromOffset(math.max(left + half, math.min(w / 2, right - half)), h - bottom)
 end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeForScreen)
+UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resizeForScreen)
 resizeForScreen()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeForScreen)
-end
+task.spawn(function()
+	stats = pg:WaitForChild("RescueRobotUI"):WaitForChild("Stats")
+	stats:GetPropertyChangedSignal("AbsolutePosition"):Connect(resizeForScreen)
+	stats:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeForScreen)
+	resizeForScreen()
+end)
 
 for i = 1, 5 do
 	local b = Instance.new("TextButton")
@@ -8848,6 +8884,7 @@ for i = 1, 5 do
 	c.Parent = b
 	local s = Instance.new("UIStroke")
 	s.Color = Color3.fromRGB(220, 230, 255)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = b
 	b.Activated:Connect(function()
 		local id = b:GetAttribute("BotId")
@@ -8857,7 +8894,15 @@ for i = 1, 5 do
 	buttons[i] = b
 end
 
-local prev = Instance.new("TextButton")
+local function turnPage(delta)
+	local target = page + delta
+	if target < 1 or target > math.ceil(#entries / 5) then return end
+	selected = nil
+	page = target
+	refresh()
+end
+
+prev = Instance.new("TextButton")
 prev.Name = "PreviousPage"
 prev.Size = UDim2.fromOffset(24, 62)
 prev.Position = UDim2.fromOffset(-18, 10)
@@ -8866,13 +8911,14 @@ prev.Text = "‹"
 prev.TextColor3 = Color3.new(1, 1, 1)
 prev.TextSize = 22
 prev.Parent = bar
-prev.Activated:Connect(function() page = math.max(1, page - 1); refresh() end)
-local next = prev:Clone()
-next.Name = "NextPage"
-next.Position = UDim2.new(1, -6, 0, 10)
-next.Text = "›"
-next.Parent = bar
-next.Activated:Connect(function() page = page + 1; refresh() end)
+prev.Activated:Connect(function() turnPage(-1) end)
+prev.Visible = false
+nextPage = prev:Clone()
+nextPage.Name = "NextPage"
+nextPage.Position = UDim2.new(1, -6, 0, 10)
+nextPage.Text = "›"
+nextPage.Parent = bar
+nextPage.Activated:Connect(function() turnPage(1) end)
 
 local function heldModel(botId)
 	local container = Instance.new("Model")
@@ -8905,10 +8951,11 @@ end
 
 local held, heldPieces, heldId
 local function updateHeld()
-	if selected ~= heldId then
+	local visibleId = gui.Enabled and selected or nil
+	if visibleId ~= heldId then
 		if held then held:Destroy() end
-		held, heldPieces, heldId = nil, nil, selected
-		if selected then held, heldPieces = heldModel(selected) end
+		held, heldPieces, heldId = nil, nil, visibleId
+		if visibleId then held, heldPieces = heldModel(visibleId) end
 	end
 	if held then
 		local character = player.Character
@@ -8928,9 +8975,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		local id = entries[(page - 1) * 5 + number]
 		if id then if selected == id then selected = nil else selected = id end; refresh() end
 	elseif input.KeyCode == Enum.KeyCode.LeftBracket then
-		page = math.max(1, page - 1); refresh()
+		turnPage(-1)
 	elseif input.KeyCode == Enum.KeyCode.RightBracket then
-		page = page + 1; refresh()
+		turnPage(1)
 	end
 end)
 
@@ -8953,7 +9000,8 @@ refreshPrompts = function()
 end
 remotes:WaitForChild("State").OnClientEvent:Connect(function(newState)
 	if state and newState.major then
-		for id,n in pairs(newState.major.bots or {}) do
+		for _, id in ipairs(Config.BotOrder) do
+			local n = (newState.major.bots or {})[id] or 0
 			if n > ((state.bots and state.bots[id]) or 0) then lastPickup = id end
 		end
 	end
@@ -9796,35 +9844,22 @@ local function hasGuide()
 	return false
 end
 
+local navigation = game:GetService("CollectionService")
 local function findTarget(hrp)
-	local best, bestD = nil, math.huge
+	local best, bestD, safe = nil, math.huge, nil
 	local carrying = state and state.run and state.run.carrying or 0
 	local capacity = state and state.run and state.run.capacity or 1
-	local wantSafe = carrying > 0 and carrying >= capacity
-	for _, d in ipairs(workspace:GetDescendants()) do
-		if d:IsA("BasePart") then
-			local ok = false
-			if wantSafe then
-				ok = d:GetAttribute("SafeOwner") == player.UserId
-			else
-				ok = d:GetAttribute("SOSOwner") == player.UserId
-			end
-			if ok then
+	for _, d in ipairs(navigation:GetTagged("RescueNavigation")) do
+		if d:IsDescendantOf(workspace) then
+			if d:GetAttribute("SafeOwner") == player.UserId then
+				safe = d
+			elseif d:GetAttribute("SOSOwner") == player.UserId then
 				local dist = (d.Position - hrp.Position).Magnitude
-				if dist < bestD then
-					best, bestD = d, dist
-				end
+				if dist < bestD then best, bestD = d, dist end
 			end
 		end
 	end
-	-- hiç SOS kalmadıysa ve elde robot varsa güvenli bölge
-	if not best and carrying > 0 then
-		for _, d in ipairs(workspace:GetDescendants()) do
-			if d:IsA("BasePart") and d:GetAttribute("SafeOwner") == player.UserId then
-				return d
-			end
-		end
-	end
+	if carrying > 0 and (carrying >= capacity or not best) then return safe end
 	return best
 end
 
@@ -9839,7 +9874,8 @@ local function drawTrail(points)
 end
 
 local function computePath(hrp)
-	guideTarget = findTarget(hrp)
+	local target = findTarget(hrp)
+	guideTarget = target
 	if not guideTarget then
 		guidePoints = {}
 		trailFolder:ClearAllChildren()
@@ -9847,8 +9883,14 @@ local function computePath(hrp)
 	end
 	local path = PathfindingService:CreatePath({ AgentRadius = 3.5, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 3 })
 	local ok = pcall(function()
-		path:ComputeAsync(hrp.Position, guideTarget.Position)
+		path:ComputeAsync(hrp.Position, target.Position)
 	end)
+	if target ~= guideTarget or not target.Parent or not hrp.Parent or not hasGuide()
+		or not state or not state.run or target ~= findTarget(hrp) then
+		guideTarget = nil
+		trailFolder:ClearAllChildren()
+		return
+	end
 	local pts = {}
 	if ok and path.Status == Enum.PathStatus.Success then
 		for _, w in ipairs(path:GetWaypoints()) do
@@ -13093,6 +13135,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 	menu:GetAttributeChangedSignal("InRun"):Connect(layout)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	scale:GetPropertyChangedSignal("Scale"):Connect(layout)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(layout)
 	layout()
 end
 
@@ -13155,7 +13198,7 @@ return function(message, tint)
 		if label.Parent then remove(label) end
 	end)
 end
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX0000003F"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000003A"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000038"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">Ares_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000040"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000003B"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX00000039"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">Ares_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	local ares = require(game.ServerScriptService.Server.Services.Ares)
 	local expect = t.expect
@@ -13358,7 +13401,39 @@ return function(t)
 	end)
 	modules:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">Cargo_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+	local robot = require(game.ServerScriptService.Server.Services.RobotService)
+	local config = require(game.ReplicatedStorage.Shared.Config)
+	t.test("cargo pads stay distinct through the maximum crane and Grip upgrade", function()
+		local equipment = table.clone(config.DefaultEquipped)
+		equipment.Tool = "heavy_crane"
+		local stats = config.DefaultStats()
+		stats.Grip.Level = 10
+		local maximum = config.GetStats(equipment, stats, "omega").Capacity
+		t.expect.equal(maximum, 6)
+		for capacity = 1, maximum do
+			for i = 1, capacity do
+				local x, z = robot.CargoSlot(i, capacity)
+				for j = 1, i - 1 do
+					local otherX, otherZ = robot.CargoSlot(j, capacity)
+					t.expect.truthy(math.abs(x - otherX) >= 2.1 or math.abs(z - otherZ) >= 2.1)
+				end
+			end
+		end
+		local model = robot.BuildParked(CFrame.new(), equipment, stats, {tank = "omega"})
+		local pads = 0
+		for _, part in ipairs(model:GetChildren()) do
+			if part.Name == "CargoPad" then
+				pads = pads + 1
+				local x, z = robot.CargoSlot(pads, maximum)
+				t.expect.truthy((part.Position - Vector3.new(x, 4.18, z)).Magnitude < 0.01)
+			end
+		end
+		model:Destroy()
+		t.expect.equal(pads, maximum)
+	end)
+end
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -13692,7 +13767,7 @@ return function(t)
 		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000033"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local config = require(shared.Config)
 	local module = game.ServerScriptService.Server.Services.ReleaseFlags:Clone()
@@ -13811,7 +13886,7 @@ end
 	end)
 	module:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000033"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local tanks = require(shared.TankModels)
 	local config = require(shared.Config)
@@ -13887,7 +13962,7 @@ end
 		t.expect.equal(config.OfflineRate, 0)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
 -- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
 return function(t)
 	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -13970,7 +14045,7 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000036"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
 return function(t)
 	local services = game:GetService("ServerScriptService").Server.Services
 	local dataModule = services.DataService:Clone()
@@ -14163,7 +14238,7 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000036"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000037"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local security = require(game.ServerScriptService.Server.Services.Security)
 	local expect = t.expect
 
@@ -14190,7 +14265,7 @@ end
 		expect.falsy(security.IsValidVisitUserId(0 / 0, true))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000037"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000038"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -14283,7 +14358,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX00000039"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000003A"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -14393,4 +14468,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000040"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000043"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000041"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000042"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000041"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000044"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000042"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000043"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>

@@ -1,3 +1,13 @@
+## 16 Aralık 2026 · [yagiz] Robot çubuğu, kargo ve rehber
+
+Telefon ve tablette sayaçların üstüne gelen robot çubuğu artık sayaçların gerçek boyutunu ve güvenli ekran alanını izliyor. Seçili robot değiştiğinde doğru sayfa açılıyor. Sayfa elle değiştirilince eski seçim bırakılıyor. Açık menünün arkasında robot kalmıyor. BaseService aynı standa ikinci yerleştirmeyi reddediyor.
+
+RobotService, vinç ve Grip yükseltmeleriyle altı yuvaya kadar platformları ve yükü aynı koordinatlarla diziyor. MissionService mevcut SOSOwner ve SafeOwner değerlerini koruyup yalnız görünen hedefleri RescueNavigation ile etiketliyor. Extras pet için tüm dünyayı taramıyor ve geçersizleşen yolları eliyor. Gizli kazılar işaretlenmiyor.
+
+**Denendi** — Tek Studio penceresinde ayrı geçici kopyalar. Cargo_Test dahil 66/66, 52 Lua dosyası ve temiz oyun XML’i eşleşti. Ares ve Valles 4/4, katlar, kasa, envanter, panel ve ödül sonuçları [test kaydında](TEST.md).
+
+**Denenmedi** — İki gerçek istemci, doğal rotaların tamamı, fiziksel mobil cihaz, canlı veri kaydı ve ödeme. [Kalan kontroller](ensonyagizyapilanlar.md).
+
 ## 16 Aralık 2026 · [codex] Y2 · Ares ve gizli kazılar
 
 Ares 260 × 260 yerine 420 × 420 stud oldu (zemin alanı 2,61 kat). Merkez aralığı 560 stud. Dekor dahil ölçülen en büyük yatay uzanım 250,1 stud. Su Baskını kendi 130 stud yarı genişliğini koruyor. Krater, bazalt geçidi, kumullar, istasyon kalıntısı ve yeşil teslim kapısı eklendi.

@@ -16,7 +16,7 @@ local pg = player:WaitForChild("PlayerGui")
 local gui = Instance.new("ScreenGui")
 gui.Name = "BaseRobotHotbar"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
+gui.IgnoreGuiInset = false
 gui.DisplayOrder = 20
 gui.Parent = pg
 
@@ -42,6 +42,7 @@ local state, entries, selected, page = nil, {}, nil, 1
 local driving = false
 local buttons = {}
 local refreshPrompts
+local prev, nextPage
 local lastPickup
 local function remaining(botId)
 	local count = (state and state.bots and state.bots[botId]) or 0
@@ -59,7 +60,14 @@ local function refresh()
 	if lastPickup and remaining(lastPickup) <= 0 then lastPickup = nil end
 	local pageCount = math.max(1, math.ceil(#entries / 5))
 	page = math.min(page, pageCount)
-	if selected and remaining(selected) <= 0 then selected = nil end
+	local index = selected and table.find(entries, selected)
+	if index then
+		page = math.ceil(index / 5)
+	else
+		selected = nil
+	end
+	prev.Visible = page > 1
+	nextPage.Visible = page < pageCount
 	for i = 1, 5 do
 		local id = entries[(page - 1) * 5 + i]
 		local b = buttons[i]
@@ -80,14 +88,38 @@ local function refresh()
 	if refreshPrompts then refreshPrompts() end
 end
 
+-- İki ScreenGui aynı güvenli alanı kullanır. Sayaçlar ve sayfa okları için yer bırak.
+local stats
 local function resizeForScreen()
-	local camera = workspace.CurrentCamera
-	if camera then uiScale.Scale = math.min(1, camera.ViewportSize.X / 495, camera.ViewportSize.Y / 510) end
+	local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
+	if w <= 0 or h <= 0 then return end
+	local touch = UserInputService.TouchEnabled
+	local portrait = touch and w <= h
+	local right = w - (touch and not portrait and (h >= 450 and 186 or 114) or 8)
+	local left = 8
+	local bottom = 14
+	if stats and not portrait then
+		left = math.max(left, stats.AbsolutePosition.X + stats.AbsoluteSize.X + 10)
+		if right - left < 218 then
+			-- Çok dar ekranlarda çubuğu sayaçların üstüne taşı.
+			bottom = stats.AbsoluteSize.Y + 22
+			left, right = 8, w - 8
+		end
+	end
+	local scale = math.min(1, (right - left) / 412, math.max(0.6, h / 510))
+	local half = 206 * scale
+	uiScale.Scale = scale
+	bar.Position = UDim2.fromOffset(math.max(left + half, math.min(w / 2, right - half)), h - bottom)
 end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeForScreen)
+UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resizeForScreen)
 resizeForScreen()
-if workspace.CurrentCamera then
-	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(resizeForScreen)
-end
+task.spawn(function()
+	stats = pg:WaitForChild("RescueRobotUI"):WaitForChild("Stats")
+	stats:GetPropertyChangedSignal("AbsolutePosition"):Connect(resizeForScreen)
+	stats:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeForScreen)
+	resizeForScreen()
+end)
 
 for i = 1, 5 do
 	local b = Instance.new("TextButton")
@@ -106,6 +138,7 @@ for i = 1, 5 do
 	c.Parent = b
 	local s = Instance.new("UIStroke")
 	s.Color = Color3.fromRGB(220, 230, 255)
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = b
 	b.Activated:Connect(function()
 		local id = b:GetAttribute("BotId")
@@ -115,7 +148,15 @@ for i = 1, 5 do
 	buttons[i] = b
 end
 
-local prev = Instance.new("TextButton")
+local function turnPage(delta)
+	local target = page + delta
+	if target < 1 or target > math.ceil(#entries / 5) then return end
+	selected = nil
+	page = target
+	refresh()
+end
+
+prev = Instance.new("TextButton")
 prev.Name = "PreviousPage"
 prev.Size = UDim2.fromOffset(24, 62)
 prev.Position = UDim2.fromOffset(-18, 10)
@@ -124,13 +165,14 @@ prev.Text = "‹"
 prev.TextColor3 = Color3.new(1, 1, 1)
 prev.TextSize = 22
 prev.Parent = bar
-prev.Activated:Connect(function() page = math.max(1, page - 1); refresh() end)
-local next = prev:Clone()
-next.Name = "NextPage"
-next.Position = UDim2.new(1, -6, 0, 10)
-next.Text = "›"
-next.Parent = bar
-next.Activated:Connect(function() page = page + 1; refresh() end)
+prev.Activated:Connect(function() turnPage(-1) end)
+prev.Visible = false
+nextPage = prev:Clone()
+nextPage.Name = "NextPage"
+nextPage.Position = UDim2.new(1, -6, 0, 10)
+nextPage.Text = "›"
+nextPage.Parent = bar
+nextPage.Activated:Connect(function() turnPage(1) end)
 
 local function heldModel(botId)
 	local container = Instance.new("Model")
@@ -163,10 +205,11 @@ end
 
 local held, heldPieces, heldId
 local function updateHeld()
-	if selected ~= heldId then
+	local visibleId = gui.Enabled and selected or nil
+	if visibleId ~= heldId then
 		if held then held:Destroy() end
-		held, heldPieces, heldId = nil, nil, selected
-		if selected then held, heldPieces = heldModel(selected) end
+		held, heldPieces, heldId = nil, nil, visibleId
+		if visibleId then held, heldPieces = heldModel(visibleId) end
 	end
 	if held then
 		local character = player.Character
@@ -186,9 +229,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		local id = entries[(page - 1) * 5 + number]
 		if id then if selected == id then selected = nil else selected = id end; refresh() end
 	elseif input.KeyCode == Enum.KeyCode.LeftBracket then
-		page = math.max(1, page - 1); refresh()
+		turnPage(-1)
 	elseif input.KeyCode == Enum.KeyCode.RightBracket then
-		page = page + 1; refresh()
+		turnPage(1)
 	end
 end)
 
@@ -211,7 +254,8 @@ refreshPrompts = function()
 end
 remotes:WaitForChild("State").OnClientEvent:Connect(function(newState)
 	if state and newState.major then
-		for id,n in pairs(newState.major.bots or {}) do
+		for _, id in ipairs(Config.BotOrder) do
+			local n = (newState.major.bots or {})[id] or 0
 			if n > ((state.bots and state.bots[id]) or 0) then lastPickup = id end
 		end
 	end

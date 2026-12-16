@@ -673,35 +673,22 @@ local function hasGuide()
 	return false
 end
 
+local navigation = game:GetService("CollectionService")
 local function findTarget(hrp)
-	local best, bestD = nil, math.huge
+	local best, bestD, safe = nil, math.huge, nil
 	local carrying = state and state.run and state.run.carrying or 0
 	local capacity = state and state.run and state.run.capacity or 1
-	local wantSafe = carrying > 0 and carrying >= capacity
-	for _, d in ipairs(workspace:GetDescendants()) do
-		if d:IsA("BasePart") then
-			local ok = false
-			if wantSafe then
-				ok = d:GetAttribute("SafeOwner") == player.UserId
-			else
-				ok = d:GetAttribute("SOSOwner") == player.UserId
-			end
-			if ok then
+	for _, d in ipairs(navigation:GetTagged("RescueNavigation")) do
+		if d:IsDescendantOf(workspace) then
+			if d:GetAttribute("SafeOwner") == player.UserId then
+				safe = d
+			elseif d:GetAttribute("SOSOwner") == player.UserId then
 				local dist = (d.Position - hrp.Position).Magnitude
-				if dist < bestD then
-					best, bestD = d, dist
-				end
+				if dist < bestD then best, bestD = d, dist end
 			end
 		end
 	end
-	-- hiç SOS kalmadıysa ve elde robot varsa güvenli bölge
-	if not best and carrying > 0 then
-		for _, d in ipairs(workspace:GetDescendants()) do
-			if d:IsA("BasePart") and d:GetAttribute("SafeOwner") == player.UserId then
-				return d
-			end
-		end
-	end
+	if carrying > 0 and (carrying >= capacity or not best) then return safe end
 	return best
 end
 
@@ -716,7 +703,8 @@ local function drawTrail(points)
 end
 
 local function computePath(hrp)
-	guideTarget = findTarget(hrp)
+	local target = findTarget(hrp)
+	guideTarget = target
 	if not guideTarget then
 		guidePoints = {}
 		trailFolder:ClearAllChildren()
@@ -724,8 +712,14 @@ local function computePath(hrp)
 	end
 	local path = PathfindingService:CreatePath({ AgentRadius = 3.5, AgentHeight = 5, AgentCanJump = false, WaypointSpacing = 3 })
 	local ok = pcall(function()
-		path:ComputeAsync(hrp.Position, guideTarget.Position)
+		path:ComputeAsync(hrp.Position, target.Position)
 	end)
+	if target ~= guideTarget or not target.Parent or not hrp.Parent or not hasGuide()
+		or not state or not state.run or target ~= findTarget(hrp) then
+		guideTarget = nil
+		trailFolder:ClearAllChildren()
+		return
+	end
 	local pts = {}
 	if ok and path.Status == Enum.PathStatus.Success then
 		for _, w in ipairs(path:GetWaypoints()) do

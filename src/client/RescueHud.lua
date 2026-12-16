@@ -344,6 +344,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 	menu:GetAttributeChangedSignal("InRun"):Connect(layout)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
 	scale:GetPropertyChangedSignal("Scale"):Connect(layout)
+	UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(layout)
 	layout()
 end
 

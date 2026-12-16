@@ -1,3 +1,24 @@
+## 16 Aralık 2026 · [yagiz] Studio oyun döngüsü ve düzeltmeler
+
+- [x] **Test edildi** — Ares’te araçla çıkış, 12 gizli konum, dört kazı ve teslim, kapasite varken beşinci kazının reddi. Güç 600 arttı. 31 sürüş ilerlemesiyle seviye 1’den 2’ye çıktı.
+- [x] **Test edildi** — Valles 1’de yüzdürücü ve Omega ile dört robot aynı anda taşındı. Rehber SOS’tan teslim noktasına geçti. Teslim 4/4, Valles 2 açıldı. Harita kapanınca işaret sayısı sıfırlandı.
+- [x] **Düzeltildi ve test edildi** — Üçten sonraki yükler aynı yuvayı kullanıyordu. Kargo ve platform artık aynı iki sıralı hesabı kullanıyor. Tarayıcı öne alındı. Cargo_Test, 1–6 kapasiteyi ve altı platformlu aracı doğruladı.
+- [x] **Düzeltildi ve test edildi** — Robot seçimi görünür sayfaya geliyor. Kullanılamayan oklar gizlendi, vurgu yazıdan çerçeveye taşındı. İkinci sayfadaki Piston standa yerleşti. Dolu standa yinelenen istek reddedildi.
+- [x] **Test edildi** — İkinci ve üçüncü katın sırası, 2 ve 4 rebirth, 2.500 ve 7.500 para eşikleri, iki rampada karakter yürüyüşü, 300 para toplama ve rebirth sonrası katların korunması.
+- [x] **Test edildi** — İkinci test profiliyle uzak ve yetkisiz işlem reddi, kendi arsasına ziyaret, geçersiz hedef reddi, bellekten yeniden yüklemede 1.234 kasa ve robot. İlk denemede gerçek oyuncu bekleyen istemci bildirimi test profilini reddetti. Tekrarda yalnız test profilinin ağ bildirimi atlandı.
+- [x] **Test edildi** — 12 panel, açılır menü, 2 tuşuyla robot seçimi, hareketsiz sayaç (300 → 304), erken ve yinelenen ödül reddi, saatlik, günlük ve haftalık dönemlerin test verisiyle yenilenmesi. 10 araç × 3 yürüyüş takımı üretildi.
+- [x] **Simülasyonda test edildi** — Sandıklar 6 anahtarı 5, 3 ve 0’a düşürdü. Sabit tohumlu 100.000’er örnekte anahtar 503 kez çıktı. Kızıl Kum 60.292 / 29.791 / 9.917, Kutup Işığı 45.224 / 34.917 / 19.859, Phobos 55.012 / 30.040 / 14.948. Sıra oyun tablosundaki ödül sırasıdır. Dağılım deneyinde ödül verilmedi.
+- [x] **Düzeltildi ve test edildi** — iPhone 17 Pro (750 × 381) ve iPad A16 (1179 × 819) yatay Studio emülasyonunda sayaçların üzerine gelen robot çubuğu ayrıldı. Çubuk gövdesi ile sayaç paneli arasında 21 ve 27 piksel ölçüldü. Telefonda sayfa geçişi ve tablette dokunarak seçim çalıştı. Üste hareketsiz örnekler telefonda 60, tablette 53–60 FPS gösterdi. Bunlar bilgisayarın Studio değerleri.
+- [x] **Test edildi** — Test kopyasında grafik kalite girdisi 10 → 1 → 10 yapıldı. Altı parçanın altısında renk değişimi durdu ve geri geldi. Gölgeler de kapandı ve açıldı. Kullanıcının grafik tercihi değiştirilmedi.
+- [x] **Test edildi** — Son sürümde Studio 66/66, Lua denetimi 52/52. Oyun dosyasındaki 52 kaynak depoyla eşleşiyor. Geçici test kodu çıkarıldı. Studio’nun tr-tr tarih yapılandırma uyarısı görüldü. Oyun betiklerinden hata kaydı çıkmadı.
+
+### Yapılacaklar
+
+- [ ] **Test edilmedi** — İki ayrı istemciyle karşılıklı arsa ziyareti ve izinler, sekiz oyuncu yükü, gerçek yeniden bağlanma.
+- [ ] **Test edilmedi** — Fiziksel telefon ve tablette çift parmak zoom, uzun süreli FPS ve düşük donanım. Tüm araç ve kozmetik kombinasyonlarının görsel kontrolü.
+- [ ] **Test edilmedi** — Bütün rotaları elle sürme, gerçek gece yarısı, canlı ödeme ve kalıcı veri deposu. Otomatik seferlerde karakter hedeflere taşındı, test profilleri bellekte tutuldu.
+- [ ] **Yapılacak** — Ortak entegrasyon için önce iki istemcili arsa testini tamamla, sonra master birleştirmesini değerlendir.
+
 ## 2026-12-14 · [yagiz] · N3-1 Üs rampası karakteri kapattığında yerel görünümü düzelt
 [x] BaseVisibility.client.lua kamera ile karakter arasındaki rampayı yerel olarak saydamlaştırıyor. PC ve telefon emülatörü denendi. Fiziksel cihaz denenmedi.
 - N1’deki sorun [önce](gorseller/test-N1-rampa.png) ve [sonra](gorseller/test-N3-rampa.png). Karakter gövdesine veya başına görüşü engelleyen rampada korkuluk da saydamlaşıyor ve yön levhası geçici olarak gizleniyor. Üs dışındayken görüş sorgulanmıyor.

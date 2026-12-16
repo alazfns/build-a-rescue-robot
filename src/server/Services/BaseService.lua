@@ -534,10 +534,10 @@ function BaseService.Place(player, botId, slotIndex)
 	end
 	local key = tostring(slotIndex)
 	local current = data.Base.Placed[key]
-	if current and current ~= botId then
+	if current then
 		return { ok = false, msg = "base_pad_occupied" }
 	end
-	local free = (data.Bots[botId] or 0) - placedCount(data, botId) + ((current == botId) and 1 or 0)
+	local free = (data.Bots[botId] or 0) - placedCount(data, botId)
 	if free <= 0 then
 		return { ok = false, msg = "base_no_bot" }
 	end
