@@ -1,3 +1,9 @@
+## 16 Aralık 2026 · [yagiz] Görselli robot envanteri
+
+- [x] Alt çubuk artık robotların kendi modellerini gösteriyor. Seçilen kutu altın çerçeveli. Tek robot için adet rozeti gizli. Boş yuvalar yer kaplamıyor.
+- [x] Test edildi — Studio’da 21 robotun önizlemesi beş sayfada kontrol edildi. Aynı tipte yenileme modeli korudu. PC ve yatay iPhone 17 Pro emülasyonunda sayaçlar açık kaldı. Dokunmayla dördüncü robot seçildi. Birim testleri 66/66, kaynak eşleşmesi 52/52.
+- [ ] Test edilmedi — Yeni görsellerle fiziksel cihaz ve tablet kontrolü.
+
 ## 16 Aralık 2026 · [yagiz] Studio oyun döngüsü ve düzeltmeler
 
 - [x] **Test edildi** — Ares’te araçla çıkış, 12 gizli konum, dört kazı ve teslim, kapasite varken beşinci kazının reddi. Güç 600 arttı. 31 sürüş ilerlemesiyle seviye 1’den 2’ye çıktı.

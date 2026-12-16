@@ -1,3 +1,9 @@
+## 16 Aralık 2026 · [yagiz] Görselli robot envanteri
+
+- [x] Alt çubuk artık robotların kendi modellerini gösteriyor. Seçilen kutu altın çerçeveli. Tek robot için adet rozeti gizli. Boş yuvalar yer kaplamıyor.
+- [x] Test edildi — Studio’da 21 robotun önizlemesi beş sayfada kontrol edildi. Aynı tipte yenileme modeli korudu. PC ve yatay iPhone 17 Pro emülasyonunda sayaçlar açık kaldı. Dokunmayla dördüncü robot seçildi. Birim testleri 66/66, kaynak eşleşmesi 52/52.
+- [ ] Test edilmedi — Yeni görsellerle fiziksel cihaz ve tablet kontrolü.
+
 ## 16 Aralık 2026 · [yagiz] Robot çubuğu, kargo ve rehber
 
 Telefon ve tablette sayaçların üstüne gelen robot çubuğu artık sayaçların gerçek boyutunu ve güvenli ekran alanını izliyor. Seçili robot değiştiğinde doğru sayfa açılıyor. Sayfa elle değiştirilince eski seçim bırakılıyor. Açık menünün arkasında robot kalmıyor. BaseService aynı standa ikinci yerleştirmeyi reddediyor.

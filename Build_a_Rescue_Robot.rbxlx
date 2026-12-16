@@ -8780,8 +8780,8 @@ local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 12)
 corner.Parent = bar
 local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(70, 200, 255)
-stroke.Thickness = 2
+stroke.Color = Color3.fromRGB(84, 106, 135)
+stroke.Thickness = 1
 stroke.Parent = bar
 
 local state, entries, selected, page = nil, {}, nil, 1
@@ -8796,6 +8796,55 @@ local function remaining(botId)
 		if placedId == botId then count = count - 1 end
 	end
 	return count
+end
+
+local function buildBot(botId)
+	local container = Instance.new("Model")
+	container.Name = "SelectedRescueBot"
+	local pieces = {}
+	local function piece(name, size, x, y, z, color, material, rotation, shape)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size * 0.65
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		if shape then p.Shape = shape end
+		local localCf = CFrame.new(x * 0.65, y * 0.65, z * 0.65) * (rotation or CFrame.new())
+		p.CFrame = localCf
+		pieces[#pieces + 1] = { part = p, cf = localCf }
+		p.Parent = container
+		return p
+	end
+	local ok = pcall(BotModels.Build, botId, piece)
+	if not ok or #pieces == 0 then
+		local def = Config.Bots[botId]
+		piece("Body", Vector3.new(2, 2, 2), 0, 1, 0, def.Color)
+	end
+
+	return container, pieces
+end
+
+-- Sabit önizleme yalnız yuvadaki robot tipi değiştiğinde kurulur.
+local function showBot(button, id)
+	if button:GetAttribute("BotId") == id then return end
+	button:SetAttribute("BotId", id)
+	local view = button.Preview
+	view:ClearAllChildren()
+	if not id then return end
+	local model = buildBot(id)
+	model.Parent = view
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = 28
+	local center, size = model:GetBoundingBox()
+	local distance = math.max(size.X, size.Y, size.Z) * 2.5
+	local eye = center.Position + Vector3.new(0.38, 0.24, -1).Unit * distance
+	camera.CFrame = CFrame.lookAt(eye, center.Position)
+	camera.Parent = view
+	view.CurrentCamera = camera
 end
 
 local function refresh()
@@ -8817,19 +8866,20 @@ local function refresh()
 	for i = 1, 5 do
 		local id = entries[(page - 1) * 5 + i]
 		local b = buttons[i]
+		showBot(b, id)
+		b.Visible = id ~= nil
 		if id then
-			local def = Config.Bots[id]
-			b.Visible = true
-			b.BackgroundColor3 = def.Color:Lerp(Color3.new(1,1,1),0.32)
-			b.Text = tostring(i) .. "\n" .. (def.Name[lang] or def.Name.en) .. " ×" .. remaining(id)
-			b.UIStroke.Color = selected == id and Color3.fromRGB(255, 214, 70) or Color3.fromRGB(220, 230, 255)
-			b.UIStroke.Thickness = selected == id and 3 or 1
-			b:SetAttribute("BotId", id)
-		else
-			b.Visible = false
-			b:SetAttribute("BotId", nil)
+			local count = remaining(id)
+			local active = selected == id
+			b.Count.Text = count > 1 and ("×" .. count) or ""
+			b.Count.Visible = count > 1
+			b.BackgroundColor3 = active and Color3.fromRGB(54, 69, 91) or Color3.fromRGB(34, 47, 68)
+			b.UIStroke.Color = active and Color3.fromRGB(255, 213, 90) or Color3.fromRGB(65, 83, 110)
+			b.UIStroke.Thickness = active and 3 or 1
 		end
 	end
+	local slots = math.clamp(#entries - (page - 1) * 5, 1, 5)
+	bar.Size = UDim2.fromOffset(16 + slots * 72, 82)
 	bar.Visible = #entries > 0 and not driving
 	if refreshPrompts then refreshPrompts() end
 end
@@ -8872,13 +8922,42 @@ for i = 1, 5 do
 	b.Name = "Slot" .. i
 	b.Size = UDim2.fromOffset(68, 62)
 	b.Position = UDim2.fromOffset(10 + (i - 1) * 72, 10)
-	b.BackgroundColor3 = Color3.fromRGB(55, 70, 100)
-	b.TextColor3 = Color3.fromRGB(15, 22, 36)
-	b.Font = Enum.Font.GothamBold
-	b.TextSize = 12
-	b.TextWrapped = true
-	b.AutoButtonColor = true
+	b.Text = ""
+	b.Visible = false
+	b.BorderSizePixel = 0
 	b.Parent = bar
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Preview"
+	view.BackgroundTransparency = 1
+	view.Size = UDim2.fromOffset(62, 62)
+	view.Position = UDim2.fromOffset(3, 0)
+	view.Ambient = Color3.fromRGB(185, 195, 213)
+	view.LightColor = Color3.fromRGB(255, 245, 222)
+	view.LightDirection = Vector3.new(-1, -2, 2)
+	view.Parent = b
+	local key = Instance.new("TextLabel")
+	key.Name = "Key"
+	key.BackgroundTransparency = 1
+	key.TextColor3 = Color3.fromRGB(220, 232, 250)
+	key.Font = Enum.Font.GothamBold
+	key.TextSize = 14
+	key.Text = tostring(i)
+	key.Size = UDim2.fromOffset(16, 18)
+	key.Position = UDim2.fromOffset(1, 1)
+	key.ZIndex = 2
+	key.Parent = b
+	local count = key:Clone()
+	count.Name = "Count"
+	count.Text = ""
+	count.TextScaled = true
+	count.TextColor3 = Color3.new(1, 1, 1)
+	count.BackgroundColor3 = Color3.fromRGB(12, 21, 36)
+	count.BackgroundTransparency = 0.12
+	count.Size = UDim2.fromOffset(32, 17)
+	count.Position = UDim2.fromOffset(34, 43)
+	Instance.new("UITextSizeConstraint", count).MaxTextSize = 13
+	Instance.new("UICorner", count).CornerRadius = UDim.new(0, 6)
+	count.Parent = b
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, 8)
 	c.Parent = b
@@ -8910,6 +8989,7 @@ prev.BackgroundColor3 = Color3.fromRGB(34, 44, 74)
 prev.Text = "‹"
 prev.TextColor3 = Color3.new(1, 1, 1)
 prev.TextSize = 22
+Instance.new("UICorner", prev).CornerRadius = UDim.new(0, 7)
 prev.Parent = bar
 prev.Activated:Connect(function() turnPage(-1) end)
 prev.Visible = false
@@ -8920,42 +9000,16 @@ nextPage.Text = "›"
 nextPage.Parent = bar
 nextPage.Activated:Connect(function() turnPage(1) end)
 
-local function heldModel(botId)
-	local container = Instance.new("Model")
-	container.Name = "SelectedRescueBot"
-	local pieces = {}
-	local function piece(name, size, x, y, z, color, material, rotation, shape)
-		local p = Instance.new("Part")
-		p.Name = name
-		p.Size = size * 0.65
-		p.Color = color
-		p.Material = material or Enum.Material.SmoothPlastic
-		p.Anchored = true
-		p.CanCollide = false
-		p.CanQuery = false
-		p.CanTouch = false
-		if shape then p.Shape = shape end
-		local localCf = CFrame.new(x * 0.65, y * 0.65, z * 0.65) * (rotation or CFrame.new())
-		pieces[#pieces + 1] = { part = p, cf = localCf }
-		p.Parent = container
-		return p
-	end
-	local ok = pcall(BotModels.Build, botId, piece)
-	if not ok or #pieces == 0 then
-		local def = Config.Bots[botId]
-		piece("Body", Vector3.new(2, 2, 2), 0, 1, 0, def.Color)
-	end
-	container.Parent = workspace.CurrentCamera
-	return container, pieces
-end
-
 local held, heldPieces, heldId
 local function updateHeld()
 	local visibleId = gui.Enabled and selected or nil
 	if visibleId ~= heldId then
 		if held then held:Destroy() end
 		held, heldPieces, heldId = nil, nil, visibleId
-		if visibleId then held, heldPieces = heldModel(visibleId) end
+		if visibleId then
+			held, heldPieces = buildBot(visibleId)
+			held.Parent = workspace.CurrentCamera
+		end
 	end
 	if held then
 		local character = player.Character
