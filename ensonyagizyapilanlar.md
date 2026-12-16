@@ -34,8 +34,8 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 ## Menü ve görünüm
 
 - [x] Garaj, robot, üs ve yeniden doğuş sabit. Diğer seçenekler sağa animasyonla açılıyor. — Test edildi. Dört ana düğme görüldü. Animasyon denenmedi.
-- [x] Üst şeritte süre ödülleri, haftalık giriş ve görevler yer alıyor. Para ve kurtarma sayısı sol altta. — Test edildi. Masaüstünde yerleşim görüldü.
-- [x] Mağaza sağda. İçeride yalnız “Yakında gelecek” mesajı var. — Test edildi. Sağ düğme görüldü. İçerik açılmadı.
+- [x] Y1’de süre ödülleri, haftalık giriş, mağaza ve görevler geniş ekranda sağda, yatay telefonda üstte. Para ve kurtarma sayısı sol altta. — Studio’da denendi.
+- [x] Mağazanın vitrin simgesi ve “Yakında gelecek” kartı var. — Y1’de panel açılarak kontrol edildi.
 - [x] Panellere gezegen simgesi ve yeni renkler eklendi. Isınma kartı ve acil çağrı bildirimi kaldırıldı. — Test edilmedi
 - [x] Anlık bildirimler sağ kenarda en fazla iki kısa mesaj olarak gösteriliyor. — Test edildi. İki kısa mesaj sağ kenarda görüldü.
 - [x] Nane, Neon, Galaksi, Siberpunk ve Elmas kaplamalarına yakında renk geçişi eklendi. Düşük grafik ayarında sabit renk kullanılıyor. — Test edilmedi
@@ -65,12 +65,16 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 #### 15 Aralık için öncelikler
 
 - [ ] Mars’ı genişlet ve araziyi yeniden tasarla. Şu anda robotların yerleri tam olarak belli oluyor. Kesin noktalar yerine kraterler, kaya katmanları ve kum izleriyle arama bölgelerini sezdir. Dört kazı sınırını koru.
-- [ ] Günlük görev sayacını düzelt. Yağız’ın testinde süre ekranda ilerlemedi, ancak başka yere gidip dönünce güncellendi. Aynı yerde beklerken hem ekrandaki hem paneldeki süreyi ve sıfıra geçişi kontrol et.
-- [ ] Mağaza, görev ve ödül düğmelerini yeniden konumlandır. Diğer menülerin simgeli tasarımını kullan. Mağaza düğmesini belirginleştir ve “Yakında gelecek” içeriğini koru. Telefon, tablet ve bilgisayarda oyun alanını kapatmadığını kontrol et.
+- [x] Y1 · Günlük oynama ve saatlik görev sayaçları hareket beklemeden ilerliyor. Açık kart, rozet ve ödül alma durumu yenileniyor.
+- [x] Y1 · Mağaza, görev ve ödül düğmeleri diğer menülerle aynı simge ve panel düzenine geçti.
+
+**Denendi** — Studio’da 21 saniye hareketsiz bekleme, ödülün açılıp alınması, gerçek saat başında görevlerin yenilenmesi, görev ve yeniden doğuş sırasında süre, PC ile yatay iPhone 17 Pro ve iPad A16 simülasyonları. UnitTest 63/63 geçti. [Görseller ve sonuçlar](GUNLUK.md) en üstte.
+
+**Denenmedi** — Fiziksel cihazlar, İngilizce ekranlar ve gerçek gece yarısı. Gün sıfırlaması sentetik veriyle denendi.
 
 #### Önceki turdan kalan kontroller
 
 - [ ] Dördüncü kazıda boş kapasite varken beşinci noktayı dene. Anahtar düşüşünü, sandık ödül dağılımını ve güç çarpanını ölç.
 - [ ] İki oyuncuyla üs izinlerini, arsa ziyaretini ve yeniden girişte kasayı doğrula. Elle robot seçimi ve tüm katlarda rampa geçişini dene.
-- [ ] Sağ mağaza içeriğini, açılır menüyü, petleri, RGB ve düşük grafik ayarını, araçların kargo açıklığını görsel olarak kontrol et.
+- [ ] Açılır menüyü, petleri, RGB ve düşük grafik ayarını, araçların kargo açıklığını görsel olarak kontrol et.
 - [ ] Telefon ve tablette dokunma, zoom, ekran taşması ve FPS ölç. Kalan testlerin ardından master birleştirmesini değerlendir.

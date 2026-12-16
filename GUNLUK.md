@@ -1,3 +1,11 @@
+## 16 Aralık 2026 · [codex] Y1 · Oynama süresi ve menüler
+
+- Sunucu her saniye günlük ve toplam süreyi, ActiveSeconds ile ActiveBank değerlerini güncelliyor. Üs geliri, ısınma ve sürüş XP’si mevcut hareket koşulunda kaldı. Ekonomi, kayıt yapısı, zıplama, kat koşulları ve Mars haritası değişmedi.
+- Düğmeler geniş ekranda sağda, yatay telefonda üstte. Kodla çizilen simgeler, rozetler, sabit başlık ve kaydırma ortak. Mağaza yalnız “Yakında gelecek” gösteriyor. Saatlik görevler mevcut resetAt ve sunucunun saat başı yenilemesini kullanıyor.
+- **Denendi** — Derleme, 7 Lua dosyasında luacheck ve Studio UnitTest 63/63 geçti. Yeni testte eski güne ait süre ve alınan ödüller sıfırlandı. Hareketsiz 15 adımda banka 7 kaldı, hareketle 8 oldu. Play’de aynı konumda 21 saniyede açık panel 00:32 → 00:53, ilk kart 04:28 → 04:07, banka 0 → 0. RRDebug ile 04:59 sonrası kart ve rozet açıldı, ödül alınınca rozet söndü. Görevde ve ölümden yeniden doğuşa süre ilerledi. Saat başında açık panel 00:01 → 00:00 → 59:59 geçti, üç görev değişti ve sandık rozeti söndü.
+- **Görsel kontrol** — [PC](gorseller/test-Y1-pc.png), [iPhone 17 Pro](gorseller/test-Y1-telefon.png) ve [iPad A16](gorseller/test-Y1-tablet.png) yatay Studio simülasyonunda incelendi. [Mağaza](gorseller/test-Y1-magaza.png) ve [görev](gorseller/test-Y1-gorev.png) panelleri açıldı. Tablet para göstergesi ve telefon paneli dokunmatik kontrollerden ayrıldı. Telefonda yeni düğmeler yaklaşık 57 × 51 px, kapatma 45 × 45 px. Play durduruldu. Kaydetme iletişim kutusu görünmediği için yalnız geçici Y1-Test işlemi kaydedilmeden sonlandırıldı. Studio listesi boş.
+- **Denenmedi** — Fiziksel telefon ve tablet, İngilizce görsel kontrol ve gerçek gece yarısı. İngilizce anahtarlar ve gün değişimi birim testleriyle kontrol edildi.
+
 ## 14 Aralık 2026 · Yağız’ın akşam testi
 
 Zıplama, fare tekerleğiyle kamera kontrolü ve duvar çarpışmaları geçti. Önceki zıplama kontrolü kapandı. Günlük görev sayacı yer değiştirene kadar güncellenmiyor. Mars’ın genişletilmesi, robot konumlarının gizlenmesi ve mağaza, görev ve ödül düğmelerinin yenilenmesi [15 Aralık listesine](ensonyagizyapilanlar.md) eklendi.

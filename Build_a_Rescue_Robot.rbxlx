@@ -1202,7 +1202,8 @@ local T = {
 		event_banner = "🚨 EMERGENCY CALL: start a mission in %s → 2x cash!",
 		combo_banner = "⚡ Combo x%d (+%d%%): start the next mission in %s!",
 		p_dig = "Excavate", key_short = "Keys %d/%d · Find more while digging", key_found = "Key box found! Keys: %d",
-		m_daily = "HOURLY", m_collection = "COLLECTION", m_shop = "SHOP",
+		m_daily = "HOURLY QUESTS", m_collection = "COLLECTION", m_shop = "SHOP",
+		quest_button = "QUESTS", quest_reset = "Resets in %s", shop_soon = "Coming soon",
 		daily_tip = "Three automatic quests each hour. Finish all three for a chest.",
 		chest_title = "Hourly Chest", chest_tip = "%d/3 quests done. Cash inside, sometimes a rare skin!",
 		chest_open = "OPEN!", chest_claimed = "Opened", chest_locked = "Finish all 3 hourly quests first", chest_already = "New chest next hour!",
@@ -1317,7 +1318,8 @@ local T = {
 		event_banner = "🚨 ACİL ÇAĞRI: %s içinde görev başlat → 2x para!",
 		combo_banner = "⚡ Seri x%d (+%%%d): sonraki görevi %s içinde başlat!",
 		p_dig = "Kazı yap", key_short = "Anahtar %d/%d · Mars’ta kazı yap", key_found = "Anahtar kutusu çıktı! Anahtar sayın %d",
-		m_daily = "SAATLİK", m_collection = "KOLEKSİYON", m_shop = "MAĞAZA",
+		m_daily = "SAATLİK GÖREVLER", m_collection = "KOLEKSİYON", m_shop = "MAĞAZA",
+		quest_button = "GÖREVLER", quest_reset = "Yenilenmesine %s", shop_soon = "Yakında gelecek",
 		daily_tip = "Her saat 3 görev otomatik başlar. Üçünü bitir, sandığı aç.",
 		chest_title = "Saatlik Sandık", chest_tip = "%d/3 görev bitti. İçinde para, bazen nadir bir boya!",
 		chest_open = "AÇ!", chest_claimed = "Açıldı", chest_locked = "Bu saatin 3 görevini tamamla", chest_already = "Yeni sandık saat başında!",
@@ -1479,7 +1481,7 @@ return {
 		p_dock_tanks = "TANKS", p_dock_bots = "MY BOTS", p_dock_rebirth = "REBIRTH", p_dock_cos = "SKINS", p_dock_index = "INDEX",
 		p_title_rebirth = "REBIRTH", p_title_tanks = "TANKS", p_title_cos = "SKINS & EFFECTS", p_title_bots = "ROBOT BASE",
 		p_title_index = "ROBOT INDEX", p_title_rewards = "PLAYTIME REWARDS", p_title_weekly = "WEEKLY LOGIN",
-		p_rewards_in = "REWARDS %s", p_rewards_claim = "CLAIM REWARD!", p_rewards_done = "REWARDS ✓", p_weekly_btn = "WEEKLY",
+		p_rewards_button = "REWARDS", p_rewards_in = "REWARDS %s", p_rewards_claim = "CLAIM REWARD!", p_rewards_done = "REWARDS ✓", p_weekly_btn = "WEEKLY",
 		p_rb_count = "Rebirths: %d", p_rb_power = "Power: %s / %s", p_rb_mult = "Multiplier: x%s → x%s",
 		p_rb_cashmult = "Power Gold bonus: x%s", p_rb_go = "REBIRTH!", p_rb_need = "%s MORE POWER NEEDED",
 		p_rb_reset = "Earn power from deliveries and rewards. Rebirth resets power. You keep your tanks, skins, robots, base and premium.",
@@ -1541,7 +1543,7 @@ return {
 		p_dock_tanks = "TANKLAR", p_dock_bots = "ROBOTLARIM", p_dock_rebirth = "REBIRTH", p_dock_cos = "KOZMETİK", p_dock_index = "INDEX",
 		p_title_rebirth = "REBIRTH", p_title_tanks = "TANKLAR", p_title_cos = "SKİN VE EFEKTLER", p_title_bots = "ROBOT ÜSSÜ",
 		p_title_index = "ROBOT INDEX", p_title_rewards = "OYNAMA ÖDÜLLERİ", p_title_weekly = "HAFTALIK GİRİŞ",
-		p_rewards_in = "ÖDÜLLER %s", p_rewards_claim = "ÖDÜL AL!", p_rewards_done = "ÖDÜLLER ✓", p_weekly_btn = "HAFTALIK",
+		p_rewards_button = "ÖDÜLLER", p_rewards_in = "ÖDÜLLER %s", p_rewards_claim = "ÖDÜL AL!", p_rewards_done = "ÖDÜLLER ✓", p_weekly_btn = "HAFTALIK",
 		p_rb_count = "Rebirth: %d", p_rb_power = "Güç: %s / %s", p_rb_mult = "Çarpan: x%s → x%s",
 		p_rb_cashmult = "Güç Gold bonusu: x%s", p_rb_go = "REBIRTH!", p_rb_need = "%s GÜÇ DAHA GEREK",
 		p_rb_reset = "Robot teslimlerinden ve ödüllerden güç kazan. Rebirth gücü sıfırlar. Tank, kaplama, robot, üs ve premium kalır.",
@@ -6026,27 +6028,34 @@ function ProgressService.ClaimIndex(player, pct)
 end
 
 ---------------------------------------------------------------- saniyelik döngü
-local function tick(player)
-	local data = DataService.Get(player)
-	if not data then
-		return
-	end
+local function isMoving(player)
 	local char = player.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if not root or not hum or hum.Health <= 0 then
 		previous[player] = nil
-		return
+		return false
 	end
 	local pos = Vector3.new(root.Position.X, 0, root.Position.Z)
 	local distance = previous[player] and (pos - previous[player]).Magnitude or 0
 	previous[player] = pos
-	local moving = distance >= 1 and distance <= 100 and not root.Anchored
-	if not moving then return end
-	ProgressService.OnActive(player)
+	return distance >= 1 and distance <= 100 and not root.Anchored
+end
+
+function ProgressService.Tick(player)
+	local data = DataService.Get(player)
+	if not data then return end
+
+	-- Oynama süresi karaktere bağlı değil. Gelir, ısınma ve sürüş XP'si hareket ister.
 	rollPlaytimeDay(data)
 	data.Playtime.Seconds = data.Playtime.Seconds + 1
 	data.TotalPlaytime = data.TotalPlaytime + 1
+	player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
+	if isMoving(player) then
+		ProgressService.OnActive(player)
+	end
+	player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
+
 	if ProgressService.HasPass(player, "autogift") then
 		autoClaim(player, data)
 	else
@@ -6056,11 +6065,6 @@ local function tick(player)
 				break
 			end
 		end
-	end
-
-	if data.Playtime.Seconds % 2 == 0 then
-		player:SetAttribute("ActiveSeconds", data.Playtime.Seconds)
-		player:SetAttribute("ActiveBank", math.floor(data.Base.Bank))
 	end
 end
 
@@ -6073,7 +6077,7 @@ function ProgressService.Start()
 		while true do
 			task.wait(1)
 			for _, player in ipairs(Players:GetPlayers()) do
-				local ok, err = pcall(tick, player)
+				local ok, err = pcall(ProgressService.Tick, player)
 				if not ok then
 					warn("[Progress] " .. tostring(err))
 				end
@@ -9057,6 +9061,7 @@ local state = nil
 local openName = nil
 
 ---------------------------------------------------------------- yardımcılar
+local Hud = require(script.Parent:WaitForChild("RescueHud"))
 local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -9279,13 +9284,16 @@ toastFn = function(msg,good)
 end
 
 local renderers = {}
+local showSheet
 local function openPanel(name)
+	local fresh = name ~= openName or not panel.Visible
 	openName = name
 	if not name or not state then
 		panel.Visible = false
 		return
 	end
 	clear(content)
+	showSheet(name == "shop" or name == "daily", fresh, name == "shop")
 	panel.Visible = true
 	local main = player.PlayerGui:FindFirstChild("RescueRobotUI")
 	if main then
@@ -9308,6 +9316,7 @@ end)
 closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -14, 0, 10)
 closeBtn.TextColor3 = TH.text
+showSheet = Hud.bindSheet(panel,make("UIScale",{},panel),closeBtn,content)
 
 -- Aynı düğmeye ikinci tıklama paneli kapatır.
 -- (Eski hali `x and nil or y` idi; bu her zaman y döndüğü için panel hiç kapanmıyordu.
@@ -9320,20 +9329,32 @@ local function togglePanel(name)
 	end
 end
 
-local dailyBtn = button(drawer.Parent.Parent:WaitForChild("RewardCol"), lang == "tr" and "GÖREVLER" or "QUESTS", TH.yellow, UDim2.fromOffset(200, 48), function()
+local rc = drawer.Parent.Parent:WaitForChild("RewardCol")
+local dailyBtn = button(rc, L("quest_button"), TH.purple, UDim2.fromOffset(102,91), function()
 	togglePanel("daily")
 end)
-dailyBtn.LayoutOrder = 3
-local dailyDot = make("Frame", { Name = "Notice", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = TH.red, Visible = false }, dailyBtn)
-corner(dailyDot, 9)
+Hud.tile(dailyBtn,"daily",3,true)
+local dailyDot = Hud.notice(dailyBtn)
+local questClock = Hud.clock(dailyBtn)
+local resetLabel
+local function updateQuestClock()
+	local q = state and state.rewards and state.rewards.quests
+	if not q then return end
+	local left = math.max(0, math.ceil(q.resetAt - workspace:GetServerTimeNow()))
+	local time = string.format("%02d:%02d", math.floor(left/60), left%60)
+	questClock.Text = time
+	if openName == "daily" and resetLabel then
+		resetLabel.Text = L("quest_reset", time)
+	end
+end
+player:GetAttributeChangedSignal("ActiveSeconds"):Connect(updateQuestClock)
 button(menu, L("m_collection"), TH.purple, UDim2.fromOffset(200, 48), function()
 	togglePanel("collection")
 end)
-local shopBtn = button(drawer.Parent.Parent:WaitForChild("ShopDock"), L("m_shop"), TH.green, UDim2.fromScale(1,1), function()
+local shopBtn = button(rc, L("m_shop"), TH.orange, UDim2.fromOffset(102,91), function()
 	togglePanel("shop")
 end)
--- Mağaza erişimi menüde sabit kalır; satış içeriği henüz gösterilmez.
-shopBtn.Visible = true
+Hud.tile(shopBtn,"shop",2,true)
 
 ---------------------------------------------------------------- GÜNLÜK
 renderers.daily = function()
@@ -9344,7 +9365,10 @@ renderers.daily = function()
 	if not q then
 		return
 	end
-	text(content, { Size = UDim2.new(1, 0, 0, 26), Font = FONT_REG, TextSize = 17, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("daily_tip") .. "    🔑 " .. tostring(player:GetAttribute("MarsKeys") or 0) })
+	resetLabel = text(content, { Name = "Reset", Position = UDim2.fromOffset(532,0), Size = UDim2.fromOffset(228,26),
+		TextXAlignment = Enum.TextXAlignment.Right, TextSize = 18, TextColor3 = TH.cyan })
+	updateQuestClock()
+	text(content, { Size = UDim2.fromOffset(528,26), Font = FONT_REG, TextSize = 15, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("daily_tip") .. "    🔑 " .. tostring(player:GetAttribute("MarsKeys") or 0) })
 	for i, item in ipairs(q.list) do
 		local def = Config.Quests[item.id]
 		local done = item.progress >= item.goal
@@ -9374,10 +9398,10 @@ renderers.daily = function()
 		end
 	end
 	-- sandık
-	local chest = make("Frame", { Position = UDim2.new(0, 0, 1, -110), Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = TH.bg }, content)
+	local chest = make("Frame", { Position = UDim2.new(0, 0, 1, -104), Size = UDim2.new(1, 0, 0, 100), BackgroundColor3 = TH.bg }, content)
 	corner(chest, 14)
 	stroke(chest, TH.yellow, 2)
-	text(chest, { Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -260, 0, 34), Font = FONT_TITLE, TextSize = 26, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = "🎁 " .. L("chest_title") })
+	text(chest, { Position = UDim2.fromOffset(20, 10), Size = UDim2.new(1, -260, 0, 34), Font = FONT_TITLE, TextSize = 26, TextColor3 = TH.yellow, TextXAlignment = Enum.TextXAlignment.Left, Text = L("chest_title") })
 	text(chest, { Position = UDim2.fromOffset(20, 48), Size = UDim2.new(1, -260, 0, 44), Font = FONT_REG, TextSize = 16, TextColor3 = TH.muted, TextXAlignment = Enum.TextXAlignment.Left, Text = L("chest_tip", q.done) })
 	local label, color = L("chest_open"), TH.yellow
 	if q.chest then
@@ -9385,7 +9409,7 @@ renderers.daily = function()
 	elseif q.done < 3 then
 		label, color = q.done .. "/3", TH.gray
 	end
-	local b = button(chest, label, color, UDim2.fromOffset(200, 60), function()
+	local b = button(chest, label, color, UDim2.fromOffset(200, 76), function()
 		invoke("ClaimChest")
 	end)
 	b.AnchorPoint = Vector2.new(1, 0.5)
@@ -9498,11 +9522,12 @@ end
 renderers.shop = function()
 	panelTitle.Text = L("m_shop")
 	panelStroke.Color = TH.green
-	local coming = lang == "tr" and "Yakında gelecek" or "Coming soon"
-	local card = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -36, 0, 112), BackgroundColor3 = TH.card }, content)
-	corner(card, 18)
+	local card = make("Frame", { Size = UDim2.fromScale(1,1), BackgroundColor3 = TH.card }, content)
+	corner(card, 12)
 	stroke(card, TH.cyan, 2)
-	text(card, { Size = UDim2.fromScale(1, 1), Font = FONT_TITLE, TextSize = 28, TextColor3 = TH.cyan, Text = "✦  " .. coming .. "  ✦" })
+	Hud.shopArt(card)
+	text(card, { Position = UDim2.fromScale(0,0.67), Size = UDim2.new(1,0,0,54),
+		Font = FONT_TITLE, TextSize = 36, TextColor3 = TH.yellow, Text = L("shop_soon") })
 end
 
 ---------------------------------------------------------------- görevde batarya doldurma (yalnız ürün ID'si girildiyse)
@@ -9794,7 +9819,7 @@ local function applyState(s)
 	end
 	local q = s.rewards and s.rewards.quests
 	dailyDot.Visible = q ~= nil and q.done >= 3 and not q.chest
-	shopBtn.Visible = true
+	updateQuestClock()
 end
 Remotes:WaitForChild("State").OnClientEvent:Connect(applyState)
 task.spawn(function()
@@ -11037,6 +11062,7 @@ local FONT_REG = Enum.Font.Gotham
 local FONT_TITLE = (lang == "tr") and Enum.Font.GothamBlack or Enum.Font.FredokaOne
 
 ---------------------------------------------------------------- yardımcılar
+local Hud = require(script.Parent:WaitForChild("RescueHud"))
 local stylePanel = require(script.Parent:WaitForChild("OrbitPanel"))
 local function make(class, props, parent)
 	local inst = Instance.new(class)
@@ -11145,7 +11171,7 @@ local function f2(v)
 end
 local function mmss(sec)
 	sec = math.max(0, math.floor(sec))
-	return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
+	return string.format("%02d:%02d", math.floor(sec / 60), sec % 60)
 end
 local function pctText(p)
 	if lang == "tr" then
@@ -11435,7 +11461,7 @@ local function closePanel(instant)
 	spinRemove("panel")
 	closeToken = closeToken + 1
 	local my = closeToken
-	if instant then
+	if instant or content.Parent:IsA("ScrollingFrame") then
 		panel.Visible = false
 		clear(content)
 		return
@@ -11449,6 +11475,7 @@ local function closePanel(instant)
 	end)
 end
 
+local showSheet
 local function openPanel(name)
 	local meta = PANELS[name]
 	if not meta then
@@ -11470,8 +11497,10 @@ local function openPanel(name)
 	end
 	panelStroke.Color = meta.color
 	panelTitle.Text = L(meta.title)
+	local sheet = name == "rewards" or name == "weekly"
+	showSheet(sheet, fresh)
 	panel.Visible = true
-	if fresh then
+	if fresh and not sheet then
 		panelScale.Scale = 0.9
 		TweenService:Create(panelScale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
@@ -11491,6 +11520,7 @@ local closeBtn = button(panel, L("close"), TH.red, UDim2.fromOffset(52, 52), fun
 end)
 closeBtn.AnchorPoint = Vector2.new(1, 0)
 closeBtn.Position = UDim2.new(1, -14, 0, 10)
+showSheet = Hud.bindSheet(panel,panelScale,closeBtn,content)
 
 gui:GetAttributeChangedSignal("CloseProgress"):Connect(function()
 	closePanel(false)
@@ -12100,8 +12130,6 @@ local function playSeconds()
 end
 local rwRefs = nil
 builders.rewards = function(c)
-	local m = M()
-	local pt = m.playtime or { claimed = {} }
 	rwRefs = { cards = {} }
 	rwRefs.head = text(c, { Size = UDim2.fromOffset(760, 26), TextSize = 18, TextColor3 = TH.cyan, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
 	for i, r in ipairs(Config.PlaytimeRewards) do
@@ -12236,7 +12264,7 @@ local function addDot(btn)
 	corner(d, 7)
 	return d
 end
-local rewardsBtn, rewardsStroke, weeklyDot, rewardsPulse = nil, nil, nil, nil
+local rewardsBtn, rewardClock, weeklyDot
 local function updateRewardButtons()
 	if not rewardsBtn then
 		return
@@ -12244,10 +12272,9 @@ local function updateRewardButtons()
 	local m = M()
 	local cl = m.playtime and m.playtime.claimed or {}
 	local secs = playSeconds()
-	local ready, bestLeft, allDone = false, nil, true
+	local ready, bestLeft = false, nil
 	for i, r in ipairs(Config.PlaytimeRewards) do
 		if not cl[i] then
-			allDone = false
 			local left = r.Minutes * 60 - secs
 			if left <= 0 then
 				ready = true
@@ -12257,24 +12284,8 @@ local function updateRewardButtons()
 		end
 	end
 	rewardsBtn.Notice.Visible = ready
-	if ready then
-		setBtn(rewardsBtn, L("p_rewards_claim"), TH.yellow)
-		if not rewardsPulse then
-			rewardsPulse = TweenService:Create(rewardsStroke, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Thickness = 5 })
-			rewardsPulse:Play()
-		end
-	else
-		if rewardsPulse then
-			rewardsPulse:Cancel()
-			rewardsPulse = nil
-			rewardsStroke.Thickness = 0
-		end
-		if bestLeft then
-			setBtn(rewardsBtn, L("p_rewards_in", mmss(bestLeft)), TH.card)
-		else
-			setBtn(rewardsBtn, L("p_rewards_done"), TH.gray)
-		end
-	end
+	rewardClock.Text = ready and L("p_rw_claim") or (bestLeft and mmss(bestLeft) or "✓")
+	rewardClock.TextColor3 = ready and TH.yellow or TH.cyan
 	if weeklyDot then
 		weeklyDot.Visible = (m.weekly ~= nil and m.weekly.available == true)
 	end
@@ -12308,7 +12319,6 @@ task.spawn(function()
 	local drawer = menu:WaitForChild("Drawer")
 	local dock = drawer:WaitForChild("ProgressDock")
 	local quick = menu:WaitForChild("Quick")
-	local Hud = require(script.Parent:WaitForChild("RescueHud"))
 	local defs = {
 		{ "tanks", "p_dock_tanks", TH.orange },
 		{ "bots", "p_dock_bots", TH.green },
@@ -12329,20 +12339,17 @@ task.spawn(function()
 		dockDots[d[1]] = addDot(b)
 	end
 	local rc = main:WaitForChild("RewardCol")
-	rewardsBtn = button(rc, L("p_rewards_done"), TH.gray, UDim2.fromOffset(200, 56), function()
+	rewardsBtn = button(rc, L("p_rewards_button"), TH.yellow, UDim2.fromOffset(102,91), function()
 		toggle("rewards")
 	end)
-	addDot(rewardsBtn)
-	rewardsBtn.LayoutOrder = 1
-	fit(rewardsBtn, 20, 10)
-	rewardsStroke = stroke(rewardsBtn, TH.text, 0)
-	local wb = button(rc, L("p_weekly_btn"), TH.cyan, UDim2.fromOffset(200, 56), function()
+	Hud.tile(rewardsBtn,"rewards",4,true)
+	Hud.notice(rewardsBtn)
+	rewardClock = Hud.clock(rewardsBtn)
+	local wb = button(rc, L("p_weekly_btn"), TH.cyan, UDim2.fromOffset(102,91), function()
 		toggle("weekly")
 	end)
-	wb.LayoutOrder = 2
-	fit(wb, 20, 10)
-	weeklyDot = addDot(wb)
-	weeklyDot.Position = UDim2.new(1, -6, 0, 6)
+	Hud.tile(wb,"weekly",1,true)
+	weeklyDot = Hud.notice(wb)
 	updateRewardButtons()
 	updateDots()
 end)
@@ -12556,14 +12563,19 @@ task.spawn(function()
 	end
 end)
 
--- saniyelik döngü: geri sayımlar ve banka
+-- Sunucunun saniyesini ikinci bir bekleme döngüsüne bağlama.
+player:GetAttributeChangedSignal("ActiveSeconds"):Connect(function()
+	updateRewardButtons()
+	if current == "rewards" then live.rewards() end
+end)
+
+-- Diğer geri sayımlar ve banka
 task.spawn(function()
 	while true do
 		task.wait(1)
 		if state then
-			updateRewardButtons()
 			updateDots()
-			if current and live[current] then
+			if current and current ~= "rewards" and live[current] then
 				live[current]()
 			end
 		end
@@ -12571,6 +12583,7 @@ task.spawn(function()
 end)
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002B"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
 local Hud = {}
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local ink = Color3.fromRGB(16, 24, 47)
 local white = Color3.fromRGB(249, 253, 255)
@@ -12611,10 +12624,28 @@ local function symbol(parent, glyph, size)
 	})
 end
 
-function Hud.tile(button, key, slot)
-	local x = ((slot - 1) % 2) * 112
-	local y = math.floor((slot - 1) / 2) * 102
-	button.Position = UDim2.fromOffset(x, y)
+local function storefront(parent)
+	block(parent,51,35,50,36,ink,5)
+	block(parent,51,39,40,21,white,3)
+	block(parent,59,42,11,17,ink,2)
+	block(parent,41,38,12,9,ice,2)
+	block(parent,51,19,58,20,ink,5)
+	for i = -2,2 do
+		block(parent,51+i*10,19,10,14,i%2==0 and white or Color3.fromRGB(255,101,67),4)
+	end
+end
+
+function Hud.tile(button, key, slot, responsive)
+	local function place()
+		local index = slot - 1
+		local columns = 2
+		if responsive and button.Parent.Size.X.Offset > 214 then
+			columns = 4
+		end
+		button.Position = UDim2.fromOffset((index % columns)*112, math.floor(index/columns)*102)
+	end
+	place()
+	if responsive then button.Parent:GetPropertyChangedSignal("Size"):Connect(place) end
 	button.Size = UDim2.fromOffset(102, 91)
 	button.Name = key
 	border(button, ink, 3)
@@ -12624,7 +12655,35 @@ function Hud.tile(button, key, slot)
 	title.TextScaled = true
 	build(title, "UITextSizeConstraint", { MinTextSize = 9, MaxTextSize = 16 })
 	button.TextTransparency = 1
-	if key == "garage" then
+	if key == "shop" then
+		storefront(button)
+	elseif key == "daily" or key == "weekly" then
+		local calendar = key == "weekly"
+		block(button,51,32,calendar and 50 or 40,44,ink,7)
+		block(button,51,34,calendar and 42 or 32,31,white,4)
+		if calendar then
+			for _,x0 in ipairs({38,64}) do block(button,x0,12,6,12,ice) end
+			for i = 0,5 do
+				block(button,39+(i%3)*12,28+math.floor(i/3)*12,8,8,i==4 and button.BackgroundColor3 or ink,2)
+			end
+		else
+			block(button,51,13,20,9,ice,4)
+			for i = 0,2 do
+				block(button,41,25+i*9,5,5,button.BackgroundColor3)
+				block(button,55,25+i*9,15,4,ink)
+			end
+		end
+	elseif key == "rewards" then
+		for _,side in ipairs({-1,1}) do
+			local loop = block(button,51+10*side,16,17,10,ice,5,-side*30)
+			border(loop,ink,3)
+		end
+		block(button,51,37,44,32,ink,5)
+		block(button,51,39,36,20,white,2)
+		block(button,51,26,54,14,ink,4)
+		block(button,51,26,46,6,white,2)
+		block(button,51,35,9,30,button.BackgroundColor3,2)
+	elseif key == "garage" then
 		block(button, 51, 35, 52, 36, ink, 6)
 		block(button, 51, 37, 38, 30, white, 3)
 		for i = 0, 2 do
@@ -12660,6 +12719,109 @@ function Hud.tile(button, key, slot)
 	end
 end
 
+function Hud.clock(button)
+	local pill = block(button,51,100,90,24,ink,9)
+	local label = symbol(pill,"",18)
+	label.TextColor3 = ice
+	return label
+end
+
+function Hud.notice(button)
+	local dot = block(button,97,5,23,23,Color3.fromRGB(242,58,81),12)
+	dot.Name, dot.Visible, dot.ZIndex = "Notice",false,3
+	border(dot,white,2)
+	symbol(dot,"!",17)
+	return dot
+end
+
+function Hud.shopArt(card)
+	local sign = block(card,0,0,102,64,Color3.fromRGB(255,194,58),12)
+	sign.Position = UDim2.fromScale(0.5,0.41)
+	border(sign,ink,3)
+	storefront(sign)
+	local scale = build(sign,"UIScale",{})
+	local function fit()
+		scale.Scale = math.clamp(card.Parent.Size.Y.Offset/190,0.6,2.3)
+	end
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+	for _,side in ipairs({-1,1}) do
+		for i=0,2 do
+			local dash = block(card,0,0,32,7,i==1 and white or ice,4,side*(i-1)*29)
+			dash.Position = UDim2.new(0.5,side*(154+10*(i%2)),0.41,(i-1)*36)
+		end
+	end
+end
+
+-- Aynı sabit başlık, kaydırılabilir gövde ve güvenli ekran alanı.
+-- Eski paneller kendi içerik ölçülerini ve animasyonlarını korur.
+function Hud.bindSheet(panel, scale, close, content)
+	local gui = panel.Parent
+	local rootScale = gui:FindFirstChildOfClass("UIScale")
+	local scroll = build(panel,"ScrollingFrame",{
+		Name="Cards", BackgroundTransparency=1, BorderSizePixel=0, Visible=false,
+		Position=UDim2.fromOffset(8,70), Size=UDim2.new(1,-16,1,-78),
+		CanvasSize=UDim2.fromOffset(0,432), ScrollingDirection=Enum.ScrollingDirection.Y,
+		ScrollBarThickness=5, ScrollBarImageColor3=ice,
+	})
+	local normalSize,normalPos = content.Size,content.Position
+	local closeSize,closePos = close.Size,close.Position
+	local shop,slide
+	local function resize()
+		if not scroll.Visible then return end
+		local screen = gui.AbsoluteSize
+		-- Telefonda altta, tablette iki yanda kontrol alanı bırak.
+		local touch = UserInputService.TouchEnabled
+		local tablet = touch and screen.Y >= 450
+		local bottom = 0
+		local width = screen.X-24
+		if tablet and screen.X >= 980 then
+			width = screen.X-440
+		elseif touch then
+			bottom = tablet and 216 or 110
+		end
+		local unit = math.max(0.1,math.min(width/800, math.clamp(screen.Y/570,0.72,1.15)))
+		local height = math.min(510,(screen.Y-bottom-16)/unit)
+		scale.Scale = unit / math.max(rootScale.Scale,0.01)
+		panel.Size = UDim2.fromOffset(800,height)
+		if slide then slide:Cancel() end
+		panel.Position = UDim2.new(0.5,0,0.5,-bottom/(2*rootScale.Scale))
+		-- Mağaza kartı tek ekrana sığar, uzun listelerde başlık sabit kalır.
+		local body = shop and height-94 or 416
+		content.Size = UDim2.fromOffset(760,body)
+		scroll.CanvasSize = UDim2.fromOffset(0,body+16)
+		local hit = math.max(52,math.ceil(45/unit))
+		close.Size = UDim2.fromOffset(hit,hit)
+		close.Position = UDim2.new(1,-14,0,math.max(0,34-hit/2))
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
+	rootScale:GetPropertyChangedSignal("Scale"):Connect(resize)
+	return function(enabled,fresh,isShop)
+		shop = isShop
+		if enabled then
+			scroll.Visible = true
+			content.Parent = scroll
+			content.Position = UDim2.fromOffset(12,8)
+			resize()
+			if fresh then
+				scroll.CanvasPosition = Vector2.new()
+				local target = panel.Position
+				panel.Position = target + UDim2.fromOffset(0,8)
+				slide = TweenService:Create(panel,TweenInfo.new(0.14,Enum.EasingStyle.Quad),{Position=target})
+				slide:Play()
+			end
+		elseif scroll.Visible then
+			if slide then slide:Cancel() end
+			scroll.Visible = false
+			content.Parent = panel
+			content.Size,content.Position = normalSize,normalPos
+			panel.Size,panel.Position = UDim2.fromOffset(800,500),UDim2.fromScale(0.5,0.53)
+			close.Size,close.Position = closeSize,closePos
+			scale.Scale = 1
+		end
+	end
+end
+
 function Hud.mount(gui, menu, quick, stats, scale)
 	local function box(parent,name,w,h)
 		return build(parent,"Frame",{Name=name,Size=UDim2.fromOffset(w,h),BackgroundTransparency=1})
@@ -12676,11 +12838,8 @@ function Hud.mount(gui, menu, quick, stats, scale)
 	border(drawer,ice,2)
 	grid(drawer,"ProgressDock",3,12)
 	grid(drawer,"Extras",1,168)
-	local top = box(gui,"RewardCol",474,46)
-	top.AnchorPoint,top.Position = Vector2.new(0.5,0),UDim2.new(0.5,0,0,8)
-	build(top,"UIGridLayout",{CellSize=UDim2.fromOffset(150,46),CellPadding=UDim2.fromOffset(12,0),SortOrder=Enum.SortOrder.LayoutOrder})
-	local shop = box(gui,"ShopDock",140,56)
-	shop.AnchorPoint,shop.Position = Vector2.new(1,0.5),UDim2.new(1,-14,0.43,0)
+	local top = box(gui,"RewardCol",438,112)
+	top.AnchorPoint = Vector2.new(0.5,0)
 	local toggle = build(menu,"TextButton",{Name="More",Size=UDim2.fromOffset(45,80),
 		Position=UDim2.new(0,222,0.5,-40),BackgroundColor3=Color3.fromRGB(38,104,209),Text=""})
 	round(toggle,14)
@@ -12697,6 +12856,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 		end
 	end
 	local function expand(value)
+		top.Visible = menu.Visible and not value
 		if slide then slide:Cancel() end
 		open = value
 		arrow.Text = open and "‹" or "›"
@@ -12705,7 +12865,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 			drawer.Visible = true
 		end
 		slide = TweenService:Create(drawer,TweenInfo.new(0.2,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{
-			Position=UDim2.new(0,open and 280 or 237,0.5,0),BackgroundTransparency=open and 0.06 or 1})
+			Position=UDim2.new(0,open and (235 + toggle.Size.X.Offset) or 237,0.5,0),BackgroundTransparency=open and 0.06 or 1})
 		slide.Completed:Once(function(status)
 			if status == Enum.PlaybackState.Completed and not open then drawer.Visible = false end
 		end)
@@ -12721,25 +12881,36 @@ function Hud.mount(gui, menu, quick, stats, scale)
 	end)
 	toggle.Activated:Connect(function() expand(not open) end)
 	menu.Size = UDim2.fromOffset(214,193)
-	local ms,ss,ts,rs = build(menu,"UIScale",{}),build(stats,"UIScale",{}),build(top,"UIScale",{}),build(shop,"UIScale",{})
+	local ms,ss,ts = build(menu,"UIScale",{}),build(stats,"UIScale",{}),build(top,"UIScale",{})
 	local function layout()
 		local screen = gui.AbsoluteSize
 		local w,h = screen.X,screen.Y
 		local unit = math.clamp(math.min(w/1140,h/720),0.59,1.1)
-		local touch = game:GetService("UserInputService").TouchEnabled
+		local touch = UserInputService.TouchEnabled
 		local blocked = false
 		for _,p in ipairs(panels) do if p.Visible then blocked=true end end
 		menu.Visible = not blocked and not menu:GetAttribute("InRun")
-		top.Visible,shop.Visible = menu.Visible,menu.Visible
+		top.Visible = menu.Visible and not open
 		if not menu.Visible and open then expand(false) end
 		stats.Visible = not blocked
 		local u = math.max(scale.Scale,0.01)
 		ms.Scale = math.min(unit,math.max(0.1,(w-32)/475))/u
+		toggle.Size = UDim2.fromOffset(math.max(45,math.ceil(45/(ms.Scale*u))),80)
+		if open then expand(true) end
 		ss.Scale = math.min(unit,w/580)/u
-		ts.Scale = math.max(0.1,math.min(unit,(w-24)/478))/u
-		rs.Scale = unit/u
+		ts.Scale = math.clamp(math.min(w/1250,h/790),0.56,0.96)/u
+		if h >= 480 and w >= 850 then
+			-- Geniş ekranda dünya tabelası ortada, bildirimler sağ altta kalır.
+			top.Size = UDim2.fromOffset(214,214)
+			top.AnchorPoint = Vector2.new(1,0.5)
+			top.Position = UDim2.new(1,-12/u,0.40,0)
+		else
+			top.Size = UDim2.fromOffset(438,112)
+			top.AnchorPoint = Vector2.new(0.5,0)
+			top.Position = UDim2.new(0.5,0,0,10/u)
+		end
 		menu.Position = UDim2.new(0,12/u,0.5,-(touch and 28 or 10)/u)
-		local inset = touch and w>h and math.min(124,w*0.18) or 10
+		local inset = touch and w>h and (h>=450 and 222 or 124) or 10
 		stats.Position = UDim2.new(0,inset/u,1,-(touch and w<=h and 140 or 10)/u)
 	end
 	for _,pair in ipairs({{"RescueRobotUI","MainPanel"},{"RescueRobotUI","Summary"},{"RescueProgress","ProgressPanel"},{"RescueExtras","ExtrasPanel"}}) do
@@ -13505,6 +13676,47 @@ return function(t)
 	local ProgressService = require(game:GetService("ServerScriptService").Server.Services.ProgressService)
 	local expect = t.expect
 	local N = 20000
+
+	t.test("idle playtime and respawn count without active income", function()
+		local services = game.ServerScriptService.Server.Services
+		local folder = Instance.new("Folder")
+		services.DataService:Clone().Parent = folder
+		services.ProgressService:Clone().Parent = folder
+		local progress = require(folder.ProgressService)
+		local data = {
+			Base = { Bank = 7 }, TotalPlaytime = 40,
+			Playtime = { Day = -1, Seconds = 100, Claimed = { ["1"] = true } },
+		}
+		require(folder.DataService).Get = function() return data end
+		progress.OnActive = function() data.Base.Bank = data.Base.Bank + 1 end
+		local root = { Position = Vector3.new() }
+		local hum = { Health = 100 }
+		local player = {
+			Character = {
+				FindFirstChild = function() return root end,
+				FindFirstChildOfClass = function() return hum end,
+			},
+			SetAttribute = function(self, key, value) self[key] = value end,
+		}
+		for _ = 1, 15 do progress.Tick(player) end
+		expect.equal(data.Playtime.Seconds, 15)
+		expect.equal(next(data.Playtime.Claimed), nil)
+		expect.equal(player.ActiveSeconds, 15)
+		expect.equal(data.TotalPlaytime, 55)
+		expect.equal(data.Base.Bank, 7)
+		root.Position = Vector3.new(5, 0, 0)
+		progress.Tick(player)
+		expect.equal(player.ActiveBank, 8)
+		hum.Health = 0
+		root.Position = Vector3.new(10, 0, 0)
+		progress.Tick(player)
+		player.Character = nil
+		progress.Tick(player)
+		expect.equal(player.ActiveSeconds, 18)
+		expect.equal(data.TotalPlaytime, 58)
+		expect.equal(player.ActiveBank, 8)
+		folder:Destroy()
+	end)
 
 	-- Zorlanan nadirlik aynen döner ve robot o nadirlikten olur.
 	t.test("forced rarity is respected", function()
