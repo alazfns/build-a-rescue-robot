@@ -1,3 +1,7 @@
+## 16 Aralık 2026 · [yagiz] Sonraki geliştirmeler
+
+[Görev listesine](ensonyagizyapilanlar.md#yapılacaklar) grafik, envanter, robot taşıma animasyonu ve üs geliştirmeleri eklendi. Yerleştirme önizlemesi ve robot bilgi kartı ayrı öneriler olarak kaydedildi. Altı madde de açık. Bu turda yalnızca belgeler güncellendi.
+
 ## 16 Aralık 2026 · [yagiz] Görselli robot envanteri
 
 - [x] Alt çubuk artık robotların kendi modellerini gösteriyor. Seçilen kutu altın çerçeveli. Tek robot için adet rozeti gizli. Boş yuvalar yer kaplamıyor.

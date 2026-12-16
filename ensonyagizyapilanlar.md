@@ -104,6 +104,20 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 
 ### Yapılacaklar
 
+#### Yağız’ın istediği geliştirmeler
+
+- [ ] **Grafik geliştirmesi** — Koloni ve Mars’ta ışığı, malzemeleri ve renkleri iyileştir. Düşük grafik ayarında da yollar ve hedefler seçilebilsin. Aynı rotada önceki ve yeni FPS değerlerini karşılaştır.
+- [ ] **Envanter geliştirmesi** — Robot görsellerini ve adetleri küçük ekranlarda daha okunaklı yap. Sayfa oklarının dokunma alanını genişlet. Beşten fazla robot türüyle seçim ve sayfa geçişini kontrol et.
+- [ ] **Robotu elde tutma animasyonu** — Envanterden seçilen robotu karakterin ellerine hizala. Alma, yürürken taşıma ve standa bırakma geçişlerini canlandır. Seçim iptalinde ve araca binince animasyonu durdur.
+- [ ] **Üs geliştirmesi** — Robot stantlarını, kat girişlerini ve para toplama alanını daha kolay ayırt edilir hale getir. Tüm katlarda yürüyüş yolunu ve kamera görüşünü açık tut.
+
+#### Codex önerileri
+
+- [ ] **Yerleştirme önizlemesi** — Elde robot varken yakındaki uygun standı aydınlat. Dolu veya kilitli standı ayrı bir simgeyle belirt.
+- [ ] **Robot bilgi kartı** — Fareyle üzerine gelince veya telefonda basılı tutunca robotun adını ve saniyelik gelirini göster. Kart kapanınca alt çubuk sade kalsın.
+
+#### Önceki turdan kalan kontroller
+
 - [ ] **Test edilmedi** — İki ayrı istemciyle karşılıklı arsa ziyareti ve izinler, sekiz oyuncu yükü, gerçek yeniden bağlanma.
 - [ ] **Test edilmedi** — Fiziksel telefon ve tablette çift parmak zoom, uzun süreli FPS ve düşük donanım. Tüm araç ve kozmetik kombinasyonlarının görsel kontrolü.
 - [ ] **Test edilmedi** — Bütün rotaları elle sürme, gerçek gece yarısı, canlı ödeme ve kalıcı veri deposu. Otomatik seferlerde karakter hedeflere taşındı, test profilleri bellekte tutuldu.
