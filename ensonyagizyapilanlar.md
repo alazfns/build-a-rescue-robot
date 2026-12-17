@@ -1,5 +1,10 @@
 # Yağız • Koloni ve Mars | 14 Aralık 2026
 
+## 17 Aralık 2026 · [yagiz] Dolu üslerde istemci yükü
+
+- [x] Test edildi — Stand komutları yalnız oyuncunun arsasında güncelleniyor. RobotCarry oyuncu listesini her karede kopyalamıyor. Boşta duran oyuncular için kol ve gövde araması atlanıyor.
+
+
 ## 17 Aralık 2026 · Son kontrol ve Alaz’a notlar
 
 - [x] Üç kumulda önceki ve yeni sürüm karşılaştırıldı. Başlangıç aracı tüm geçişleri tamamladı. PC’de iki sürüm de yaklaşık 60 FPS verdi. [Ölçümler](TEST.md).

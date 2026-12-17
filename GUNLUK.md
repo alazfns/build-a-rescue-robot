@@ -1,3 +1,9 @@
+## 17 Aralık 2026 · [yagiz] Dolu üslerde istemci yükü
+
+- [x] Test edildi — Stand komutları yalnız oyuncunun arsasında güncelleniyor. RobotCarry oyuncu listesini her karede kopyalamıyor. Boşta duran oyuncular için kol ve gövde araması atlanıyor.
+
+[Ölçümler ve sınırlar](TEST.md)
+
 ## 17 Aralık 2026 · [codex] V1 · İki istemcili Studio testi
 
 - **Düzeltildi** — DataService kasaya kaydedilen 1.234,5 Gold’u yüklerken 1.234’e indiriyordu. Yalnız Bank alanında kesir korunuyor. Gelir hesabı, tahsilat, DataVersion ve kayıt yapısı değişmedi. BaseFloors_Test içindeki yeni test önce hatayı yakaladı, düzeltmeden sonra geçti.

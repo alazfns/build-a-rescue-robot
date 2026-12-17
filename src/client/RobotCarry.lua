@@ -6,6 +6,7 @@ local me = Players.LocalPlayer
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local Carry = {}
 local actors = {}
+local playerList = {}
 local selected, buildBot
 local function ease(t)
 	return t*t*(3-2*t)
@@ -75,14 +76,15 @@ end
 
 -- Animator önceki karedeki R6 pozunu devralmasın.
 local function beforeAnimation(dt)
-	for _,pl in ipairs(Players:GetPlayers()) do
+	for pl in pairs(playerList) do
 		local char = pl.Character
-		local hum = char and char:FindFirstChildOfClass("Humanoid")
-		local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
-		local ready = torso and char.Parent and hum and hum.Health > 0 and not char:GetAttribute("Driving")
 		local id = selected
 		if pl ~= me then id = char and char:GetAttribute("CarriedBot") end
 		local a = actors[pl]
+		local tracking = char and (id or a)
+		local hum = tracking and char:FindFirstChildOfClass("Humanoid")
+		local torso = tracking and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+		local ready = torso and char.Parent and hum and hum.Health > 0 and not char:GetAttribute("Driving")
 		if a and (not ready or a.torso ~= torso or a.torsoSize ~= torso.Size or (id and a.id ~= id)) then
 			destroy(a)
 			a, actors[pl] = nil, nil
@@ -184,11 +186,14 @@ end
 
 function Carry.start(builder)
 	buildBot = builder
+	for _, pl in ipairs(Players:GetPlayers()) do playerList[pl] = true end
+	Players.PlayerAdded:Connect(function(pl) playerList[pl] = true end)
 	RunService.PreAnimation:Connect(beforeAnimation)
 	RunService.PreSimulation:Connect(poseR6)
 	RunService.PreRender:Connect(render)
 	CollectionService:GetInstanceAddedSignal("StandArrival"):Connect(arrive)
 	Players.PlayerRemoving:Connect(function(pl)
+		playerList[pl] = nil
 		if actors[pl] then destroy(actors[pl]) end
 		actors[pl] = nil
 	end)

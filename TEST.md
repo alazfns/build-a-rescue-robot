@@ -1,3 +1,9 @@
+## 17 Aralık 2026 · [yagiz] Dolu üslerde istemci yükü
+
+- [x] Test edildi — Stand komutları yalnız oyuncunun arsasında güncelleniyor. RobotCarry oyuncu listesini her karede kopyalamıyor. Boşta duran oyuncular için kol ve gövde araması atlanıyor.
+
+Studio’da bir istemci ve yedi ek profille 8 × 26 Cıvata yerleştirildi. Aynı sahnede eski ve yeni refreshPrompts işlevi üçer kez 250 çağrıyla ölçüldü. Çağrı başına ortanca süre 0,208 ms → 0,031 ms. Taranan komut sayısı 208 → 26. Sahiplik değişiminde etkin sayısı 26 → 0 → 26, yabancı komut sayısı sıfır. Alma ve bırakma geçti. Beş saniyelik örnekte 60 FPS, Studio 77/77. Süre farkı yalnız bu işlev içindir. Sekiz gerçek istemci ve fiziksel cihaz ölçülmedi.
+
 ## 17 Aralık 2026 · [codex] V1 · İki istemcili Studio testi
 
 Yerel Studio sunucusunda aynı anda iki ayrı istemci çalıştı. İlk oyuncu A (Player1), ikinci oyuncu B (Player2). İkisi de sırayla ziyaretçi oldu. Test kodu yalnız geçici kopyada çalıştı. Profil deposu bellekteydi, canlı kayıt kullanılmadı.

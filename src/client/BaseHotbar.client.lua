@@ -384,6 +384,7 @@ end)
 
 local hooked = {}
 local watched = {}
+local ownedPrompts = {}
 local shown, preview, outline, previewId
 local inside = false
 
@@ -458,7 +459,7 @@ refreshPrompts = function()
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	local active = gui.Enabled and not driving and hum ~= nil and hum.Health > 0
 	Carry.select(active and inventory.selected or nil, Request)
-	for prompt, plot in pairs(hooked) do
+	for prompt, plot in pairs(ownedPrompts) do
 		if prompt.Parent and prompt:IsDescendantOf(workspace) then
 			local slot = prompt:GetAttribute("Slot")
 			local placed = state and state.placed and state.placed[tostring(slot)]
@@ -501,6 +502,17 @@ task.delay(3, function()
 	end
 end)
 
+-- Aynı karede birden çok kat yüklenebilir.
+local refreshQueued = false
+local function queuePromptRefresh()
+	if refreshQueued then return end
+	refreshQueued = true
+	task.defer(function()
+		refreshQueued = false
+		refreshPrompts()
+	end)
+end
+
 local function bindPrompt(prompt)
 	if not prompt:IsA("ProximityPrompt") or prompt.Name ~= "RobotSlotPrompt" or hooked[prompt] then return end
 	local pad = prompt.Parent
@@ -509,12 +521,27 @@ local function bindPrompt(prompt)
 	while plot and plot.Parent ~= bases do plot = plot.Parent end
 	if not plot then return end
 	hooked[prompt] = plot
-	if not watched[plot] then
-		watched[plot] = true
-		plot:GetAttributeChangedSignal("OwnerId"):Connect(refreshPrompts)
+	local group = watched[plot]
+	if not group then
+		group = {}
+		watched[plot] = group
+		-- Misafir üslerini yalnız sahiplik değiştiğinde güncelle.
+		plot:GetAttributeChangedSignal("OwnerId"):Connect(function()
+			local mine = plot:GetAttribute("OwnerId") == player.UserId
+			for item in pairs(group) do
+				ownedPrompts[item] = mine and plot or nil
+				if not mine then item.Enabled = false end
+			end
+			refreshPrompts()
+		end)
+		plot.Destroying:Connect(function() watched[plot] = nil end)
 	end
+	group[prompt] = true
 	prompt.Enabled = false
-	if plot:GetAttribute("OwnerId") == player.UserId then task.defer(refreshPrompts) end
+	if plot:GetAttribute("OwnerId") == player.UserId then
+		ownedPrompts[prompt] = plot
+		queuePromptRefresh()
+	end
 	local function hide()
 		if shown == prompt then
 			shown = nil
@@ -529,6 +556,8 @@ local function bindPrompt(prompt)
 	prompt.Destroying:Connect(function()
 		hide()
 		hooked[prompt] = nil
+		group[prompt] = nil
+		ownedPrompts[prompt] = nil
 	end)
 	prompt.Triggered:Connect(function()
 		if plot:GetAttribute("OwnerId") ~= player.UserId then return end
