@@ -49,6 +49,22 @@ return function(t)
 		expect.equal(restored.Challenges.week.period,2857)
 	end)
 
+	t.test("fractional bank balance survives release and reload", function()
+		local player, data, store = load({
+			Bots = { bolt = 1 }, Base = { Floors = 1, Bank = 1234, Placed = { ["1"] = "bolt" } },
+		})
+		visit(player)
+		bases.Accrue(player)
+		local balance = data.Base.Bank
+		bases.PlayerRemoving(player)
+		dataService.Release(player)
+		player.Character:Destroy()
+		local restored = dataService.Load(player, store, {}).data
+		dataService.Release(player)
+		expect.equal(balance, 1234 + config.BotIncome("bolt"))
+		expect.equal(restored.Base.Bank, balance)
+	end)
+
 	t.test("fresh players get eight free slots and cannot use locked floors", function()
 		local player, data = load()
 		data.Bots.bolt = 2

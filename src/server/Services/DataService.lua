@@ -115,12 +115,16 @@ end
 
 local LIMIT = { Cash = 1e15, Power = 1e15, Rebirths = 100, TotalRescued = 1e8, Xp = 1e15, TotalPlaytime = 1e9, Bank = 1e15, Bots = 1e6, Seconds = 86400 }
 
-local function safeNumber(v, default, limit)
+local function boundedNumber(v, default, limit)
 	v = tonumber(v)
 	if v == nil or v ~= v or v == math.huge or v == -math.huge then
 		return default
 	end
-	return math.min(limit or math.huge, math.max(0, math.floor(v)))
+	return math.min(limit or math.huge, math.max(0, v))
+end
+
+local function safeNumber(v, default, limit)
+	return math.floor(boundedNumber(v, default, limit))
 end
 
 -- Yalnız eski kayıtlar: 4 başlangıç yeri, satın alınanlar, Rebirth ve kalıcı premium ödülleri.
@@ -350,7 +354,8 @@ local function reconcile(raw)
 		if old.SlotsBought ~= nil then
 			data.Base.SlotsBought = safeNumber(old.SlotsBought, 0, 12)
 		end
-		data.Base.Bank = safeNumber(old.Bank, 0, LIMIT.Bank)
+		-- Tahsilat yalnız tam Gold alır, kalan kesir sonraki oturuma taşınır.
+		data.Base.Bank = boundedNumber(old.Bank, 0, LIMIT.Bank)
 		data.Base.LastSeen = safeNumber(old.LastSeen, 0)
 		if type(old.Placed) == "table" then
 			local used = {}

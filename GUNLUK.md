@@ -1,3 +1,11 @@
+## 17 Aralık 2026 · [codex] V1 · İki istemcili Studio testi
+
+- **Düzeltildi** — DataService kasaya kaydedilen 1.234,5 Gold’u yüklerken 1.234’e indiriyordu. Yalnız Bank alanında kesir korunuyor. Gelir hesabı, tahsilat, DataVersion ve kayıt yapısı değişmedi. BaseFloors_Test içindeki yeni test önce hatayı yakaladı, düzeltmeden sonra geçti.
+- **Denendi** — İki Studio istemcisi rolleri değiştirerek ziyaret, taşıma, bırakma, izinler, önizleme, aynı anda Mars’a gidiş ve robotla çıkışı tamamladı. İki profilde de dönüşte 1.234,5 Gold, üç kat, üç stand robotu ve boşta bir robot korundu. Studio’nun verdiği yeni kimliğe bellekteki son kayıt aktarıldı.
+- **Yük** — İki istemci ve altı ek test profili, 8 × 26 stand robotu, eşzamanlı iki taşıma. Üslerde 3.099 parça, sunucuda toplam 3.767, istemci başına 3.785. Genel görünümde son görüntüsü alınan A ve B sırasıyla ortalama 60,02 ve 60,05 FPS verdi. Diğer pencerede 15,01–28,17 FPS ölçüldü. [Tüm ölçümler ve görüntüler](TEST.md).
+- **Kaldı** — Roblox iki test kimliği arasında sohbete izin vermedi. VIP ve MVP yalnız gönderen istemcide doğrulandı. Son dönüşte Roblox CoreGui ve StarterScript içinde CreatorType ve bağlı modül hataları görüldü. Oyun betiklerinde hata görülmedi.
+- **Denenmedi** — Canlı kayıt, aynı hesapla canlı giriş, fiziksel cihaz ve sekiz gerçek istemci. **Doğrulandı** — Derleme ve kaynak eşleşmesi 55/55, luacheck 55/55, Studio UnitTest 77/77. Geçici kopya kaydedilmedi, açık Studio sayısı 0.
+
 ## 17 Aralık 2026 · [yagiz] Z3 sürüş karşılaştırması ve açılış düzeltmesi
 
 - [x] **Test edildi** — Studio, aydınlatma teknolojisi eksik olan Z3 dosyasını açarken dönüştürme penceresi gösteriyordu. Derleyici artık Soft profili için Studio’nun kaydettiği Voxel değerini yazıyor. Yeni kopya uyarısız açıldı. Studio’nun ayrı tr-tr tarih dosyası uyarısı günlükte kaldı.

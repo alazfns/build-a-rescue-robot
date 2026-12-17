@@ -1,3 +1,46 @@
+## 17 Aralık 2026 · [codex] V1 · İki istemcili Studio testi
+
+Yerel Studio sunucusunda aynı anda iki ayrı istemci çalıştı. İlk oyuncu A (Player1), ikinci oyuncu B (Player2). İkisi de sırayla ziyaretçi oldu. Test kodu yalnız geçici kopyada çalıştı. Profil deposu bellekteydi, canlı kayıt kullanılmadı.
+
+### A · İki oyuncu
+
+| Madde | Sonuç | Gözlem |
+|---|---|---|
+| A1 · Ziyaret ve taşıma | Geçti | İki yönde de VisitBase başarılı. A, B’nin Tamirci robotunu elinde ve standa giderken 17 animasyon karesinde gördü. B, A’nın Cıvata robotunun hareketini 5 karede gördü. Yerleşince eldeki model sayısı 1’den 0’a indi, stantta tek model kaldı. |
+| A2 · İzinler | Geçti | Misafire stand ve araca binme komutu çıkmadı. Yakında E tuşu sonuç vermedi. RemoveBot, PlaceBot ve yabancı şasiyle BoardVehicle reddedildi. Kasa yalnız temasla çalışıyor. İki yabancı temas da kaydedildi, ödeme olmadı. Collect adlı sunucu isteği tanımsız olarak reddedildi. Kat düğmesi 2. katı, hedef kimliği de eklenen UnlockFloor isteği 3. katı yalnız ziyaretçinin kendi üssünde açtı. Her iki yönde sahibin kasa, kat, stand, araç ve nakdi korundu. |
+| A3 · Önizleme | Geçti | Misafir boş standın yanında kendi robotunu seçti. İki yönde de StandPreview yoktu. Sahibin boş standında önizleme vardı. |
+| A4 · Mars | Geçti | Eşzamanlı Ares görevlerinde arena merkezleri 560 stud ayrıydı. İki oyuncu da kendi 1. noktasını kazdı. A bir sprocket ve 468 Gold, B bir tinker ve 450 Gold aldı. Her teslimde diğerinin yükü, envanteri, kazancı ve teslim sayısı değişmedi. |
+| A5 · Ayrılma | Geçti | İki yönde de LeaveTest ile gerçek istemci ayrıldı. Kalan istemcide eldeki model, araç ve sahip bilgisi silindi. Sunucuda boşalan arsada 0 stand robotu kaldı. Ayrılma sırasında oyun betiği hatası görülmedi. |
+| A6 · Sohbet | Kaldı | RBXGeneral üzerinden iki yönde ikişer mesaj gönderildi. CanUsersChatAsync(-1, -2) false döndü. A yalnız kendi VIP, B yalnız kendi MVP mesajlarını Success durumunda aldı. Karşı tarafa iletim gerçekleşmedi. İki etiketin birlikte görünmesi doğrulanamadı. İzinler değiştirilmedi. |
+
+Karakterler test koduyla hedeflere taşındı. Robot seçimi için Studio’nun engellediği sayı tuşu yerine oyun çubuğunun kendi seçim işlevi kullanıldı. E ve kat düğmesi sanal girdilerle çalıştırıldı. Mars’ta sunucunun Start, Dig ve Deliver işlevleri kullanıldı. Konum değişiminde bir hız uyarısı, tanımsız Collect denemelerinde iki güvenlik uyarısı görüldü.
+
+[A’nın ekranı](gorseller/test-V1-A-goruyor.png) · [B’nin ekranı](gorseller/test-V1-B-tasiyor.png) · [B’nin MessageReceived günlüğü](gorseller/test-V1-sohbet.png). Sohbet görseli, B’nin aldığı gerçek olayları gösteren geçici test panelidir.
+
+### B ve D · Bellekten dönüş ve düzeltme
+
+- **Düzeltildi ve geçti.** Bir Cıvata ile kasaya 1.234,5 Gold yazıldı. Eski DataService yüklemede 1.234 döndürdü. Yeni BaseFloors_Test bu hatayı eski kodda yakaladı. Artık yalnız Bank alanı, sayı ve sınır denetiminden sonra kesrini koruyor. Gelir, tahsilat, fiyat, kat koşulları, kayıt yapısı ve DataVersion değişmedi.
+- İki yönde de çıkışta ve dönüşte kasa **1.234,5**, açık kat **3**, yuvalar **1 bolt, 9 tinker, 26 rusty** ve boşta **1 gizmo** idi. Dönüşte elde model yoktu. Studio her yeni bağlantıya farklı kimlik verdi. Ayrılan oyuncunun bellekteki son kaydı yeni test kimliğine kopyalandı ve normal yükleme yolundan okundu. Aynı hesapla canlı yeniden giriş denenmedi.
+- İlk çok oyunculu turda hata kaydı yoktu. Düzeltme sonrası son istemci açılırken Roblox CoreGui ve StarterScript içinde CreatorType ve buna bağlı modül yükleme hataları görüldü (13 kayıt). Bu istemcinin profil ve model kontrolleri tamamlandı. Proje betiklerinde hata görülmedi.
+- **Doğrulama** — Derleme tamamlandı. Kaynak eşleşmesi 55/55, luacheck 55/55, Studio UnitTest 77/77. Test kopyası kaydedilmedi, açık Studio sayısı 0.
+
+### C · Sekiz dolu üs
+
+İki istemci ve altı ek test profiliyle her üste 26 robot yerleştirildi. İki oyuncu aynı anda birer robot taşıdı. Her istemcide 208 stand robotu ve eldeki iki model görüldü. BasePart sayısı üslerde **3.099**, tüm Workspace içinde sunucuda **3.767**, her istemcide **3.785** idi.
+
+1096 × 663 Studio görüntüsünde iki istemci eşzamanlı ölçüldü. Ortalama FPS, PreRender kare sayısının toplam süreye bölümüdür. Anlık minimum en uzun kare süresinin tersidir. Son sütun yaklaşık birer saniyelik tam örneklerin en düşüğüdür.
+
+| Kamera ve son görüntü alınan istemci | Ölçülen | Kare / saniye | Ort. FPS | Min. FPS | En düşük 1 sn FPS |
+|---|---|---:|---:|---:|---:|
+| Yakın açı, B | A | 247 / 10,001 | 24,70 | 14,62 | 14,98 |
+| Yakın açı, B | B | 599 / 10,004 | 59,88 | 28,61 | 58,14 |
+| Genel görünüm, A | A | 601 / 10,013 | 60,02 | 46,74 | 59,96 |
+| Genel görünüm, A | B | 151 / 10,059 | 15,01 | 14,46 | 14,98 |
+| Genel görünüm, B | A | 282 / 10,010 | 28,17 | 14,42 | 14,98 |
+| Genel görünüm, B | B | 601 / 10,009 | 60,05 | 31,32 | 59,90 |
+
+[Sekiz dolu üs](gorseller/test-V1-dolu-usler.png). Aynı açıda son görüntüsü alınan istemci yaklaşık 60 FPS verdi. Diğer istemci daha düşük hızda çalıştı. Bu ölçümler sekiz gerçek istemci veya fiziksel telefon performansını göstermiyor.
+
 ## 17 Aralık 2026 · [yagiz] Z3 sürüş karşılaştırması ve açılış düzeltmesi
 
 - [x] **Test edildi** — Studio, aydınlatma teknolojisi eksik olan Z3 dosyasını açarken dönüştürme penceresi gösteriyordu. Derleyici artık Soft profili için Studio’nun kaydettiği Voxel değerini yazıyor. Yeni kopya uyarısız açıldı. Studio’nun ayrı tr-tr tarih dosyası uyarısı günlükte kaldı.

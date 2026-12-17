@@ -8,10 +8,11 @@
 
 ### Alaz’a önerilen test sırası
 
-- [ ] **Önce iki ayrı istemci** — A, B’nin arsasını ziyaret etsin. B robotu alıp standa koyarken A hareketi görmeli. A, B’nin standını ve kasasını değiştirememeli. Rolleri değiştirin. B ayrılınca eldeki robot silinmeli, arsa yeni sahibine boş geçmeli.
-- [ ] **Yeniden bağlanma** — Ayrı bir test ortamında kasa, kat, yerleştirilen robot ve boşta kalan adedi çıkıştan önce ve dönüşte karşılaştırın. Aynı robot hem elde hem stantta çoğalmamalı.
+- [x] **İki ayrı istemci** — V1’de karşılıklı ziyaret, taşıma ve bırakma, stand, kat, kasa ve araç izinleri denendi. Her iki oyuncu da sırayla robotla ayrıldı. Elde model kalmadı, arsa boşaldı. [Sonuçlar](TEST.md).
+- [x] **Bellek deposuyla yeniden bağlanma** — V1’de iki profil de yeni Studio istemcisine yüklendi. 1.234,5 Gold, üç kat, üç yerleşim ve boşta bir robot korundu. Elde kopya kalmadı.
 - [ ] **Fiziksel telefon ve tablet** — On dakikalık sürüşte FPS düşüşünü ve ısınmayı kontrol edin. Kartta uzun basış, çift parmak zoom, kazı, teslim ve dönüşte envanteri deneyin. Cihaz modeli ve grafik seviyesini kaydedin.
-- [ ] **Yük ve birleştirme** — Sekiz dolu üste oyuncuların eşzamanlı robot taşımasını deneyin. Sonuçları TEST.md’ye ekleyip master birleştirmesini değerlendirin.
+- [x] **Yük** — V1’de sekiz dolu üste iki istemci eşzamanlı robot taşıdı. [Parça sayıları ve FPS](TEST.md).
+- [ ] **Birleştirme** — master birleştirmesini değerlendirin.
 
 ## 17 Aralık 2026 · [yagiz] Stand işlemleri ve kayıt kontrolü
 
@@ -19,7 +20,7 @@
 - [x] **Test edildi** — BaseFloors_Test içinde iki ayrı test profili kullanıldı. Misafir birinci arsadaki robotu alamadı ve boş standa robot yerleştiremedi. Bellekteki profil yeniden yüklenince kasa 1.234 ve ilk yuvadaki Cıvata korundu.
 - [x] **Test edildi** — Studio Play’de iki rampanın başına ayrı ayrı konumlandırılan karakter her iki sahanlığa yürüdü. Başlangıç aracına binince eldeki robotun sunucu bilgisi temizlendi. Ares’te dört kazı ve teslim tamamlandı. Kazı ve teslim noktaları arasında test kodu karakteri taşıdı.
 - [x] **Doğrulandı** — Studio 76/76, Lua denetimi 55/55. Derlenen oyun 55 kaynağın tamamıyla eşleşti. Canlı veri deposu kullanılmadı.
-- [ ] **Açık** — İki bağımsız istemciyle ziyaret ve gerçek bağlantı kesilmesi henüz denenmedi.
+- [x] **V1’de denendi** — İki bağımsız istemciyle karşılıklı ziyaret ve robot taşırken istemcinin ayrılması doğrulandı.
 
 
 Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her satırda ayrıca belirtilir.
@@ -137,13 +138,15 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 #### Codex önerileri
 
 - [x] **Yerleştirme önizlemesi** — Z2’de uygun boş standın vurgusu ve yarı saydam robot PC ve telefon emülasyonunda görüldü. Dolu ve kilitli retleri denendi. Farklı sahipli test arsasında önizleme çıkmadı.
-- [ ] Denenmedi — Z2 için iki bağımsız istemci, gerçek oyuncu ayrılışı, fiziksel telefon. İki rampanın yürüyüş kontrolü yeni turda geçti. Gözlemci denemesi tek istemcide yapıldı. [Test kaydı](GUNLUK.md).
+- [x] **V1’de denendi** — İki ayrı istemciyle gözlemci kontrolü ve oyuncu ayrılışı geçti. İki rampanın yürüyüş kontrolü önceki turda geçti. [Test kaydı](GUNLUK.md).
+- [ ] Denenmedi — Z2 için fiziksel telefon.
 - [x] **Robot bilgi kartı** — Z1’de fareyle ve iPhone 17 Pro emülasyonunda 0,4 saniyelik basışla ad, nadirlik ve taban gelir görüldü. Bırakınca seçim değişmeden kapandı.
 - [ ] Denenmedi — Z1 kartının fiziksel cihazda ve İngilizce arayüzde görsel kontrolü. Gerçek araç binişinde sunucunun eldeki robotu temizlediği doğrulandı. Kartın kapanışı ayrı gözlenmedi.
 
 #### Önceki turdan kalan kontroller
 
-- [ ] **Test edilmedi** — İki ayrı istemciyle karşılıklı arsa ziyareti ve izinler, sekiz oyuncu yükü, gerçek yeniden bağlanma.
+- [x] **V1’de denendi** — İki ayrı istemciyle karşılıklı arsa ziyareti ve izinler, bellek deposundan yeniden yükleme.
+- [ ] **Test edilmedi** — Sekiz gerçek oyuncu yükü ve aynı hesapla canlı yeniden bağlanma.
 - [ ] **Test edilmedi** — Fiziksel telefon ve tablette çift parmak zoom, uzun süreli FPS ve düşük donanım. Tüm araç ve kozmetik kombinasyonlarının görsel kontrolü.
 - [ ] **Test edilmedi** — Bütün rotaları elle sürme, gerçek gece yarısı, canlı ödeme ve kalıcı veri deposu. Otomatik seferlerde karakter hedeflere taşındı, test profilleri bellekte tutuldu.
-- [ ] **Yapılacak** — Ortak entegrasyon için önce iki istemcili arsa testini tamamla, sonra master birleştirmesini değerlendir.
+- [ ] **Yapılacak** — İki istemcili arsa testi V1’de tamamlandı. Ortak entegrasyon için master birleştirmesini değerlendir.
