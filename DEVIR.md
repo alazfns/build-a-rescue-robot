@@ -3,6 +3,12 @@
 Güncelleme: 13 Aralık 2026 akşamı (Claude). Son commit: `441dc17`.
 **Devralan: Yağız (`Yagozdemir`) ve onun Codex'i.** Alaz işi sana bırakıyor; bu dosya, sormadan devam edebilmen için gereken her şeyi içeriyor.
 
+> **17 Aralık eki (Claude): koloni dalı master'a birleşti.** Bundan sonra ana sürüm `master`. Aşağıdaki eski notlarla çelişirse bu bölüm ve kod geçerlidir.
+> - Gelenler: koloni haritası, gizli kazı yerleriyle büyük Mars, saatlik görevler, anahtarlı sandıklar (Robux yok), yeni araç modelleri, robot görselli envanter ve bilgi kartı, robotu elde taşıma, yerleştirme önizlemesi, yenilenen üs, grafik.
+> - Yürürlükteki tercihler: yaya zıplayabilir, araçta zıplama kapalı. Kat 2 = 2 rebirth + 2.500, Kat 3 = 4 rebirth + 7.500 para.
+> - Test: iki istemcili Studio testi geçti, UnitTest 77/77 (`TEST.md`).
+> - Açık: sohbetin gerçek iki hesapla denenmesi, gerçek telefon, canlı DataStore, sekiz gerçek oyuncu, ilk 3 dakika ve ilk oturum ölçümü.
+
 > **14 Aralık eki (Claude):** Yağız'ın ChatGPT'sinin yazdığı büyük istek K1–K3 olarak Codex'e yaptırıldı, denetlendi, push'landı:
 > - **K1** `7ffbeab`: spawn önündeki Power Bench kalktı. `Config.MoveZones` (garaj ve üslerde hız 28, zıplama kapalı; dışarıda 16) ve `MoveZoneService`.
 > - **K2** `9679f7e`: her oyuncunun aracı kendi üssünde. Görev garajda seçilir (`MissionService.Select`), araca üsteki park yerinden binilir. `premiumbench` kalktı, x2 güç takviyesi x2 Gold oldu.
