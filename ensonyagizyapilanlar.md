@@ -2,6 +2,7 @@
 
 ## 17 Aralık 2026 · [yagiz] Küçük ekranlar ve üs hız bantları
 
+- [ ] Mars’a varınca sinyal göstergesini ve sinyal takip etme gereğini kaldır. Çocuklar ilk kazı yerini yazı okumadan bulabilsin. Öneri olarak en yakın kazı noktasına yönelen bir ok ve hedefte kürek simgesi kullan.
 - [x] Robotlarım kısayolu kaldırıldı. Envanter korundu. Kat satın alma üs girişlerindeki basılı tutma işlemine taşındı. Mars paneli, dönüş düğmesi ve menüler küçültüldü. Başlangıçta üst üste gelen iki bildirim kaldırıldı. Üs yollarına üç hız bandı eklendi.
 
 
