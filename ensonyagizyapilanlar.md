@@ -107,7 +107,7 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 
 #### Yağız’ın istediği geliştirmeler
 
-- [ ] **Grafik geliştirmesi** — Koloni ve Mars’ta ışığı, malzemeleri ve renkleri iyileştir. Düşük grafik ayarında da yollar ve hedefler seçilebilsin. Aynı rotada önceki ve yeni FPS değerlerini karşılaştır.
+- [x] **Grafik geliştirmesi** — Koloni ve Mars’ta ışığı, malzemeleri ve renkleri iyileştir. Düşük grafik ayarında da yollar ve hedefler seçilebilsin. Aynı rotada önceki ve yeni FPS değerlerini karşılaştır. _17 Aralık: yapıldı, 74/74, masaüstünde 60 FPS. Telefon, düşük grafik görüntüsü ve aynı rotada önce/sonra ölçümü açık._
 - [x] **Envanter geliştirmesi** — Z1’de 0, 1, 5, 6 ve 21 türle sıralama, sayfa ve seçim denendi. 44 × 44 piksel oklar, model ve adet yerleşimi Studio’da kontrol edildi.
 - [x] **Robotu elde tutma animasyonu** — Z2’de R6 ve R15 ile elde tutma, yürüyüş, üç katta bırakma ve iptal, ölüm, üs çıkışı ve araç binişinde temizlik denendi.
 - [x] **Üs geliştirmesi** — Z2’de standlar, kat girişleri ve kasa yenilendi. Üç katta 26 yuva ve park korundu. Araç ve sergilenen robotlar hariç 98 → 78 parça ölçüldü.

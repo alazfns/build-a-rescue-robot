@@ -2,6 +2,61 @@
   "name": "BuildARescueRobot",
   "tree": {
     "$className": "DataModel",
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "LightingStyle": "Soft",
+        "PrioritizeLightingQuality": false,
+        "TimeOfDay": "14:15:00",
+        "Brightness": 2.5,
+        "ExposureCompensation": -0.08,
+        "GlobalShadows": true,
+        "Ambient": [
+          0.46,
+          0.53,
+          0.64
+        ],
+        "OutdoorAmbient": [
+          0.59,
+          0.67,
+          0.78
+        ],
+        "EnvironmentDiffuseScale": 0.32,
+        "EnvironmentSpecularScale": 0.42
+      },
+      "ColorGrading": {
+        "$className": "ColorGradingEffect",
+        "$properties": {
+          "TonemapperPreset": "Default"
+        }
+      },
+      "Bloom": {
+        "$className": "BloomEffect",
+        "$properties": {
+          "Intensity": 0.055,
+          "Size": 14,
+          "Threshold": 2.2
+        }
+      },
+      "Atmosphere": {
+        "$className": "Atmosphere",
+        "$properties": {
+          "Density": 0.245,
+          "Offset": 0.12,
+          "Haze": 0.75,
+          "Color": [
+            0.74,
+            0.87,
+            1
+          ],
+          "Decay": [
+            0.45,
+            0.62,
+            0.85
+          ]
+        }
+      }
+    },
     "TextChatService": {
       "$className": "TextChatService",
       "$properties": {

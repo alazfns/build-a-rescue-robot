@@ -527,20 +527,32 @@ end)
 local lighting = game:GetService("Lighting")
 local air = lighting:FindFirstChildOfClass("Atmosphere")
 local homeTime = lighting.ClockTime
+local homeOutdoor = lighting.OutdoorAmbient
+local homeFog = {lighting.FogColor, lighting.FogStart, lighting.FogEnd}
 local homeAir = air and {air.Color, air.Decay, air.Haze, air.Density}
 local tint = make("ColorCorrectionEffect", {
-	Name = "MarsDust", Enabled = false, TintColor = Color3.fromRGB(255, 221, 191),
-	Contrast = 0.05, Saturation = 0.06,
+	Name = "MarsDust", Enabled = false, TintColor = Color3.fromRGB(255, 232, 211),
+	Contrast = 0.035, Saturation = 0.08,
 }, lighting)
 local function marsSky(enabled,ares)
 	if tint.Enabled == enabled then return end
 	tint.Enabled = enabled
-	lighting.ClockTime = enabled and (ares and 14.5 or 16.9) or homeTime
+	lighting.ClockTime = enabled and (ares and 15.6 or 16.9) or homeTime
+	lighting.OutdoorAmbient = enabled and Color3.fromRGB(174,137,122) or homeOutdoor
+	-- Ares'te parçacık yerine mesafeyle artan hafif toz. Atmosphere sisi geçersiz kılar.
+	lighting.FogColor = ares and Color3.fromRGB(225,139,94) or homeFog[1]
+	lighting.FogStart = ares and 80 or homeFog[2]
+	lighting.FogEnd = ares and 1350 or homeFog[3]
 	if air and homeAir then
-		air.Color = enabled and Color3.fromRGB(255, 168, 119) or homeAir[1]
-		air.Decay = enabled and Color3.fromRGB(185, 80, 42) or homeAir[2]
-		air.Haze = enabled and 4.2 or homeAir[3]
-		air.Density = enabled and 0.43 or homeAir[4]
+		if ares then
+			air.Parent = nil
+			return
+		end
+		air.Parent = lighting
+		air.Color = enabled and Color3.fromRGB(255, 192, 141) or homeAir[1]
+		air.Decay = enabled and Color3.fromRGB(201, 106, 67) or homeAir[2]
+		air.Haze = enabled and 3.1 or homeAir[3]
+		air.Density = enabled and 0.39 or homeAir[4]
 	end
 end
 
@@ -553,10 +565,13 @@ local function watchSurface(arena)
 	while arena.Parent do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root then
+			local reduced = lighting:GetAttribute("ReducedFX")
 			for _,patch in ipairs(surface:GetChildren()) do
 				if patch.PrimaryPart then
 					local distance = (patch.PrimaryPart.Position-root.Position).Magnitude
 					local fade = math.clamp((distance-22)/26,0,1)
+					-- Aynı eşik her izde geçerli. Düşük ayarda ara saydamlık çizme.
+					if reduced then fade = distance >= 35 and 1 or 0 end
 					if fades[patch] ~= fade then
 						fades[patch] = fade
 						for _,part in ipairs(patch:GetChildren()) do
@@ -825,15 +840,29 @@ if player.Character then
 end
 
 -- SOS ışıkları yanıp söner
-local function pulse(part)
-	if part:IsA("BasePart") then
-		TweenService:Create(part, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
+local pulses = {}
+local function stopPulse(part)
+	if pulses[part] then
+		pulses[part]:Cancel()
+		pulses[part] = nil
+		part.Transparency = 0
 	end
 end
-CollectionService:GetInstanceAddedSignal("SOSBeacon"):Connect(pulse)
-for _, p in ipairs(CollectionService:GetTagged("SOSBeacon")) do
-	pulse(p)
+local function pulse(part)
+	if not part:IsA("BasePart") then return end
+	stopPulse(part)
+	if lighting:GetAttribute("ReducedFX") then return end
+	local tween = TweenService:Create(part, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 })
+	pulses[part] = tween
+	tween:Play()
 end
+local function refreshPulses()
+	for _,part in ipairs(CollectionService:GetTagged("SOSBeacon")) do pulse(part) end
+end
+CollectionService:GetInstanceAddedSignal("SOSBeacon"):Connect(pulse)
+CollectionService:GetInstanceRemovedSignal("SOSBeacon"):Connect(stopPulse)
+lighting:GetAttributeChangedSignal("ReducedFX"):Connect(refreshPulses)
+refreshPulses()
 
 -- Dünya etiketleri ve çevre efektleri
 local function animateTag(tag, fn)
@@ -857,7 +886,7 @@ animateTag("ParkedVehicle", function(chassis)
 	prompt.Parent = chassis
 end)
 animateTag("LocLabel", function(bb)
-	local label = bb:FindFirstChild("Label")
+	local label = bb:WaitForChild("Label", 5)
 	local key = bb:GetAttribute("Key")
 	if label and key then
 		local arg = bb:GetAttribute("Arg")

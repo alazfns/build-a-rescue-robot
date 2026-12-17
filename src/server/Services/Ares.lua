@@ -33,8 +33,8 @@ function Ares.CanDig(run)
 		and run.delivered + #run.carrying < Ares.Limit
 end
 
-local rust, clay, ochre = rgb(128,51,40),rgb(187,76,43),rgb(225,117,58)
-local basalt, sand, honey = rgb(83,45,48),rgb(238,148,68),rgb(255,184,85)
+local rust, clay, ochre = rgb(132,57,45),rgb(188,83,51),rgb(233,135,72)
+local basalt, sand, honey = rgb(83,53,61),rgb(239,153,81),rgb(255,194,111)
 local bone, steel, glass = rgb(241,222,177),rgb(52,65,80),rgb(50,164,185)
 local stone, dust = Enum.Material.Slate,Enum.Material.Sandstone
 
@@ -43,7 +43,7 @@ local function landscape(folder, origin, solid, decor, wedge)
 		return CF(origin + V(x,y,z))
 	end
 	local function disc(x,z,r,y,color)
-		decor(folder,"Sediment",V(0.08,r*2,r*2),at(x,y,z)*rot(0,0,math.pi/2),color,dust,{Shape=Enum.PartType.Cylinder})
+		decor(folder,"Sediment",V(0.04,r*2,r*2),at(x,y,z)*rot(0,0,math.pi/2),color,dust,{Shape=Enum.PartType.Cylinder})
 	end
 	-- Dış sırada kesintisiz, görünür kaya duvarı. Dekor dahil yarı genişlik 252 stud altında.
 	local rng = Random.new(481)
@@ -72,14 +72,39 @@ local function landscape(folder, origin, solid, decor, wedge)
 				decor(folder,"Strata",V(r*0.42,1.5,r*0.19),cf*CF(0,height+0.7,0),ochre,dust)
 				local ledge = cf*CF(0,height*0.21,5)*rot(0,0.12,-0.14)
 				decor(folder,"Breccia",V(11,height*0.51,6),ledge,clay,stone)
-				decor(folder,"Breccia",V(6,3,4),cf*CF(-4,0.9,-5)*rot(-0.18,0.38,0.1),basalt,stone)
 			end
 		end
 	end
 	crater(-108,96,49)
-	disc(-34,12,22,0,ochre)
-	disc(-34,12,17,0.03,rust)
-	disc(-34,12,13,0.06,clay)
+	-- Sabit kaya grupları ve çift teker izi. Kazı seçimiyle hiçbir veri paylaşmaz.
+	local function outcrop(x,z,angle,h)
+		local frame = at(x,0,z)*rot(0,angle,0)
+		for i,v in ipairs({{-5,0,0.68},{1,0,1},{6,3,0.44}}) do
+			local height = h*v[3]
+			local base = frame*CF(v[1],0,v[2])*rot(0,0.36*i,0)
+			decor(folder,"Outcrop",V(8,height,8),base*CF(0,height*0.43,0)*rot(0.09,0,-0.16),basalt,stone)
+			decor(folder,"SandCap",V(8.4,height*0.22,8.4),base*CF(0.7,height*0.90,0)*rot(0.09,0,-0.16),ochre,dust)
+		end
+	end
+	outcrop(-35,12,-0.32,13)
+	outcrop(27,69,0.55,8)
+	outcrop(17,-64,0.38,15)
+	outcrop(-59,-23,-0.64,9)
+
+	local function trail(points)
+		for i=2,#points do
+			local a,b = origin+points[i-1],origin+points[i]
+			local mid = (a+b)/2
+			local frame = CFrame.lookAt(mid,b)
+			for _,side in ipairs({-1,1}) do
+				decor(folder,"WheelTrack",V(1.65,0.04,(a-b).Magnitude+0.8),
+					frame*CF(side*3,0,0),rgb(237,150,91),Enum.Material.Sand,{CastShadow=false})
+			end
+		end
+	end
+	trail({V(-7,0.07,184),V(-19,0.07,112),V(-17,0.07,82),V(-6,0.07,46),
+		V(-4,0.07,4),V(-11,0.07,-49),V(-5,0.07,-98),V(-7,0.07,-146)})
+	trail({V(-4,0.08,39),V(16,0.08,21),V(52,0.08,4),V(91,0.08,-11),V(124,0.08,-43)})
 
 	-- Bazalt geçidi: iki paralel sırt ve aracın çok üzerinde kalan doğal köprü.
 	disc(-108,-103,97,0,rgb(167,67,43))
@@ -89,7 +114,6 @@ local function landscape(folder, origin, solid, decor, wedge)
 			local cf = at(-106+side*(40+i*4),0,-101+i*41)
 			solid(folder,"Butte",V(35,h,44),cf*CF(0,h/2,0),basalt,stone)
 			decor(folder,"Vein",V(36,3,45),cf*CF(0,h*0.53,0),clay,dust)
-			decor(folder,"Vein",V(36,1.5,45),cf*CF(0,h*0.65,0),sand,dust)
 			decor(folder,"Cap",V(32,6,39),cf*CF(0,h+3,0),rust,stone)
 			decor(folder,"Cap",V(23,6,32),cf*CF(0,h+8,0)*rot(0,0.16,0),ochre,dust)
 			local foot = cf*CF(-17*side,0,-4)*rot(0,side*0.18,0)
@@ -106,18 +130,29 @@ local function landscape(folder, origin, solid, decor, wedge)
 		end
 	end
 
-	-- Kumullar: iki yönden çıkılabilen 12–16 derecelik eğimler.
-	disc(111,103,93,0,rgb(222,113,46))
+	-- Sürüş yüzeyleri eski eğim ve ölçülerinde. Rüzgârın biçimlendirdiği kabuklar
+	-- çarpışmasız ve opak. Yerleşik küreyi farklı eksenlerde esnet.
+	disc(111,103,93,0,rgb(221,115,58))
 	for _,d in ipairs({{94,94,42,28,8},{159,49,38,24,6},{153,153,44,22,6}}) do
 		local x,z,w,l,h = unpack(d)
-		local cf = at(x,h/2,z)*rot(0,x==94 and -0.24 or 0.22,0)
+		local wind = x == 159 and -1 or 1
+		local cf = at(x,0,z)*rot(0,x==94 and -0.24 or 0.22,0)
 		for _,side in ipairs({-1,1}) do
-			wedge(folder,"Dune",V(w,h,l),cf*CF(0,0,side*l/2)*rot(0,side==1 and math.pi or 0,0),
-				side==1 and honey or sand,Enum.Material.Sand)
+			local slope = wedge(folder,"Dune",V(w,h,l),cf*CF(0,h/2,side*l/2)*rot(0,side==1 and math.pi or 0,0),
+				sand,Enum.Material.Sand)
+			slope.Transparency = 1
+			slope.CastShadow = false
 		end
-		for j=1,3 do
-			decor(folder,"Drift",V(w-j*5,0.10,1.5),cf*CF(0,0.06-h/2,l+j*2.5)*rot(0,0.08*j,0),sand,dust)
+		local function drift(size,offset,color)
+			local p = decor(folder,"Drift",size,cf*offset,color,Enum.Material.Sand,{CastShadow=false})
+			local shape = Instance.new("SpecialMesh")
+			shape.MeshType = Enum.MeshType.Sphere
+			shape.Parent = p
 		end
+		drift(V(w*1.44,h*1.28,l*2.24),CF(0,-h*0.10,0),sand)
+		drift(V(w*1.36,h*1.65,l*1.52),CF(0,0,0)*rot(0,wind*0.1,0),rgb(244,165,88))
+		drift(V(w*1.35,h*1.95,l*0.72),CF(0,0,0)*rot(0,wind*0.04,0),honey)
+		drift(V(w*1.02,h*0.62,l*0.34),CF(w*0.16,-0.2,l*0.85)*rot(0,wind*0.13,0),sand)
 	end
 
 	-- Terk edilmiş gözlemevi. Kırık anten, turkuaz pencereler, devrilmiş güneş panelleri.
@@ -149,14 +184,6 @@ local function landscape(folder, origin, solid, decor, wedge)
 	for i=0,3 do
 		decor(folder,"BrokenRib",V(3,4+i,16),lab*CF(-12+i*6,19,-1)*rot(0,0,0.22*i),i%2==0 and steel or ochre)
 	end
-	-- Rüzgârın sürüklediği taş ve kum kümeleri, kazı seçiminden bağımsız.
-	for i=1,24 do
-		local x,z = rng:NextInteger(-198,198),rng:NextInteger(-198,198)
-		local cf = at(x,0,z)*rot(0,rng:NextNumber(-0.5,0.5),0)
-		decor(folder,"Shale",V(3,0.8,2),cf*CF(0,0.12,0)*rot(0.12,0.42,0.15),rust,stone)
-		decor(folder,"Shale",V(1.3,0.5,1.3),cf*CF(2.5,0.1,1.5),clay,stone)
-		decor(folder,"Drift",V(12,0.12,1.2),cf*CF(-3,0.05,2),ochre,dust)
-	end
 end
 
 -- Aynı çizim ve sıra tüm adaylarda kullanılır. Boş izler de dolular da işaretsizdir.
@@ -176,9 +203,7 @@ function Ares.Build(folder,origin,rng,solid,decor,wedge)
 			local tone = cell[1]>60 and cell[2]>0 and ochre or rgb(161,65,42)
 			patch.PrimaryPart = decor(patch,"Dust",V(0.16,4.6,6.6),cf*CF(0,0.13,0)*rot(0,0,math.pi/2),tone,dust,{Shape=Enum.PartType.Cylinder})
 			decor(patch,"Seam",V(3.3,0.08,0.31),cf*CF(-0.95,0.23,-0.4)*rot(0,-0.4,0),basalt,stone)
-			decor(patch,"Seam",V(2,0.08,0.25),cf*CF(1.0,0.23,-0.2)*rot(0,0.72,0),basalt,stone)
 			decor(patch,"Scrap",V(2.3,1.15,0.8),cf*CF(0.3,0.23,0.7)*rot(0.1,0.3,0.26),rgb(141,153,157),Enum.Material.Metal)
-			decor(patch,"Drift",V(3.2,0.25,0.65),cf*CF(-0.5,0.20,1.4)*rot(0,-0.25,0),ochre,dust)
 			patch.Parent = surface
 			markers[cell] = { position=pos, kind="dig", marker=patch }
 		end

@@ -674,6 +674,7 @@ local function hasGuide()
 end
 
 local navigation = game:GetService("CollectionService")
+local lighting = game:GetService("Lighting")
 local function findTarget(hrp)
 	local best, bestD, safe = nil, math.huge, nil
 	local carrying = state and state.run and state.run.carrying or 0
@@ -758,9 +759,10 @@ RunService.RenderStepped:Connect(function(dt)
 		m:PivotTo(cf * CFrame.Angles(0,0,0.07*math.sin(now*2+i)))
 	end
 	-- iz noktaları nabız gibi parlar, robot geçince söner
+	local reduced = lighting:GetAttribute("ReducedFX")
 	for _, dot in ipairs(trailFolder:GetChildren()) do
 		local d = (dot.Position - hrp.Position).Magnitude
-		dot.Transparency = d < 5 and 1 or (0.2 + 0.3 * math.abs(math.sin(now * 3 - (dot:GetAttribute("Idx") or 0) * 0.3)))
+		dot.Transparency = d < 5 and 1 or reduced and 0 or (0.2 + 0.3 * math.abs(math.sin(now * 3 - (dot:GetAttribute("Idx") or 0) * 0.3)))
 	end
 end)
 

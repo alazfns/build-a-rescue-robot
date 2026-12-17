@@ -7,7 +7,6 @@
 --  * Derin su çevresindeki görünmez sınır yalnız yüzdürücüsüz robot gövdesini durdurur.
 --  * Küçük moloz ve devrik kütükler alçaktır, robot üstünden geçer (içinden değil).
 
-local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 
@@ -175,31 +174,6 @@ local function billboard(adornee, text, color, offsetY, size, key, arg)
 	return bb
 end
 
-function WorldService.SetupLighting()
-	Lighting.ClockTime = 13.5
-	Lighting.Brightness = 2.3
-	Lighting.ExposureCompensation = -0.18
-	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(132, 148, 167)
-	Lighting.Ambient = Color3.fromRGB(105, 116, 137)
-	Lighting.EnvironmentDiffuseScale = 0.2
-	Lighting.EnvironmentSpecularScale = 0.55
-	if not Lighting:FindFirstChildOfClass("Atmosphere") then
-		local atm = Instance.new("Atmosphere")
-		atm.Density = 0.21
-		atm.Haze = 0.65
-		atm.Color = Color3.fromRGB(171, 218, 255)
-		atm.Parent = Lighting
-	end
-	if not Lighting:FindFirstChildOfClass("BloomEffect") then
-		local bloom = Instance.new("BloomEffect")
-		bloom.Intensity = 0.08
-		bloom.Size = 16
-		bloom.Threshold = 2.2
-		bloom.Parent = Lighting
-	end
-end
-
 local function buildGarageWall(parent, face, width, bricksPerRow, studCount, paletteOffset)
 	local palette = {
 		Color3.fromRGB(36, 97, 156), C.blue, C.navy, Color3.fromRGB(12, 143, 158),
@@ -228,10 +202,10 @@ local function buildGarageDecor(hub, backWall)
 	garage.Name = "GarageBrickDecor"
 	garage.Parent = hub
 
-	local slate = Color3.fromRGB(44, 68, 99)
-	local blueGray = Color3.fromRGB(52, 82, 112)
-	local teal = Color3.fromRGB(25, 104, 124)
-	local blue = Color3.fromRGB(33, 90, 153)
+	local slate = Color3.fromRGB(53, 92, 129)
+	local blueGray = Color3.fromRGB(79, 126, 151)
+	local teal = Color3.fromRGB(25, 143, 159)
+	local blue = Color3.fromRGB(30, 109, 178)
 	local floorRows = {
 		{ teal, slate, blueGray, blue },
 		{ blue, blueGray, slate, teal },
@@ -242,7 +216,7 @@ local function buildGarageDecor(hub, backWall)
 		for column, color in ipairs(colors) do
 			decor(garage, "FloorPlate", Vector3.new(20.7, 0.04, 15.7),
 				CFrame.new((column - 2.5) * 21, 0.21, -42 + (row - 1) * 16),
-				color, Enum.Material.Plastic, { CastShadow = false })
+				color, Enum.Material.SmoothPlastic, { CastShadow = false })
 		end
 	end
 
@@ -263,7 +237,7 @@ function WorldService.BuildHub()
 		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Plastic, { CastShadow = false })
 	end
 
-	local mortar = Color3.fromRGB(28, 58, 89)
+	local mortar = Color3.fromRGB(25, 52, 85)
 	local backWall = solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), mortar)
 	for _, side in ipairs({-1,1}) do
 		for _, z in ipairs({-47, 10}) do
@@ -302,6 +276,7 @@ function WorldService.BuildHub()
 		light.Color = lamp.Color
 		light.Range = 30
 		light.Brightness = 0.9
+		light:AddTag("WorldFX")
 		light.Parent = lamp
 	end
 
@@ -312,6 +287,8 @@ function WorldService.BuildHub()
 		light.Color = C.cyan
 		light.Range = 14
 		light.Brightness = 0.65
+		screen:SetAttribute("DetailTransparency", screen.Transparency)
+		screen:AddTag("WorldFX")
 		light.Parent = screen
 	end
 
@@ -387,6 +364,7 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index, botId)
 	light.Color = Color3.fromRGB(255, 70, 70)
 	light.Range = 12
 	light.Brightness = 2
+	light:AddTag("WorldFX")
 	light.Parent = beacon
 
 	local bb = Instance.new("BillboardGui")
@@ -612,7 +590,7 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena_" .. owner.UserId .. "_" .. missionId
 
-	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), mars and Color3.fromRGB(192, 85, 47) or layout.floor, mars and Enum.Material.Sandstone or layout.floorMat)
+	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), mars and Color3.fromRGB(202, 102, 64) or layout.floor, mars and Enum.Material.Sandstone or layout.floorMat)
 	local walls = {
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, -H - 1) },
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, H + 1) },
@@ -664,8 +642,11 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 
 	-- Güvenli bölge
 	local padCenter = origin + Vector3.new(0, 0, H - 16)
-	decor(folder, "SafeZone", Vector3.new(30, 0.3, 18), CFrame.new(padCenter + Vector3.new(0, 0.15, 0)), C.green, Enum.Material.Neon, { Transparency = 0.25 })
-	sign(folder, "SAFE ZONE", Vector3.new(20, 4, 0.5), CFrame.new(padCenter + Vector3.new(0, 9, 9)), Enum.NormalId.Front, C.navy, C.green)
+	decor(folder, "SafeZone", Vector3.new(30, 0.3, 18), CFrame.new(padCenter + Vector3.new(0, 0.15, 0)), Color3.fromRGB(36, 182, 108), Enum.Material.SmoothPlastic)
+	local safeSign = sign(folder, "SAFE ZONE", Vector3.new(20, 4, 0.5), CFrame.new(padCenter + Vector3.new(0, 9, 9)), Enum.NormalId.Front, Color3.fromRGB(8, 46, 59), Color3.fromRGB(164,255,192))
+	safeSign.SurfaceGui.TextLabel.Name = "Label"
+	safeSign.SurfaceGui:SetAttribute("Key", "p_safe")
+	safeSign.SurfaceGui:AddTag("LocLabel")
 	for _, x in ipairs({ -9, 9 }) do
 		solid(folder, "SignPost", Vector3.new(0.8, 7, 0.8), CFrame.new(padCenter + Vector3.new(x, 3.5, 9)), C.dark, Enum.Material.Metal)
 	end
@@ -688,14 +669,18 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 		local gate = CFrame.new(padCenter)
 		for _,side in ipairs({-1,1}) do
 			local frame = gate*CFrame.new(17*side,0,6)
-			solid(folder,"Tower",Vector3.new(4,32,4),frame*CFrame.new(0,16,0),C.navy)
-			decor(folder,"Beacon",Vector3.new(4.3,14,4.3),frame*CFrame.new(0,25,0),C.green,Enum.Material.Neon)
+			solid(folder,"Tower",Vector3.new(4,32,4),frame*CFrame.new(0,16,0),Color3.fromRGB(17,58,69))
+			decor(folder,"Beacon",Vector3.new(4.3,14,4.3),frame*CFrame.new(0,25,0),Color3.fromRGB(76,255,155),Enum.Material.Neon)
 			for i=1,3 do
 				decor(folder,"Band",Vector3.new(4.5,1.3,4.5),frame*CFrame.new(0,i*4,0),C.yellow)
 			end
 		end
-		decor(folder,"Gate",Vector3.new(39,4,5),gate*CFrame.new(0,30,6),C.green)
+		decor(folder,"Gate",Vector3.new(39,4,5),gate*CFrame.new(0,30,6),Color3.fromRGB(21,174,107))
 		local tag = billboard(deliverPoint,"SAFE ZONE",C.green,34,UDim2.fromOffset(126,23),"p_safe")
+		tag.Label.BackgroundColor3 = Color3.fromRGB(8,46,59)
+		tag.Label.BackgroundTransparency = 0
+		tag.Label.TextColor3 = Color3.fromRGB(164,255,192)
+		Instance.new("UICorner",tag.Label).CornerRadius = UDim.new(0,6)
 		tag.MaxDistance = 490
 	else
 		marsHorizon(folder, origin)

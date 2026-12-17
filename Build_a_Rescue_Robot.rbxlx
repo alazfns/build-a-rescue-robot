@@ -2515,7 +2515,7 @@ local BaseService = require(Services.BaseService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
 WorldService.SetupCollision()
-WorldService.SetupLighting()
+-- Işık ve atmosfer default.project.json üzerinden iki derlemeye de eklenir.
 WorldService.BuildHub()
 BaseService.Build()
 
@@ -3218,8 +3218,8 @@ function Ares.CanDig(run)
 		and run.delivered + #run.carrying < Ares.Limit
 end
 
-local rust, clay, ochre = rgb(128,51,40),rgb(187,76,43),rgb(225,117,58)
-local basalt, sand, honey = rgb(83,45,48),rgb(238,148,68),rgb(255,184,85)
+local rust, clay, ochre = rgb(132,57,45),rgb(188,83,51),rgb(233,135,72)
+local basalt, sand, honey = rgb(83,53,61),rgb(239,153,81),rgb(255,194,111)
 local bone, steel, glass = rgb(241,222,177),rgb(52,65,80),rgb(50,164,185)
 local stone, dust = Enum.Material.Slate,Enum.Material.Sandstone
 
@@ -3228,7 +3228,7 @@ local function landscape(folder, origin, solid, decor, wedge)
 		return CF(origin + V(x,y,z))
 	end
 	local function disc(x,z,r,y,color)
-		decor(folder,"Sediment",V(0.08,r*2,r*2),at(x,y,z)*rot(0,0,math.pi/2),color,dust,{Shape=Enum.PartType.Cylinder})
+		decor(folder,"Sediment",V(0.04,r*2,r*2),at(x,y,z)*rot(0,0,math.pi/2),color,dust,{Shape=Enum.PartType.Cylinder})
 	end
 	-- Dış sırada kesintisiz, görünür kaya duvarı. Dekor dahil yarı genişlik 252 stud altında.
 	local rng = Random.new(481)
@@ -3257,14 +3257,39 @@ local function landscape(folder, origin, solid, decor, wedge)
 				decor(folder,"Strata",V(r*0.42,1.5,r*0.19),cf*CF(0,height+0.7,0),ochre,dust)
 				local ledge = cf*CF(0,height*0.21,5)*rot(0,0.12,-0.14)
 				decor(folder,"Breccia",V(11,height*0.51,6),ledge,clay,stone)
-				decor(folder,"Breccia",V(6,3,4),cf*CF(-4,0.9,-5)*rot(-0.18,0.38,0.1),basalt,stone)
 			end
 		end
 	end
 	crater(-108,96,49)
-	disc(-34,12,22,0,ochre)
-	disc(-34,12,17,0.03,rust)
-	disc(-34,12,13,0.06,clay)
+	-- Sabit kaya grupları ve çift teker izi. Kazı seçimiyle hiçbir veri paylaşmaz.
+	local function outcrop(x,z,angle,h)
+		local frame = at(x,0,z)*rot(0,angle,0)
+		for i,v in ipairs({{-5,0,0.68},{1,0,1},{6,3,0.44}}) do
+			local height = h*v[3]
+			local base = frame*CF(v[1],0,v[2])*rot(0,0.36*i,0)
+			decor(folder,"Outcrop",V(8,height,8),base*CF(0,height*0.43,0)*rot(0.09,0,-0.16),basalt,stone)
+			decor(folder,"SandCap",V(8.4,height*0.22,8.4),base*CF(0.7,height*0.90,0)*rot(0.09,0,-0.16),ochre,dust)
+		end
+	end
+	outcrop(-35,12,-0.32,13)
+	outcrop(27,69,0.55,8)
+	outcrop(17,-64,0.38,15)
+	outcrop(-59,-23,-0.64,9)
+
+	local function trail(points)
+		for i=2,#points do
+			local a,b = origin+points[i-1],origin+points[i]
+			local mid = (a+b)/2
+			local frame = CFrame.lookAt(mid,b)
+			for _,side in ipairs({-1,1}) do
+				decor(folder,"WheelTrack",V(1.65,0.04,(a-b).Magnitude+0.8),
+					frame*CF(side*3,0,0),rgb(237,150,91),Enum.Material.Sand,{CastShadow=false})
+			end
+		end
+	end
+	trail({V(-7,0.07,184),V(-19,0.07,112),V(-17,0.07,82),V(-6,0.07,46),
+		V(-4,0.07,4),V(-11,0.07,-49),V(-5,0.07,-98),V(-7,0.07,-146)})
+	trail({V(-4,0.08,39),V(16,0.08,21),V(52,0.08,4),V(91,0.08,-11),V(124,0.08,-43)})
 
 	-- Bazalt geçidi: iki paralel sırt ve aracın çok üzerinde kalan doğal köprü.
 	disc(-108,-103,97,0,rgb(167,67,43))
@@ -3274,7 +3299,6 @@ local function landscape(folder, origin, solid, decor, wedge)
 			local cf = at(-106+side*(40+i*4),0,-101+i*41)
 			solid(folder,"Butte",V(35,h,44),cf*CF(0,h/2,0),basalt,stone)
 			decor(folder,"Vein",V(36,3,45),cf*CF(0,h*0.53,0),clay,dust)
-			decor(folder,"Vein",V(36,1.5,45),cf*CF(0,h*0.65,0),sand,dust)
 			decor(folder,"Cap",V(32,6,39),cf*CF(0,h+3,0),rust,stone)
 			decor(folder,"Cap",V(23,6,32),cf*CF(0,h+8,0)*rot(0,0.16,0),ochre,dust)
 			local foot = cf*CF(-17*side,0,-4)*rot(0,side*0.18,0)
@@ -3291,18 +3315,29 @@ local function landscape(folder, origin, solid, decor, wedge)
 		end
 	end
 
-	-- Kumullar: iki yönden çıkılabilen 12–16 derecelik eğimler.
-	disc(111,103,93,0,rgb(222,113,46))
+	-- Sürüş yüzeyleri eski eğim ve ölçülerinde. Rüzgârın biçimlendirdiği kabuklar
+	-- çarpışmasız ve opak. Yerleşik küreyi farklı eksenlerde esnet.
+	disc(111,103,93,0,rgb(221,115,58))
 	for _,d in ipairs({{94,94,42,28,8},{159,49,38,24,6},{153,153,44,22,6}}) do
 		local x,z,w,l,h = unpack(d)
-		local cf = at(x,h/2,z)*rot(0,x==94 and -0.24 or 0.22,0)
+		local wind = x == 159 and -1 or 1
+		local cf = at(x,0,z)*rot(0,x==94 and -0.24 or 0.22,0)
 		for _,side in ipairs({-1,1}) do
-			wedge(folder,"Dune",V(w,h,l),cf*CF(0,0,side*l/2)*rot(0,side==1 and math.pi or 0,0),
-				side==1 and honey or sand,Enum.Material.Sand)
+			local slope = wedge(folder,"Dune",V(w,h,l),cf*CF(0,h/2,side*l/2)*rot(0,side==1 and math.pi or 0,0),
+				sand,Enum.Material.Sand)
+			slope.Transparency = 1
+			slope.CastShadow = false
 		end
-		for j=1,3 do
-			decor(folder,"Drift",V(w-j*5,0.10,1.5),cf*CF(0,0.06-h/2,l+j*2.5)*rot(0,0.08*j,0),sand,dust)
+		local function drift(size,offset,color)
+			local p = decor(folder,"Drift",size,cf*offset,color,Enum.Material.Sand,{CastShadow=false})
+			local shape = Instance.new("SpecialMesh")
+			shape.MeshType = Enum.MeshType.Sphere
+			shape.Parent = p
 		end
+		drift(V(w*1.44,h*1.28,l*2.24),CF(0,-h*0.10,0),sand)
+		drift(V(w*1.36,h*1.65,l*1.52),CF(0,0,0)*rot(0,wind*0.1,0),rgb(244,165,88))
+		drift(V(w*1.35,h*1.95,l*0.72),CF(0,0,0)*rot(0,wind*0.04,0),honey)
+		drift(V(w*1.02,h*0.62,l*0.34),CF(w*0.16,-0.2,l*0.85)*rot(0,wind*0.13,0),sand)
 	end
 
 	-- Terk edilmiş gözlemevi. Kırık anten, turkuaz pencereler, devrilmiş güneş panelleri.
@@ -3334,14 +3369,6 @@ local function landscape(folder, origin, solid, decor, wedge)
 	for i=0,3 do
 		decor(folder,"BrokenRib",V(3,4+i,16),lab*CF(-12+i*6,19,-1)*rot(0,0,0.22*i),i%2==0 and steel or ochre)
 	end
-	-- Rüzgârın sürüklediği taş ve kum kümeleri, kazı seçiminden bağımsız.
-	for i=1,24 do
-		local x,z = rng:NextInteger(-198,198),rng:NextInteger(-198,198)
-		local cf = at(x,0,z)*rot(0,rng:NextNumber(-0.5,0.5),0)
-		decor(folder,"Shale",V(3,0.8,2),cf*CF(0,0.12,0)*rot(0.12,0.42,0.15),rust,stone)
-		decor(folder,"Shale",V(1.3,0.5,1.3),cf*CF(2.5,0.1,1.5),clay,stone)
-		decor(folder,"Drift",V(12,0.12,1.2),cf*CF(-3,0.05,2),ochre,dust)
-	end
 end
 
 -- Aynı çizim ve sıra tüm adaylarda kullanılır. Boş izler de dolular da işaretsizdir.
@@ -3361,9 +3388,7 @@ function Ares.Build(folder,origin,rng,solid,decor,wedge)
 			local tone = cell[1]>60 and cell[2]>0 and ochre or rgb(161,65,42)
 			patch.PrimaryPart = decor(patch,"Dust",V(0.16,4.6,6.6),cf*CF(0,0.13,0)*rot(0,0,math.pi/2),tone,dust,{Shape=Enum.PartType.Cylinder})
 			decor(patch,"Seam",V(3.3,0.08,0.31),cf*CF(-0.95,0.23,-0.4)*rot(0,-0.4,0),basalt,stone)
-			decor(patch,"Seam",V(2,0.08,0.25),cf*CF(1.0,0.23,-0.2)*rot(0,0.72,0),basalt,stone)
 			decor(patch,"Scrap",V(2.3,1.15,0.8),cf*CF(0.3,0.23,0.7)*rot(0.1,0.3,0.26),rgb(141,153,157),Enum.Material.Metal)
-			decor(patch,"Drift",V(3.2,0.25,0.65),cf*CF(-0.5,0.20,1.4)*rot(0,-0.25,0),ochre,dust)
 			patch.Parent = surface
 			markers[cell] = { position=pos, kind="dig", marker=patch }
 		end
@@ -7907,13 +7932,13 @@ return ShopService
 ]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000001F"><Properties><string name="Name">Spaceport</string><ProtectedString name="Source"><![CDATA[-- Garaj ve karşılıklı üsler arasındaki yaya yolları ve fırlatma sahası.
 local Spaceport = {}
 local rgb, v, cf, rot = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
-local ink, deck, ice = rgb(26,39,61), rgb(68,91,118), rgb(219,237,247)
-local amber, teal, coral = rgb(255,174,40), rgb(43,231,222), rgb(244,74,45)
+local ink, deck, ice = rgb(18,43,69), rgb(53,83,111), rgb(235,245,248)
+local amber, teal, coral = rgb(255,186,42), rgb(44,227,211), rgb(250,79,48)
 local glow = Enum.Material.Neon
 local upright = rot(0,0,math.pi/2)
 
 function Spaceport.Build(hub, config, decor, block)
-	block(hub, "Ground", v(730,2,540), cf(0,-1,100), rgb(185,103,73), Enum.Material.Sand)
+	block(hub, "Ground", v(730,2,540), cf(0,-1,100), rgb(205,126,85), Enum.Material.Sandstone)
 	local site = Instance.new("Folder")
 	site.Name = "Spaceport"
 	site.Parent = hub
@@ -7934,25 +7959,31 @@ function Spaceport.Build(hub, config, decor, block)
 		part("Marking", v(w,0.04,d), cf(x,0.18,z), color)
 	end
 	local function road(x,z,w,d)
-		part("BaseRoad", v(w,0.12,d), cf(x,0.06,z), deck, Enum.Material.Asphalt)
+		part("BaseRoad", v(w,0.12,d), cf(x,0.06,z), deck, Enum.Material.SmoothPlastic)
 	end
 	local mid = (config.PlotRows[1]+config.PlotRows[2])/2
 	road(0,mid,630,32)
 	road(0,42,28,56)
 	road(0,137.5,28,103)
 	road(0,78,590,16)
+	-- Ana aksın çift sarı kenarı ve kesik beyaz şeritleri, gölgesizken de okunur.
+	for _,s in ipairs({-1,1}) do
+		stripe(s*12,42,1,54,amber)
+		stripe(s*151,78,280,0.65,ice)
+	end
+	for z=22,66,11 do stripe(0,z,1.4,5,ice) end
 	for _,x in ipairs(config.PlotCols) do
 		for _,s in ipairs({-1,1}) do
 			road(x,mid+s*33,26,34)
-			for i=-2,2 do stripe(x+i*4,mid+s*16,2,10,ice) end
+			for i=-1,1 do stripe(x+i*6,mid+s*16,3,10,ice) end
 			-- Kapı yanlarındaki işaretler görüş hattının dışında.
 			local px,pz = x+18,mid+s*42
 			part("Beacon",v(1.5,9,1.5),cf(px,4.5,pz),ink)
 			part("Signal",v(1.7,3,1.7),cf(px,8,pz),s==1 and teal or amber,glow)
 		end
 	end
-	for i=-15,15 do
-		if i~=0 then stripe(i*20,mid,10,0.9,amber) end
+	for i=-10,10 do
+		if i~=0 then stripe(i*30,mid,15,1,amber) end
 	end
 	disc("Junction",0,0.14,mid,32,0.04,teal)
 	disc("Inset",0,0.18,mid,29,0.04,ink)
@@ -7984,7 +8015,7 @@ function Spaceport.Build(hub, config, decor, block)
 	hull("Belly",v(12,2,27),cf(0,4,0),ink)
 	hull("Nose",v(10,4,7),cf(0,7,17),amber)
 	hull("FlightDeck",v(10,6,13),cf(0,11,6)*rot(0.15,0,0),ink)
-	hull("Canopy",v(9,4,10),cf(0,12.6,7)*rot(0.15,0,0),rgb(35,168,216),Enum.Material.Glass)
+	hull("Canopy",v(9,4,10),cf(0,12.6,7)*rot(0.15,0,0),rgb(37,175,213),Enum.Material.SmoothPlastic)
 	for _,side in ipairs({-1,1}) do
 		hull("Wing",v(18,1.8,10),cf(side*12,6,-2)*rot(0,side*0.43,0),ice)
 		hull("Fin",v(2,10,8),cf(side*9,11,-10)*rot(-0.3,0,-side*0.22),coral)
@@ -8001,7 +8032,7 @@ function Spaceport.Build(hub, config, decor, block)
 		disc("LockRing",x,1,z,r*2+2,2,ink)
 		local dome=part("Dome",v(2*r,2*r,2*r),cf(x,1,z),ice)
 		dome.Shape=Enum.PartType.Ball
-		disc("Panorama",x,6,z,2*r-0.4,3,rgb(31,89,128))
+		disc("Panorama",x,6,z,2*r-0.4,3,rgb(20,103,150))
 		disc("DomeCap",x,r+1,z,6,1.2,color)
 		part("Airlock",v(7,9,4),cf(x,4.5,z+r-1),color)
 		part("Door",v(5,7,1),cf(x,3.5,z+r+1),ink)
@@ -8092,8 +8123,8 @@ function Spaceport.Build(hub, config, decor, block)
 			local function ridge(x,z,w,d)
 				local h = rng:NextNumber(14,46)
 				local frame = cf(x,0,z)*rot(0,rng:NextNumber(-0.15,0.15),0)
-				part("Mesa",v(w,h,d),frame,rgb(144,68,54),Enum.Material.Slate)
-				part("Sandstone",v(w*0.84,h*0.38,d*0.84),frame*cf(0,h*0.65,0),rgb(215,122,74),Enum.Material.Sandstone)
+				part("Mesa",v(w,h,d),frame,rgb(156,77,58),Enum.Material.Slate)
+				part("Sandstone",v(w*0.84,h*0.38,d*0.84),frame*cf(0,h*0.65,0),rgb(234,145,89),Enum.Material.Sandstone)
 			end
 			ridge(i*66,100+s*259,72,24)
 			if math.abs(i)<5 then ridge(s*352,100+i*55,30,60) end
@@ -8156,7 +8187,6 @@ return TrainingService
 --  * Derin su çevresindeki görünmez sınır yalnız yüzdürücüsüz robot gövdesini durdurur.
 --  * Küçük moloz ve devrik kütükler alçaktır, robot üstünden geçer (içinden değil).
 
-local Lighting = game:GetService("Lighting")
 local CollectionService = game:GetService("CollectionService")
 local PhysicsService = game:GetService("PhysicsService")
 
@@ -8324,31 +8354,6 @@ local function billboard(adornee, text, color, offsetY, size, key, arg)
 	return bb
 end
 
-function WorldService.SetupLighting()
-	Lighting.ClockTime = 13.5
-	Lighting.Brightness = 2.3
-	Lighting.ExposureCompensation = -0.18
-	Lighting.GlobalShadows = true
-	Lighting.OutdoorAmbient = Color3.fromRGB(132, 148, 167)
-	Lighting.Ambient = Color3.fromRGB(105, 116, 137)
-	Lighting.EnvironmentDiffuseScale = 0.2
-	Lighting.EnvironmentSpecularScale = 0.55
-	if not Lighting:FindFirstChildOfClass("Atmosphere") then
-		local atm = Instance.new("Atmosphere")
-		atm.Density = 0.21
-		atm.Haze = 0.65
-		atm.Color = Color3.fromRGB(171, 218, 255)
-		atm.Parent = Lighting
-	end
-	if not Lighting:FindFirstChildOfClass("BloomEffect") then
-		local bloom = Instance.new("BloomEffect")
-		bloom.Intensity = 0.08
-		bloom.Size = 16
-		bloom.Threshold = 2.2
-		bloom.Parent = Lighting
-	end
-end
-
 local function buildGarageWall(parent, face, width, bricksPerRow, studCount, paletteOffset)
 	local palette = {
 		Color3.fromRGB(36, 97, 156), C.blue, C.navy, Color3.fromRGB(12, 143, 158),
@@ -8377,10 +8382,10 @@ local function buildGarageDecor(hub, backWall)
 	garage.Name = "GarageBrickDecor"
 	garage.Parent = hub
 
-	local slate = Color3.fromRGB(44, 68, 99)
-	local blueGray = Color3.fromRGB(52, 82, 112)
-	local teal = Color3.fromRGB(25, 104, 124)
-	local blue = Color3.fromRGB(33, 90, 153)
+	local slate = Color3.fromRGB(53, 92, 129)
+	local blueGray = Color3.fromRGB(79, 126, 151)
+	local teal = Color3.fromRGB(25, 143, 159)
+	local blue = Color3.fromRGB(30, 109, 178)
 	local floorRows = {
 		{ teal, slate, blueGray, blue },
 		{ blue, blueGray, slate, teal },
@@ -8391,7 +8396,7 @@ local function buildGarageDecor(hub, backWall)
 		for column, color in ipairs(colors) do
 			decor(garage, "FloorPlate", Vector3.new(20.7, 0.04, 15.7),
 				CFrame.new((column - 2.5) * 21, 0.21, -42 + (row - 1) * 16),
-				color, Enum.Material.Plastic, { CastShadow = false })
+				color, Enum.Material.SmoothPlastic, { CastShadow = false })
 		end
 	end
 
@@ -8412,7 +8417,7 @@ function WorldService.BuildHub()
 		decor(hub, "Stripe", Vector3.new(1, 0.05, 60), CFrame.new(x, 0.23, -18), C.yellow, Enum.Material.Plastic, { CastShadow = false })
 	end
 
-	local mortar = Color3.fromRGB(28, 58, 89)
+	local mortar = Color3.fromRGB(25, 52, 85)
 	local backWall = solid(hub, "BackWall", Vector3.new(84, 26, 2), CFrame.new(0, 13, -51), mortar)
 	for _, side in ipairs({-1,1}) do
 		for _, z in ipairs({-47, 10}) do
@@ -8451,6 +8456,7 @@ function WorldService.BuildHub()
 		light.Color = lamp.Color
 		light.Range = 30
 		light.Brightness = 0.9
+		light:AddTag("WorldFX")
 		light.Parent = lamp
 	end
 
@@ -8461,6 +8467,8 @@ function WorldService.BuildHub()
 		light.Color = C.cyan
 		light.Range = 14
 		light.Brightness = 0.65
+		screen:SetAttribute("DetailTransparency", screen.Transparency)
+		screen:AddTag("WorldFX")
 		light.Parent = screen
 	end
 
@@ -8536,6 +8544,7 @@ function WorldService.MakeStrandedRobot(parent, position, rng, index, botId)
 	light.Color = Color3.fromRGB(255, 70, 70)
 	light.Range = 12
 	light.Brightness = 2
+	light:AddTag("WorldFX")
 	light.Parent = beacon
 
 	local bb = Instance.new("BillboardGui")
@@ -8761,7 +8770,7 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 	local folder = Instance.new("Folder")
 	folder.Name = "Arena_" .. owner.UserId .. "_" .. missionId
 
-	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), mars and Color3.fromRGB(192, 85, 47) or layout.floor, mars and Enum.Material.Sandstone or layout.floorMat)
+	block(folder, "Floor", Vector3.new(H * 2, 2, H * 2), CFrame.new(origin + Vector3.new(0, -1, 0)), mars and Color3.fromRGB(202, 102, 64) or layout.floor, mars and Enum.Material.Sandstone or layout.floorMat)
 	local walls = {
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, -H - 1) },
 		{ Vector3.new(H * 2 + 4, 14, 2), Vector3.new(0, 7, H + 1) },
@@ -8813,8 +8822,11 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 
 	-- Güvenli bölge
 	local padCenter = origin + Vector3.new(0, 0, H - 16)
-	decor(folder, "SafeZone", Vector3.new(30, 0.3, 18), CFrame.new(padCenter + Vector3.new(0, 0.15, 0)), C.green, Enum.Material.Neon, { Transparency = 0.25 })
-	sign(folder, "SAFE ZONE", Vector3.new(20, 4, 0.5), CFrame.new(padCenter + Vector3.new(0, 9, 9)), Enum.NormalId.Front, C.navy, C.green)
+	decor(folder, "SafeZone", Vector3.new(30, 0.3, 18), CFrame.new(padCenter + Vector3.new(0, 0.15, 0)), Color3.fromRGB(36, 182, 108), Enum.Material.SmoothPlastic)
+	local safeSign = sign(folder, "SAFE ZONE", Vector3.new(20, 4, 0.5), CFrame.new(padCenter + Vector3.new(0, 9, 9)), Enum.NormalId.Front, Color3.fromRGB(8, 46, 59), Color3.fromRGB(164,255,192))
+	safeSign.SurfaceGui.TextLabel.Name = "Label"
+	safeSign.SurfaceGui:SetAttribute("Key", "p_safe")
+	safeSign.SurfaceGui:AddTag("LocLabel")
 	for _, x in ipairs({ -9, 9 }) do
 		solid(folder, "SignPost", Vector3.new(0.8, 7, 0.8), CFrame.new(padCenter + Vector3.new(x, 3.5, 9)), C.dark, Enum.Material.Metal)
 	end
@@ -8837,14 +8849,18 @@ function WorldService.BuildArena(missionId, origin, owner, spec)
 		local gate = CFrame.new(padCenter)
 		for _,side in ipairs({-1,1}) do
 			local frame = gate*CFrame.new(17*side,0,6)
-			solid(folder,"Tower",Vector3.new(4,32,4),frame*CFrame.new(0,16,0),C.navy)
-			decor(folder,"Beacon",Vector3.new(4.3,14,4.3),frame*CFrame.new(0,25,0),C.green,Enum.Material.Neon)
+			solid(folder,"Tower",Vector3.new(4,32,4),frame*CFrame.new(0,16,0),Color3.fromRGB(17,58,69))
+			decor(folder,"Beacon",Vector3.new(4.3,14,4.3),frame*CFrame.new(0,25,0),Color3.fromRGB(76,255,155),Enum.Material.Neon)
 			for i=1,3 do
 				decor(folder,"Band",Vector3.new(4.5,1.3,4.5),frame*CFrame.new(0,i*4,0),C.yellow)
 			end
 		end
-		decor(folder,"Gate",Vector3.new(39,4,5),gate*CFrame.new(0,30,6),C.green)
+		decor(folder,"Gate",Vector3.new(39,4,5),gate*CFrame.new(0,30,6),Color3.fromRGB(21,174,107))
 		local tag = billboard(deliverPoint,"SAFE ZONE",C.green,34,UDim2.fromOffset(126,23),"p_safe")
+		tag.Label.BackgroundColor3 = Color3.fromRGB(8,46,59)
+		tag.Label.BackgroundTransparency = 0
+		tag.Label.TextColor3 = Color3.fromRGB(164,255,192)
+		Instance.new("UICorner",tag.Label).CornerRadius = UDim.new(0,6)
 		tag.MaxDistance = 490
 	else
 		marsHorizon(folder, origin)
@@ -10252,6 +10268,7 @@ local function hasGuide()
 end
 
 local navigation = game:GetService("CollectionService")
+local lighting = game:GetService("Lighting")
 local function findTarget(hrp)
 	local best, bestD, safe = nil, math.huge, nil
 	local carrying = state and state.run and state.run.carrying or 0
@@ -10336,9 +10353,10 @@ RunService.RenderStepped:Connect(function(dt)
 		m:PivotTo(cf * CFrame.Angles(0,0,0.07*math.sin(now*2+i)))
 	end
 	-- iz noktaları nabız gibi parlar, robot geçince söner
+	local reduced = lighting:GetAttribute("ReducedFX")
 	for _, dot in ipairs(trailFolder:GetChildren()) do
 		local d = (dot.Position - hrp.Position).Magnitude
-		dot.Transparency = d < 5 and 1 or (0.2 + 0.3 * math.abs(math.sin(now * 3 - (dot:GetAttribute("Idx") or 0) * 0.3)))
+		dot.Transparency = d < 5 and 1 or reduced and 0 or (0.2 + 0.3 * math.abs(math.sin(now * 3 - (dot:GetAttribute("Idx") or 0) * 0.3)))
 	end
 end)
 
@@ -10566,14 +10584,16 @@ end
 
 -- Roblox kendi grafik kalite düzeyini uygular. Ek efektleri düşük seviyede kıs.
 local settings = UserSettings():GetService("UserGameSettings")
-local lean = Input.TouchEnabled
 local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
 
 -- Robot efektleri ("RobotFX" etiketi): performans modunda yerelde kapanır, detayda geri açılır
 local isReduced = false
 local fxOff = setmetatable({}, { __mode = "k" }) -- bizim kapattıklarımız
 local function fxToggle(inst)
-	if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("PointLight") then
+	local alpha = inst:GetAttribute("DetailTransparency")
+	if alpha and inst:IsA("BasePart") then
+		inst.Transparency = isReduced and 0 or alpha
+	elseif inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("Light") then
 		if isReduced then
 			if inst.Enabled then
 				fxOff[inst] = true
@@ -10591,24 +10611,26 @@ local function fxApply(inst)
 		fxToggle(d)
 	end
 end
-CollectionService:GetInstanceAddedSignal("RobotFX"):Connect(function(inst)
-	task.defer(fxApply, inst)
-end)
-local function fxApplyAll()
-	for _, inst in ipairs(CollectionService:GetTagged("RobotFX")) do
-		fxApply(inst)
-	end
+local tags = {"RobotFX", "WorldFX"}
+for _,tag in ipairs(tags) do
+	CollectionService:GetInstanceAddedSignal(tag):Connect(function(inst)
+		task.defer(fxApply, inst)
+	end)
 end
 
 local function apply()
 	local quality = settings.SavedQualityLevel.Value
-	local reduced = (quality == 0 and lean) or (quality > 0 and quality <= 3)
+	local reduced = (quality == 0 and Input.TouchEnabled) or (quality > 0 and quality <= 3)
 	isReduced = reduced
-	fxApplyAll()
+	Lighting:SetAttribute("ReducedFX",reduced)
+	for _,tag in ipairs(tags) do
+		for _,inst in ipairs(CollectionService:GetTagged(tag)) do fxApply(inst) end
+	end
 	Lighting.GlobalShadows = not reduced
 	if bloom then bloom.Enabled = not reduced end
 end
 settings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(apply)
+Input:GetPropertyChangedSignal("TouchEnabled"):Connect(apply)
 apply()
 
 local event = Instance.new("Frame")
@@ -11195,20 +11217,32 @@ end)
 local lighting = game:GetService("Lighting")
 local air = lighting:FindFirstChildOfClass("Atmosphere")
 local homeTime = lighting.ClockTime
+local homeOutdoor = lighting.OutdoorAmbient
+local homeFog = {lighting.FogColor, lighting.FogStart, lighting.FogEnd}
 local homeAir = air and {air.Color, air.Decay, air.Haze, air.Density}
 local tint = make("ColorCorrectionEffect", {
-	Name = "MarsDust", Enabled = false, TintColor = Color3.fromRGB(255, 221, 191),
-	Contrast = 0.05, Saturation = 0.06,
+	Name = "MarsDust", Enabled = false, TintColor = Color3.fromRGB(255, 232, 211),
+	Contrast = 0.035, Saturation = 0.08,
 }, lighting)
 local function marsSky(enabled,ares)
 	if tint.Enabled == enabled then return end
 	tint.Enabled = enabled
-	lighting.ClockTime = enabled and (ares and 14.5 or 16.9) or homeTime
+	lighting.ClockTime = enabled and (ares and 15.6 or 16.9) or homeTime
+	lighting.OutdoorAmbient = enabled and Color3.fromRGB(174,137,122) or homeOutdoor
+	-- Ares'te parçacık yerine mesafeyle artan hafif toz. Atmosphere sisi geçersiz kılar.
+	lighting.FogColor = ares and Color3.fromRGB(225,139,94) or homeFog[1]
+	lighting.FogStart = ares and 80 or homeFog[2]
+	lighting.FogEnd = ares and 1350 or homeFog[3]
 	if air and homeAir then
-		air.Color = enabled and Color3.fromRGB(255, 168, 119) or homeAir[1]
-		air.Decay = enabled and Color3.fromRGB(185, 80, 42) or homeAir[2]
-		air.Haze = enabled and 4.2 or homeAir[3]
-		air.Density = enabled and 0.43 or homeAir[4]
+		if ares then
+			air.Parent = nil
+			return
+		end
+		air.Parent = lighting
+		air.Color = enabled and Color3.fromRGB(255, 192, 141) or homeAir[1]
+		air.Decay = enabled and Color3.fromRGB(201, 106, 67) or homeAir[2]
+		air.Haze = enabled and 3.1 or homeAir[3]
+		air.Density = enabled and 0.39 or homeAir[4]
 	end
 end
 
@@ -11221,10 +11255,13 @@ local function watchSurface(arena)
 	while arena.Parent do
 		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if root then
+			local reduced = lighting:GetAttribute("ReducedFX")
 			for _,patch in ipairs(surface:GetChildren()) do
 				if patch.PrimaryPart then
 					local distance = (patch.PrimaryPart.Position-root.Position).Magnitude
 					local fade = math.clamp((distance-22)/26,0,1)
+					-- Aynı eşik her izde geçerli. Düşük ayarda ara saydamlık çizme.
+					if reduced then fade = distance >= 35 and 1 or 0 end
 					if fades[patch] ~= fade then
 						fades[patch] = fade
 						for _,part in ipairs(patch:GetChildren()) do
@@ -11493,15 +11530,29 @@ if player.Character then
 end
 
 -- SOS ışıkları yanıp söner
-local function pulse(part)
-	if part:IsA("BasePart") then
-		TweenService:Create(part, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 }):Play()
+local pulses = {}
+local function stopPulse(part)
+	if pulses[part] then
+		pulses[part]:Cancel()
+		pulses[part] = nil
+		part.Transparency = 0
 	end
 end
-CollectionService:GetInstanceAddedSignal("SOSBeacon"):Connect(pulse)
-for _, p in ipairs(CollectionService:GetTagged("SOSBeacon")) do
-	pulse(p)
+local function pulse(part)
+	if not part:IsA("BasePart") then return end
+	stopPulse(part)
+	if lighting:GetAttribute("ReducedFX") then return end
+	local tween = TweenService:Create(part, TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.75 })
+	pulses[part] = tween
+	tween:Play()
 end
+local function refreshPulses()
+	for _,part in ipairs(CollectionService:GetTagged("SOSBeacon")) do pulse(part) end
+end
+CollectionService:GetInstanceAddedSignal("SOSBeacon"):Connect(pulse)
+CollectionService:GetInstanceRemovedSignal("SOSBeacon"):Connect(stopPulse)
+lighting:GetAttributeChangedSignal("ReducedFX"):Connect(refreshPulses)
+refreshPulses()
 
 -- Dünya etiketleri ve çevre efektleri
 local function animateTag(tag, fn)
@@ -11525,7 +11576,7 @@ animateTag("ParkedVehicle", function(chassis)
 	prompt.Parent = chassis
 end)
 animateTag("LocLabel", function(bb)
-	local label = bb:FindFirstChild("Label")
+	local label = bb:WaitForChild("Label", 5)
 	local key = bb:GetAttribute("Key")
 	if label and key then
 		local arg = bb:GetAttribute("Arg")
@@ -13854,6 +13905,30 @@ return Carry
 		expect.truthy(config.ArenaSpacing > 2*(config.AresHalf+40))
 	end)
 
+	t.test("Ares keeps all candidate surfaces alike and scenery out of driving physics", function()
+		local world = require(game.ServerScriptService.Server.Services.WorldService)
+		local arena = world.BuildArena("rubble_run",Vector3.new(50000,0,0),{UserId=-12345},{level=1})
+		local slopes, surfaces, blocked = 0, 0, 0
+		local scenery = {Outcrop=true, SandCap=true, WheelTrack=true, Drift=true}
+		for _,part in ipairs(arena.folder:GetChildren()) do
+			if scenery[part.Name] and (part.CanCollide or part.CanTouch or part.CanQuery) then
+				blocked = blocked + 1
+			elseif part.Name == "Dune" and part:IsA("WedgePart") and part.CanCollide then
+				slopes = slopes + 1
+			end
+		end
+		for _,patch in ipairs(arena.folder.Surface:GetChildren()) do
+			if patch.PrimaryPart == patch.Dust and patch.Seam and patch.Scrap and #patch:GetChildren() == 3 then
+				surfaces = surfaces + 1
+			end
+		end
+		arena.folder:Destroy()
+		expect.equal(blocked,0)
+		expect.equal(slopes,6)
+		expect.equal(surfaces,34)
+		expect.equal(#arena.spots,12)
+	end)
+
 	t.test("the fourth dig is allowed and a fifth is rejected with spare cargo room", function()
 		local run = {missionId="rubble_run", delivered=0, carrying={}, stats={Capacity=2}}
 		for i=1,4 do
@@ -15206,4 +15281,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000044"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000047"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000045"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000046"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000044"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000048"><Properties><string name="Name">Lighting</string><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool><string name="TimeOfDay">14:15:00</string><float name="Brightness">2.5</float><float name="ExposureCompensation">-0.08</float><bool name="GlobalShadows">true</bool><Color3 name="Ambient"><R>0.46</R><G>0.53</G><B>0.64</B></Color3><Color3 name="OutdoorAmbient"><R>0.59</R><G>0.67</G><B>0.78</B></Color3><float name="EnvironmentDiffuseScale">0.32</float><float name="EnvironmentSpecularScale">0.42</float></Properties><Item class="ColorGradingEffect" referent="RBX00000045"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">0</token></Properties></Item><Item class="BloomEffect" referent="RBX00000046"><Properties><string name="Name">Bloom</string><float name="Intensity">0.055</float><float name="Size">14</float><float name="Threshold">2.2</float></Properties></Item><Item class="Atmosphere" referent="RBX00000047"><Properties><string name="Name">Atmosphere</string><float name="Density">0.245</float><float name="Offset">0.12</float><float name="Haze">0.75</float><Color3 name="Color"><R>0.74</R><G>0.87</G><B>1</B></Color3><Color3 name="Decay"><R>0.45</R><G>0.62</G><B>0.85</B></Color3></Properties></Item></Item></roblox>

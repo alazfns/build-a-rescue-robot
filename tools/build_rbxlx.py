@@ -1,6 +1,7 @@
 """src/ klasöründen Roblox Studio'nun açabileceği tek bir .rbxlx dosyası üretir.
 Rojo kurulu olmadan çalışır. Kullanım: python tools/build_rbxlx.py
 """
+import json
 import os
 import sys
 from xml.sax.saxutils import escape
@@ -57,18 +58,31 @@ def folder_item(path, name):
 
 
 def lighting_item():
-    # Studio'nun Uyumluluk → Voxel geçişinden sonraki ton eşleme ve bloom ayarları.
-    grading = item("ColorGradingEffect", "ColorGrading", properties='<token name="TonemapperPreset">1</token>')  # Retro
-    bloom = item("BloomEffect", "Bloom", properties=(
-        '<float name="Intensity">0</float>'
-        '<float name="Size">24</float>'
-        '<float name="Threshold">0.95</float>'
-    ))
-    return item("Lighting", "Lighting", grading + bloom, properties=(
-        '<token name="Technology">1</token>'  # Voxel, eski dosya biçimi için
-        '<token name="LightingStyle">1</token>'  # Soft
-        '<bool name="PrioritizeLightingQuality">false</bool>'
-    ))
+    # Rojo ve tek dosyalık derleme için aynı ışık profili.
+    with open(os.path.join(ROOT, "default.project.json"), encoding="utf-8") as file:
+        lighting = json.load(file)["tree"]["Lighting"]
+    enums = {"LightingStyle": {"Soft": 1}, "TonemapperPreset": {"Default": 0}}
+
+    def prop(name, value):
+        if name in enums:
+            tag, value = "token", enums[name][value]
+        elif isinstance(value, list):
+            r, g, b = value
+            tag, value = "Color3", f"<R>{r}</R><G>{g}</G><B>{b}</B>"
+        elif isinstance(value, bool):
+            tag, value = "bool", str(value).lower()
+        elif isinstance(value, str):
+            tag, value = "string", escape(value)
+        else:
+            tag = "float"
+        return f'<{tag} name="{name}">{value}</{tag}>'
+
+    def build(name, node):
+        props = "".join(prop(k, v) for k, v in node["$properties"].items())
+        children = "".join(build(k, v) for k, v in node.items() if not k.startswith("$"))
+        return item(node["$className"], name, children, properties=props)
+
+    return build("Lighting", lighting)
 
 
 def main():

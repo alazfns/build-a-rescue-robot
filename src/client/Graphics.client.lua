@@ -22,14 +22,16 @@ end
 
 -- Roblox kendi grafik kalite düzeyini uygular. Ek efektleri düşük seviyede kıs.
 local settings = UserSettings():GetService("UserGameSettings")
-local lean = Input.TouchEnabled
 local bloom = Lighting:FindFirstChildOfClass("BloomEffect")
 
 -- Robot efektleri ("RobotFX" etiketi): performans modunda yerelde kapanır, detayda geri açılır
 local isReduced = false
 local fxOff = setmetatable({}, { __mode = "k" }) -- bizim kapattıklarımız
 local function fxToggle(inst)
-	if inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("PointLight") then
+	local alpha = inst:GetAttribute("DetailTransparency")
+	if alpha and inst:IsA("BasePart") then
+		inst.Transparency = isReduced and 0 or alpha
+	elseif inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("Beam") or inst:IsA("Light") then
 		if isReduced then
 			if inst.Enabled then
 				fxOff[inst] = true
@@ -47,24 +49,26 @@ local function fxApply(inst)
 		fxToggle(d)
 	end
 end
-CollectionService:GetInstanceAddedSignal("RobotFX"):Connect(function(inst)
-	task.defer(fxApply, inst)
-end)
-local function fxApplyAll()
-	for _, inst in ipairs(CollectionService:GetTagged("RobotFX")) do
-		fxApply(inst)
-	end
+local tags = {"RobotFX", "WorldFX"}
+for _,tag in ipairs(tags) do
+	CollectionService:GetInstanceAddedSignal(tag):Connect(function(inst)
+		task.defer(fxApply, inst)
+	end)
 end
 
 local function apply()
 	local quality = settings.SavedQualityLevel.Value
-	local reduced = (quality == 0 and lean) or (quality > 0 and quality <= 3)
+	local reduced = (quality == 0 and Input.TouchEnabled) or (quality > 0 and quality <= 3)
 	isReduced = reduced
-	fxApplyAll()
+	Lighting:SetAttribute("ReducedFX",reduced)
+	for _,tag in ipairs(tags) do
+		for _,inst in ipairs(CollectionService:GetTagged(tag)) do fxApply(inst) end
+	end
 	Lighting.GlobalShadows = not reduced
 	if bloom then bloom.Enabled = not reduced end
 end
 settings:GetPropertyChangedSignal("SavedQualityLevel"):Connect(apply)
+Input:GetPropertyChangedSignal("TouchEnabled"):Connect(apply)
 apply()
 
 local event = Instance.new("Frame")

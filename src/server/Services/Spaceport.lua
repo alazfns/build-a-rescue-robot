@@ -1,13 +1,13 @@
 -- Garaj ve karşılıklı üsler arasındaki yaya yolları ve fırlatma sahası.
 local Spaceport = {}
 local rgb, v, cf, rot = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
-local ink, deck, ice = rgb(26,39,61), rgb(68,91,118), rgb(219,237,247)
-local amber, teal, coral = rgb(255,174,40), rgb(43,231,222), rgb(244,74,45)
+local ink, deck, ice = rgb(18,43,69), rgb(53,83,111), rgb(235,245,248)
+local amber, teal, coral = rgb(255,186,42), rgb(44,227,211), rgb(250,79,48)
 local glow = Enum.Material.Neon
 local upright = rot(0,0,math.pi/2)
 
 function Spaceport.Build(hub, config, decor, block)
-	block(hub, "Ground", v(730,2,540), cf(0,-1,100), rgb(185,103,73), Enum.Material.Sand)
+	block(hub, "Ground", v(730,2,540), cf(0,-1,100), rgb(205,126,85), Enum.Material.Sandstone)
 	local site = Instance.new("Folder")
 	site.Name = "Spaceport"
 	site.Parent = hub
@@ -28,25 +28,31 @@ function Spaceport.Build(hub, config, decor, block)
 		part("Marking", v(w,0.04,d), cf(x,0.18,z), color)
 	end
 	local function road(x,z,w,d)
-		part("BaseRoad", v(w,0.12,d), cf(x,0.06,z), deck, Enum.Material.Asphalt)
+		part("BaseRoad", v(w,0.12,d), cf(x,0.06,z), deck, Enum.Material.SmoothPlastic)
 	end
 	local mid = (config.PlotRows[1]+config.PlotRows[2])/2
 	road(0,mid,630,32)
 	road(0,42,28,56)
 	road(0,137.5,28,103)
 	road(0,78,590,16)
+	-- Ana aksın çift sarı kenarı ve kesik beyaz şeritleri, gölgesizken de okunur.
+	for _,s in ipairs({-1,1}) do
+		stripe(s*12,42,1,54,amber)
+		stripe(s*151,78,280,0.65,ice)
+	end
+	for z=22,66,11 do stripe(0,z,1.4,5,ice) end
 	for _,x in ipairs(config.PlotCols) do
 		for _,s in ipairs({-1,1}) do
 			road(x,mid+s*33,26,34)
-			for i=-2,2 do stripe(x+i*4,mid+s*16,2,10,ice) end
+			for i=-1,1 do stripe(x+i*6,mid+s*16,3,10,ice) end
 			-- Kapı yanlarındaki işaretler görüş hattının dışında.
 			local px,pz = x+18,mid+s*42
 			part("Beacon",v(1.5,9,1.5),cf(px,4.5,pz),ink)
 			part("Signal",v(1.7,3,1.7),cf(px,8,pz),s==1 and teal or amber,glow)
 		end
 	end
-	for i=-15,15 do
-		if i~=0 then stripe(i*20,mid,10,0.9,amber) end
+	for i=-10,10 do
+		if i~=0 then stripe(i*30,mid,15,1,amber) end
 	end
 	disc("Junction",0,0.14,mid,32,0.04,teal)
 	disc("Inset",0,0.18,mid,29,0.04,ink)
@@ -78,7 +84,7 @@ function Spaceport.Build(hub, config, decor, block)
 	hull("Belly",v(12,2,27),cf(0,4,0),ink)
 	hull("Nose",v(10,4,7),cf(0,7,17),amber)
 	hull("FlightDeck",v(10,6,13),cf(0,11,6)*rot(0.15,0,0),ink)
-	hull("Canopy",v(9,4,10),cf(0,12.6,7)*rot(0.15,0,0),rgb(35,168,216),Enum.Material.Glass)
+	hull("Canopy",v(9,4,10),cf(0,12.6,7)*rot(0.15,0,0),rgb(37,175,213),Enum.Material.SmoothPlastic)
 	for _,side in ipairs({-1,1}) do
 		hull("Wing",v(18,1.8,10),cf(side*12,6,-2)*rot(0,side*0.43,0),ice)
 		hull("Fin",v(2,10,8),cf(side*9,11,-10)*rot(-0.3,0,-side*0.22),coral)
@@ -95,7 +101,7 @@ function Spaceport.Build(hub, config, decor, block)
 		disc("LockRing",x,1,z,r*2+2,2,ink)
 		local dome=part("Dome",v(2*r,2*r,2*r),cf(x,1,z),ice)
 		dome.Shape=Enum.PartType.Ball
-		disc("Panorama",x,6,z,2*r-0.4,3,rgb(31,89,128))
+		disc("Panorama",x,6,z,2*r-0.4,3,rgb(20,103,150))
 		disc("DomeCap",x,r+1,z,6,1.2,color)
 		part("Airlock",v(7,9,4),cf(x,4.5,z+r-1),color)
 		part("Door",v(5,7,1),cf(x,3.5,z+r+1),ink)
@@ -186,8 +192,8 @@ function Spaceport.Build(hub, config, decor, block)
 			local function ridge(x,z,w,d)
 				local h = rng:NextNumber(14,46)
 				local frame = cf(x,0,z)*rot(0,rng:NextNumber(-0.15,0.15),0)
-				part("Mesa",v(w,h,d),frame,rgb(144,68,54),Enum.Material.Slate)
-				part("Sandstone",v(w*0.84,h*0.38,d*0.84),frame*cf(0,h*0.65,0),rgb(215,122,74),Enum.Material.Sandstone)
+				part("Mesa",v(w,h,d),frame,rgb(156,77,58),Enum.Material.Slate)
+				part("Sandstone",v(w*0.84,h*0.38,d*0.84),frame*cf(0,h*0.65,0),rgb(234,145,89),Enum.Material.Sandstone)
 			end
 			ridge(i*66,100+s*259,72,24)
 			if math.abs(i)<5 then ridge(s*352,100+i*55,30,60) end

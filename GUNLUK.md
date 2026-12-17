@@ -7,6 +7,13 @@
 - **Denenmedi** — Tek pencere sınırı nedeniyle iki bağımsız istemciyle eşzamanlı test yapılmadı. Gerçek oyuncu ayrılışı, fiziksel telefon, İngilizce ekran, rampaların tamamında yürüyüş ve sekiz oyuncu yükü denenmedi.
 - Görüntüler · [Elde](gorseller/test-Z2-elde.png) · [Yürürken](gorseller/test-Z2-yururken.png) · [Önizleme](gorseller/test-Z2-onizleme.png) · [Dolu ve kilitli](gorseller/test-Z2-dolu-kilitli.png) · [Üs](gorseller/test-Z2-us.png) · [Üst kat](gorseller/test-Z2-ust-kat.png) · [Telefon](gorseller/test-Z2-telefon.png)
 
+## 17 Aralık 2026 · [codex] Z3 grafik
+- Işık, gökyüzü ve renkler koloni ile Mars için ayrı ayarlandı. Işık profili tek yerde: `default.project.json`; `tools/build_rbxlx.py` oradan okuyor.
+- Mars: kumullar yumuşak biçimli, ortada kaya kümeleri ve çift teker izi. Düşük grafik ayarında pahalı efektler kapanıyor.
+- Codex limiti test sırasında doldu; son denetimi Claude yaptı.
+- **Denendi (tek oyuncu, masaüstü Studio):** UnitTest 74/74. Mars başlangıcında araç dururken 6 sn: ortalama 60 FPS, en düşük 48. Koloni ve Mars görüntüleri `gorseller/test-Z3-*.png`. Codex yarım kalan sürüşünde bir robot teslim etti.
+- **Denenmedi:** aynı rotada önce/sonra FPS karşılaştırması, telefon ve düşük grafik ayarının görüntüsü, kumulların üstünde sürüş, iki oyuncu.
+
 ## 17 Aralık 2026 · [codex] Z1 · Envanter ve robot bilgi kartı
 
 - Robotlar önce yüksek nadirliğe, ardından yerelleştirilmiş ada göre sıralanıyor. Beşli sayfalarda seçim korunuyor. Son yuva boşalınca çubuk dolu sayfaya dönüyor. Model kutuya sığıyor, adet değişince kamera ve model korunuyor. Oklar 44 × 44 piksel.

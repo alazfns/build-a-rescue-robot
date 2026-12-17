@@ -24,7 +24,7 @@ local BaseService = require(Services.BaseService)
 
 -- Dünya: oyuncular doğmadan önce kurulur
 WorldService.SetupCollision()
-WorldService.SetupLighting()
+-- Işık ve atmosfer default.project.json üzerinden iki derlemeye de eklenir.
 WorldService.BuildHub()
 BaseService.Build()
 

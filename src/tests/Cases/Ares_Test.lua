@@ -30,6 +30,30 @@ return function(t)
 		expect.truthy(config.ArenaSpacing > 2*(config.AresHalf+40))
 	end)
 
+	t.test("Ares keeps all candidate surfaces alike and scenery out of driving physics", function()
+		local world = require(game.ServerScriptService.Server.Services.WorldService)
+		local arena = world.BuildArena("rubble_run",Vector3.new(50000,0,0),{UserId=-12345},{level=1})
+		local slopes, surfaces, blocked = 0, 0, 0
+		local scenery = {Outcrop=true, SandCap=true, WheelTrack=true, Drift=true}
+		for _,part in ipairs(arena.folder:GetChildren()) do
+			if scenery[part.Name] and (part.CanCollide or part.CanTouch or part.CanQuery) then
+				blocked = blocked + 1
+			elseif part.Name == "Dune" and part:IsA("WedgePart") and part.CanCollide then
+				slopes = slopes + 1
+			end
+		end
+		for _,patch in ipairs(arena.folder.Surface:GetChildren()) do
+			if patch.PrimaryPart == patch.Dust and patch.Seam and patch.Scrap and #patch:GetChildren() == 3 then
+				surfaces = surfaces + 1
+			end
+		end
+		arena.folder:Destroy()
+		expect.equal(blocked,0)
+		expect.equal(slopes,6)
+		expect.equal(surfaces,34)
+		expect.equal(#arena.spots,12)
+	end)
+
 	t.test("the fourth dig is allowed and a fifth is rejected with spare cargo room", function()
 		local run = {missionId="rubble_run", delivered=0, carrying={}, stats={Capacity=2}}
 		for i=1,4 do
