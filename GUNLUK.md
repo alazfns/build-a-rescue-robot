@@ -1,3 +1,11 @@
+## 17 Aralık 2026 · [yagiz] Stand işlemleri ve kayıt kontrolü
+
+- [x] **Düzeltildi ve test edildi** — BaseService artık ölü, araca binmiş veya Humanoid bileşeni olmayan karakterlerin standı değiştirmesini engelliyor. Gecikmiş yerleştirme ve geri alma istekleri yakındayken de reddedildi. Yürürken yerleştirme ve geri alma çalıştı.
+- [x] **Test edildi** — BaseFloors_Test içinde iki ayrı test profili kullanıldı. Misafir birinci arsadaki robotu alamadı ve boş standa robot yerleştiremedi. Bellekteki profil yeniden yüklenince kasa 1.234 ve ilk yuvadaki Cıvata korundu.
+- [x] **Test edildi** — Studio Play’de iki rampanın başına ayrı ayrı konumlandırılan karakter her iki sahanlığa yürüdü. Başlangıç aracına binince eldeki robotun sunucu bilgisi temizlendi. Ares’te dört kazı ve teslim tamamlandı. Kazı ve teslim noktaları arasında test kodu karakteri taşıdı.
+- [x] **Doğrulandı** — Studio 76/76, Lua denetimi 55/55. Derlenen oyun 55 kaynağın tamamıyla eşleşti. Canlı veri deposu kullanılmadı.
+- [ ] **Açık** — İki bağımsız istemciyle ziyaret ve gerçek bağlantı kesilmesi henüz denenmedi.
+
 ## 17 Aralık 2026 · [codex] Z2 · Elde taşıma, yerleştirme ve üs
 
 - Seçim sunucuda envanterdeki boşta kalan adede göre doğrulanıyor. Karakterin CarriedBot özniteliğini okuyan istemciler taşıma pozunu ve robotu yerel olarak çiziyor. R15’te IKControl, R6’da omuzun geçici Transform pozu kullanılıyor. Alma 0,23 sn, bırakma 0,28 sn, iptal 0,16 sn. Sunucuda yerleştirme onaylanınca standart model eldeki konumdan standa geçiyor.

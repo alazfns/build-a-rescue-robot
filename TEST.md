@@ -1,3 +1,11 @@
+## 17 Aralık 2026 · [yagiz] Stand işlemleri ve kayıt kontrolü
+
+- [x] **Düzeltildi ve test edildi** — BaseService artık ölü, araca binmiş veya Humanoid bileşeni olmayan karakterlerin standı değiştirmesini engelliyor. Gecikmiş yerleştirme ve geri alma istekleri yakındayken de reddedildi. Yürürken yerleştirme ve geri alma çalıştı.
+- [x] **Test edildi** — BaseFloors_Test içinde iki ayrı test profili kullanıldı. Misafir birinci arsadaki robotu alamadı ve boş standa robot yerleştiremedi. Bellekteki profil yeniden yüklenince kasa 1.234 ve ilk yuvadaki Cıvata korundu.
+- [x] **Test edildi** — Studio Play’de iki rampanın başına ayrı ayrı konumlandırılan karakter her iki sahanlığa yürüdü. Başlangıç aracına binince eldeki robotun sunucu bilgisi temizlendi. Ares’te dört kazı ve teslim tamamlandı. Kazı ve teslim noktaları arasında test kodu karakteri taşıdı.
+- [x] **Doğrulandı** — Studio 76/76, Lua denetimi 55/55. Derlenen oyun 55 kaynağın tamamıyla eşleşti. Canlı veri deposu kullanılmadı.
+- [ ] **Açık** — İki bağımsız istemciyle ziyaret ve gerçek bağlantı kesilmesi henüz denenmedi.
+
 ## 16 Aralık 2026 · [yagiz] Görselli robot envanteri
 
 - [x] Alt çubuk artık robotların kendi modellerini gösteriyor. Seçilen kutu altın çerçeveli. Tek robot için adet rozeti gizli. Boş yuvalar yer kaplamıyor.

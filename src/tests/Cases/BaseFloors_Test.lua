@@ -24,10 +24,11 @@ return function(t)
 		local root = Instance.new("Part")
 		root.Name = "HumanoidRootPart"
 		root.Parent = player.Character
+		Instance.new("Humanoid", player.Character)
 		bases.PlayerAdded(player)
 	end
-	local function load(raw)
-		local player = { UserId = 1, Parent = true, Name = "Test" }
+	local function load(raw, userId)
+		local player = { UserId = userId or 1, Parent = true, Name = "Test" }
 		local store = { value = { Data = raw } }
 		function store:UpdateAsync(_, transform)
 			self.value = transform(table.clone(self.value))
@@ -63,11 +64,57 @@ return function(t)
 		bases.PlayerRemoving(player)
 	end)
 
+	t.test("visiting another stand cannot change either inventory, bank survives rejoin", function()
+		local owner, data, store = load()
+		local guest, other = load(nil, 2)
+		visit(owner)
+		visit(guest)
+		data.Bots.bolt, other.Bots.bolt = 1, 1
+		stand(owner, 1)
+		expect.truthy(bases.Place(owner, "bolt", 1).ok)
+		stand(guest, 1)
+		expect.falsy(bases.Remove(guest, 1).ok)
+		stand(guest, 2)
+		expect.falsy(bases.Place(guest, "bolt", 2).ok)
+		expect.equal(other.Base.Placed["2"], nil)
+		expect.equal(data.Base.Placed["1"], "bolt")
+		data.Base.Bank = 1234
+		bases.PlayerRemoving(owner)
+		dataService.Release(owner)
+		local saved = dataService.Load(owner, store, {}).data
+		expect.equal(saved.Base.Bank, 1234)
+		expect.equal(saved.Base.Placed["1"], "bolt")
+		bases.PlayerRemoving(guest)
+		dataService.Release(guest)
+		dataService.Release(owner)
+		owner.Character:Destroy()
+		guest.Character:Destroy()
+	end)
+
+	t.test("stand actions stop on boarding or death even at the pad", function()
+		local player, data = load()
+		visit(player)
+		data.Bots.bolt = 2
+		stand(player, 1)
+		expect.truthy(bases.Place(player, "bolt", 1).ok)
+		for _, state in ipairs({"driving", "dead"}) do
+			player.Character:SetAttribute("Driving", state == "driving")
+			if state == "dead" then player.Character.Humanoid.Health = 0 end
+			stand(player, 1)
+			expect.falsy(bases.Remove(player, 1).ok)
+			stand(player, 2)
+			expect.falsy(bases.Place(player, "bolt", 2).ok)
+			expect.equal(data.Base.Placed["1"], "bolt")
+			expect.equal(data.Base.Placed["2"], nil)
+		end
+		bases.PlayerRemoving(player)
+		dataService.Release(player)
+		player.Character:Destroy()
+	end)
+
 	t.test("only a spare owned robot can be carried and a stand accepts it once", function()
 		local player, data = load()
 		visit(player)
-		local hum = Instance.new("Humanoid")
-		hum.Parent = player.Character
 		local plot = sandbox.Bases.Plot1
 		data.Bots.bolt = 1
 		expect.falsy(bases.Carry(player,"unknown"))

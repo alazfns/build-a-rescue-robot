@@ -582,6 +582,14 @@ function BaseService.PlayerRemoving(player)
 end
 
 ---------------------------------------------------------------- istekler
+-- Gecikmiş yerleştirme ve geri alma isteklerini de sunucuda denetle.
+local function standRoot(character)
+	if not character or character:GetAttribute("Driving") then return nil end
+	local hum = character:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return nil end
+	return character:FindFirstChild("HumanoidRootPart")
+end
+
 function BaseService.Place(player, botId, slotIndex)
 	local data = DataService.Get(player)
 	slotIndex = math.floor(tonumber(slotIndex) or 0)
@@ -589,7 +597,7 @@ function BaseService.Place(player, botId, slotIndex)
 	local plot = plotIndex and plots[plotIndex]
 	local pad = plot and plot.pads[slotIndex]
 	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local root = standRoot(character)
 	if not data or not Config.Bots[botId] or not plot or plot.owner ~= player or not pad or not root
 		or (root.Position - pad.pad.Position).Magnitude > 13 then
 		return { ok = false }
@@ -622,7 +630,7 @@ function BaseService.Remove(player, slotIndex)
 	local plot = plotIndex and plots[plotIndex]
 	local pad = plot and plot.pads[slotIndex]
 	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local root = standRoot(character)
 	if not data or not plot or plot.owner ~= player or not pad or not root
 		or (root.Position - pad.pad.Position).Magnitude > 13
 		or slotIndex < 1 or slotIndex > BaseService.Slots(player) or not data.Base.Placed[tostring(slotIndex)] then
