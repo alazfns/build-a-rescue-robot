@@ -7,10 +7,13 @@ local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 local shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(shared:WaitForChild("Config"))
+local Inventory = require(shared:WaitForChild("HotbarInventory"))
+local Strings = require(shared:WaitForChild("Strings"))
 local BotModels = require(shared:WaitForChild("BotModels"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Request = remotes:WaitForChild("Request")
-local lang = string.sub(string.lower(player.LocaleId or "en"), 1, 2) == "tr" and "tr" or "en"
+local lang = string.sub(string.lower(game:GetService("LocalizationService").RobloxLocaleId or "en"), 1, 2) == "tr" and "tr" or "en"
+local inventory = Inventory.new(lang)
 local pg = player:WaitForChild("PlayerGui")
 
 local gui = Instance.new("ScreenGui")
@@ -28,8 +31,7 @@ bar.Size = UDim2.fromOffset(376, 82)
 bar.BackgroundColor3 = Color3.fromRGB(18, 25, 43)
 bar.BackgroundTransparency = 0.12
 bar.Parent = gui
-local uiScale = Instance.new("UIScale")
-uiScale.Parent = bar
+bar.Visible = false
 local corner = Instance.new("UICorner")
 corner.CornerRadius = UDim.new(0, 12)
 corner.Parent = bar
@@ -38,19 +40,12 @@ stroke.Color = Color3.fromRGB(84, 106, 135)
 stroke.Thickness = 1
 stroke.Parent = bar
 
-local state, entries, selected, page = nil, {}, nil, 1
+local state
 local driving = false
 local buttons = {}
 local refreshPrompts
 local prev, nextPage
 local lastPickup
-local function remaining(botId)
-	local count = (state and state.bots and state.bots[botId]) or 0
-	for _, placedId in pairs((state and state.placed) or {}) do
-		if placedId == botId then count = count - 1 end
-	end
-	return count
-end
 
 local function buildBot(botId)
 	local container = Instance.new("Model")
@@ -82,7 +77,7 @@ local function buildBot(botId)
 	return container, pieces
 end
 
--- Sabit önizleme yalnız yuvadaki robot tipi değiştiğinde kurulur.
+-- Önizlemede yalnız robot türü değiştiğinde yeni model ve kamera kurulur.
 local function showBot(button, id)
 	if button:GetAttribute("BotId") == id then return end
 	button:SetAttribute("BotId", id)
@@ -93,76 +88,277 @@ local function showBot(button, id)
 	model.Parent = view
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = 28
-	local center, size = model:GetBoundingBox()
-	local distance = math.max(size.X, size.Y, size.Z) * 2.5
-	local eye = center.Position + Vector3.new(0.38, 0.24, -1).Unit * distance
-	camera.CFrame = CFrame.lookAt(eye, center.Position)
+	-- Her parçanın sekiz köşesini kare görünümde küçük bir kenar payıyla sığdır.
+	local center = model:GetBoundingBox().Position
+	local frame = CFrame.lookAt(center,center+Vector3.new(-0.29,-0.17,1))
+	local slope = math.tan(math.rad(camera.FieldOfView/2))*0.93
+	local distance = 0
+	for _,part in ipairs(model:GetChildren()) do
+		local cf = frame:ToObjectSpace(part.CFrame)
+		for i=0,7 do
+			local corner = Vector3.new(i%2, math.floor(i/2)%2, math.floor(i/4)) - Vector3.new(0.5,0.5,0.5)
+			local p = cf * (part.Size * corner)
+			distance = math.max(distance, p.Z + math.max(math.abs(p.X),math.abs(p.Y))/slope)
+		end
+	end
+	camera.CFrame = frame * CFrame.new(0,0,distance)
 	camera.Parent = view
 	view.CurrentCamera = camera
 end
 
+local function label(parent, name, size, color)
+	local t = Instance.new("TextLabel")
+	t.Name = name
+	t.BackgroundTransparency = 1
+	t.TextColor3 = color
+	t.Font = Enum.Font.GothamBold
+	t.TextSize = size
+	t.Text = ""
+	t.ZIndex = 3
+	t.Parent = parent
+	return t
+end
+
+local white = Color3.fromRGB(248,251,255)
+local ink = Color3.fromRGB(10,18,35)
+local gold = Color3.fromRGB(255,213,90)
+local pageLabel = label(bar,"Page",14,white)
+pageLabel.BackgroundColor3 = ink
+pageLabel.BackgroundTransparency = 0
+pageLabel.AnchorPoint = Vector2.new(0.5,1)
+pageLabel.Position = UDim2.new(0.5,0,0,2)
+pageLabel.Size = UDim2.fromOffset(54,21)
+Instance.new("UICorner", pageLabel).CornerRadius = UDim.new(0,7)
+
+local card = Instance.new("Frame")
+card.Name = "RobotInfo"
+card.BackgroundColor3 = ink
+card.Visible = false
+card.ZIndex = 5
+card.Parent = gui
+Instance.new("UICorner",card).CornerRadius = UDim.new(0,12)
+local rim = Instance.new("UIStroke",card)
+rim.Thickness = 2
+local function line(name, size, color)
+	local t = label(card,name,size,color)
+	t.ZIndex = 6
+	t.TextXAlignment = Enum.TextXAlignment.Left
+	t.TextScaled = true
+	Instance.new("UITextSizeConstraint",t).MaxTextSize = size
+	return t
+end
+local botName = line("BotName",18,white)
+local rarityName = line("Rarity",15,white)
+local income = line("Income",15,Color3.fromRGB(101,234,159))
+
+local hover, press
+local function dismiss()
+	if press then press.changed:Disconnect() end
+	hover, press = nil, nil
+	card.Visible = false
+end
+
+UserInputService.WindowFocusReleased:Connect(dismiss)
+
+local function showInfo(button)
+	local id = button:GetAttribute("BotId")
+	if not id or not gui.Enabled or not bar.Visible then return end
+	local bot = Config.Bots[id]
+	local rarity = Config.Rarities[bot.Rarity]
+	botName.Text = bot.Name[lang]
+	rarityName.Text = rarity.Name[lang]
+	rarityName.TextColor3 = rarity.Color
+	rim.Color = rarity.Color
+	income.Text = Strings.Get(lang,"hotbar_income",tostring(Config.BotIncome(id)))
+	-- Alçak ekranlarda iki satır kullanarak üst menüyü ve sayfa numarasını açık bırak.
+	local compact = bar.AbsolutePosition.Y < 210
+	local width, height = compact and 224 or 206, compact and 56 or 92
+	card.Size = UDim2.fromOffset(width,height)
+	botName.Position = UDim2.fromOffset(13,compact and 3 or 6)
+	botName.Size = UDim2.fromOffset(compact and 104 or 180,24)
+	rarityName.Position = compact and UDim2.fromOffset(121,3) or UDim2.fromOffset(13,31)
+	rarityName.Size = UDim2.fromOffset(compact and 90 or 180,24)
+	rarityName.TextXAlignment = compact and Enum.TextXAlignment.Right or Enum.TextXAlignment.Left
+	income.Position = UDim2.fromOffset(13,compact and 28 or 59)
+	income.Size = UDim2.new(1,-26,0,24)
+	local screen = gui.AbsoluteSize
+	local x = button.AbsolutePosition.X + button.AbsoluteSize.X/2 - width/2
+	local y = bar.AbsolutePosition.Y - height - 28
+	local right = math.max(6,screen.X-width-6)
+	local left = compact and math.min(198,right) or 6
+	card.Position = UDim2.fromOffset(math.clamp(x,left,right),math.max(6,y))
+	card.Visible = true
+end
+
+-- Ölçeklenmeyen piksel ölçüleri. Dar telefonda çubuk sayaçların üstüne geçer.
+local stats
+local function resizeForScreen()
+	local w,h = gui.AbsoluteSize.X,gui.AbsoluteSize.Y
+	if w <= 0 or h <= 0 then return end
+	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch or UserInputService.TouchEnabled
+	local margin = touch and (h >= 450 and 186 or 114) or 8
+	local left = stats and stats.AbsolutePosition.X + stats.AbsoluteSize.X + 10 or margin
+	local right, bottom = w-margin, 12
+	local paged = inventory.pages > 1
+	local arrow = paged and 49 or 0
+	local slots = math.min(5,math.max(1,#inventory.entries - (inventory.page-1)*5))
+	local capacity = paged and 5 or slots
+	local overhead = 12 + arrow*2 + (capacity-1)*5
+	if right-left < overhead + capacity*48 then
+		bottom = stats and h-stats.AbsolutePosition.Y+10 or 80
+		left = math.max(margin,math.min(198,right-overhead-capacity*44))
+		if right-left < overhead+capacity*44 then
+			-- Çok kısa ekranlarda yan kontrollerin de üstünde kal.
+			left,right = 8,w-8
+			bottom = math.max(bottom,touch and (h >= 450 and 224 or 110) or 0)
+		end
+	end
+	local side = math.clamp(math.floor((right-left-overhead)/capacity),44,h >= 450 and 78 or 60)
+	local width = 12 + slots*side + (slots-1)*5 + arrow*2
+	local center = math.max(left+width/2,math.min(w/2,right-width/2))
+	bar.Size = UDim2.fromOffset(width,side+12)
+	bar.Position = UDim2.fromOffset(math.floor(center),math.floor(h-bottom))
+	for i,b in ipairs(buttons) do
+		b.Size = UDim2.fromOffset(side,side)
+		b.Position = UDim2.fromOffset(6+arrow+(i-1)*(side+5),6)
+		b.Key.Visible = not touch
+		b.Count.Size = UDim2.fromOffset(math.min(side-2,math.max(30,#b.Count.Text*8)),side < 60 and 17 or 20)
+	end
+end
+
 local function refresh()
-	entries = {}
-	for _, botId in ipairs(Config.BotOrder) do
-		if remaining(botId) > 0 then table.insert(entries, botId) end
-	end
-	if lastPickup and remaining(lastPickup) <= 0 then lastPickup = nil end
-	local pageCount = math.max(1, math.ceil(#entries / 5))
-	page = math.min(page, pageCount)
-	local index = selected and table.find(entries, selected)
-	if index then
-		page = math.ceil(index / 5)
-	else
-		selected = nil
-	end
-	prev.Visible = page > 1
-	nextPage.Visible = page < pageCount
-	for i = 1, 5 do
-		local id = entries[(page - 1) * 5 + i]
-		local b = buttons[i]
-		showBot(b, id)
+	prev.Visible = inventory.page > 1
+	nextPage.Visible = inventory.page < inventory.pages
+	pageLabel.Visible = inventory.pages > 1
+	pageLabel.Text = pageLabel.Visible and (inventory.page .. "/" .. inventory.pages) or ""
+	for i,b in ipairs(buttons) do
+		local id = inventory:at(i)
+		if b:GetAttribute("BotId") ~= id and (hover == b or (press and press.button == b)) then dismiss() end
+		showBot(b,id)
 		b.Visible = id ~= nil
 		if id then
-			local count = remaining(id)
-			local active = selected == id
+			local count = inventory.counts[id]
+			local active = inventory.selected == id
 			b.Count.Text = count > 1 and ("×" .. count) or ""
 			b.Count.Visible = count > 1
-			b.BackgroundColor3 = active and Color3.fromRGB(54, 69, 91) or Color3.fromRGB(34, 47, 68)
-			b.UIStroke.Color = active and Color3.fromRGB(255, 213, 90) or Color3.fromRGB(65, 83, 110)
+			b.BackgroundColor3 = active and Color3.fromRGB(54,69,91) or Color3.fromRGB(34,47,68)
+			b.UIStroke.Color = active and gold or Color3.fromRGB(65,83,110)
 			b.UIStroke.Thickness = active and 3 or 1
 		end
 	end
-	local slots = math.clamp(#entries - (page - 1) * 5, 1, 5)
-	bar.Size = UDim2.fromOffset(16 + slots * 72, 82)
-	bar.Visible = #entries > 0 and not driving
+	bar.Visible = #inventory.entries > 0 and not driving
 	if refreshPrompts then refreshPrompts() end
 end
 
--- İki ScreenGui aynı güvenli alanı kullanır. Sayaçlar ve sayfa okları için yer bırak.
-local stats
-local function resizeForScreen()
-	local w, h = gui.AbsoluteSize.X, gui.AbsoluteSize.Y
-	if w <= 0 or h <= 0 then return end
-	local touch = UserInputService.TouchEnabled
-	local portrait = touch and w <= h
-	local right = w - (touch and not portrait and (h >= 450 and 186 or 114) or 8)
-	local left = 8
-	local bottom = 14
-	if stats and not portrait then
-		left = math.max(left, stats.AbsolutePosition.X + stats.AbsoluteSize.X + 10)
-		if right - left < 218 then
-			-- Çok dar ekranlarda çubuğu sayaçların üstüne taşı.
-			bottom = stats.AbsoluteSize.Y + 22
-			left, right = 8, w - 8
-		end
-	end
-	local scale = math.min(1, (right - left) / 412, math.max(0.6, h / 510))
-	local half = 206 * scale
-	uiScale.Scale = scale
-	bar.Position = UDim2.fromOffset(math.max(left + half, math.min(w / 2, right - half)), h - bottom)
+local function selectSlot(i)
+	if driving or not gui.Enabled then return end
+	inventory:selectSlot(i)
+	refresh()
 end
-gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeForScreen)
-UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(resizeForScreen)
+
+for i=1,5 do
+	local b = Instance.new("TextButton")
+	b.Name = "Slot"..i
+	b.Text = ""
+	b.Visible = false
+	b.BorderSizePixel = 0
+	b.Parent = bar
+	local view = Instance.new("ViewportFrame")
+	view.Name = "Preview"
+	view.BackgroundTransparency = 1
+	view.Size = UDim2.fromScale(1,1)
+	view.Ambient = Color3.fromRGB(195,205,224)
+	view.LightColor = Color3.fromRGB(255,245,222)
+	view.LightDirection = Vector3.new(-1,-2,2)
+	view.Parent = b
+	local key = label(b,"Key",14,white)
+	key.Text = tostring(i)
+	key.Size = UDim2.fromOffset(16,18)
+	key.TextStrokeTransparency = 0.25
+	local count = label(b,"Count",15,white)
+	count.TextScaled = true
+	count.BackgroundColor3 = ink
+	count.BackgroundTransparency = 0.02
+	count.AnchorPoint = Vector2.new(1,1)
+	count.Position = UDim2.new(1,-1,1,-1)
+	Instance.new("UITextSizeConstraint", count).MaxTextSize = 15
+	Instance.new("UICorner", count).CornerRadius = UDim.new(0,6)
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0,8)
+	Instance.new("UIStroke", b).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	b.MouseEnter:Connect(function()
+		if press or UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse then return end
+		hover = b
+		showInfo(b)
+	end)
+	b.MouseLeave:Connect(function()
+		if hover == b then dismiss() end
+	end)
+	b.InputBegan:Connect(function(input)
+		if input.UserInputType ~= Enum.UserInputType.Touch then return end
+		dismiss()
+		local gesture = {button=b, input=input, start=input.Position, time=os.clock()}
+		press = gesture
+		gesture.changed = input:GetPropertyChangedSignal("UserInputState"):Connect(function()
+			if press ~= gesture then return end
+			local status = input.UserInputState
+			if status == Enum.UserInputState.Cancel then
+				dismiss()
+			elseif status == Enum.UserInputState.End then
+				dismiss()
+				if not gesture.held and os.clock()-gesture.time < 0.4 then selectSlot(i) end
+			end
+		end)
+		task.delay(0.4,function()
+			if press == gesture then
+				gesture.held = true
+				showInfo(b)
+			end
+		end)
+	end)
+	b.Activated:Connect(function(input)
+		-- Dokunmayı yalnız yukarıdaki basış izleyicisi işler. Uzun basıştan sonraki Activated seçim yapmaz.
+		if input.UserInputType == Enum.UserInputType.Touch then return end
+		dismiss()
+		selectSlot(i)
+	end)
+	buttons[i] = b
+end
+
+UserInputService.TouchMoved:Connect(function(input)
+	if press and input == press.input and (input.Position-press.start).Magnitude > 12 then dismiss() end
+end)
+
+local function turnPage(delta)
+	if not inventory:turn(delta) then return end
+	dismiss()
+	refresh()
+	resizeForScreen()
+end
+
+local function arrow(name,delta)
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.Size = UDim2.fromOffset(44,44)
+	b.AnchorPoint = Vector2.new(delta < 0 and 0 or 1,0.5)
+	b.Position = UDim2.new(b.AnchorPoint.X,-delta*6,0.5,0)
+	b.BackgroundColor3 = Color3.fromRGB(47,66,98)
+	b.Text = delta < 0 and "‹" or "›"
+	b.TextColor3 = white
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 32
+	b.Visible = false
+	b.Parent = bar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0,9)
+	b.Activated:Connect(function() turnPage(delta) end)
+	return b
+end
+prev = arrow("PreviousPage",-1)
+nextPage = arrow("NextPage",1)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	dismiss()
+	resizeForScreen()
+end)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(resizeForScreen)
 resizeForScreen()
 task.spawn(function()
 	stats = pg:WaitForChild("RescueRobotUI"):WaitForChild("Stats")
@@ -171,92 +367,9 @@ task.spawn(function()
 	resizeForScreen()
 end)
 
-for i = 1, 5 do
-	local b = Instance.new("TextButton")
-	b.Name = "Slot" .. i
-	b.Size = UDim2.fromOffset(68, 62)
-	b.Position = UDim2.fromOffset(10 + (i - 1) * 72, 10)
-	b.Text = ""
-	b.Visible = false
-	b.BorderSizePixel = 0
-	b.Parent = bar
-	local view = Instance.new("ViewportFrame")
-	view.Name = "Preview"
-	view.BackgroundTransparency = 1
-	view.Size = UDim2.fromOffset(62, 62)
-	view.Position = UDim2.fromOffset(3, 0)
-	view.Ambient = Color3.fromRGB(185, 195, 213)
-	view.LightColor = Color3.fromRGB(255, 245, 222)
-	view.LightDirection = Vector3.new(-1, -2, 2)
-	view.Parent = b
-	local key = Instance.new("TextLabel")
-	key.Name = "Key"
-	key.BackgroundTransparency = 1
-	key.TextColor3 = Color3.fromRGB(220, 232, 250)
-	key.Font = Enum.Font.GothamBold
-	key.TextSize = 14
-	key.Text = tostring(i)
-	key.Size = UDim2.fromOffset(16, 18)
-	key.Position = UDim2.fromOffset(1, 1)
-	key.ZIndex = 2
-	key.Parent = b
-	local count = key:Clone()
-	count.Name = "Count"
-	count.Text = ""
-	count.TextScaled = true
-	count.TextColor3 = Color3.new(1, 1, 1)
-	count.BackgroundColor3 = Color3.fromRGB(12, 21, 36)
-	count.BackgroundTransparency = 0.12
-	count.Size = UDim2.fromOffset(32, 17)
-	count.Position = UDim2.fromOffset(34, 43)
-	Instance.new("UITextSizeConstraint", count).MaxTextSize = 13
-	Instance.new("UICorner", count).CornerRadius = UDim.new(0, 6)
-	count.Parent = b
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 8)
-	c.Parent = b
-	local s = Instance.new("UIStroke")
-	s.Color = Color3.fromRGB(220, 230, 255)
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = b
-	b.Activated:Connect(function()
-		local id = b:GetAttribute("BotId")
-		if selected == id then selected = nil else selected = id end
-		refresh()
-	end)
-	buttons[i] = b
-end
-
-local function turnPage(delta)
-	local target = page + delta
-	if target < 1 or target > math.ceil(#entries / 5) then return end
-	selected = nil
-	page = target
-	refresh()
-end
-
-prev = Instance.new("TextButton")
-prev.Name = "PreviousPage"
-prev.Size = UDim2.fromOffset(24, 62)
-prev.Position = UDim2.fromOffset(-18, 10)
-prev.BackgroundColor3 = Color3.fromRGB(34, 44, 74)
-prev.Text = "‹"
-prev.TextColor3 = Color3.new(1, 1, 1)
-prev.TextSize = 22
-Instance.new("UICorner", prev).CornerRadius = UDim.new(0, 7)
-prev.Parent = bar
-prev.Activated:Connect(function() turnPage(-1) end)
-prev.Visible = false
-nextPage = prev:Clone()
-nextPage.Name = "NextPage"
-nextPage.Position = UDim2.new(1, -6, 0, 10)
-nextPage.Text = "›"
-nextPage.Parent = bar
-nextPage.Activated:Connect(function() turnPage(1) end)
-
 local held, heldPieces, heldId
 local function updateHeld()
-	local visibleId = gui.Enabled and selected or nil
+	local visibleId = gui.Enabled and inventory.selected or nil
 	if visibleId ~= heldId then
 		if held then held:Destroy() end
 		held, heldPieces, heldId = nil, nil, visibleId
@@ -280,8 +393,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or driving or not gui.Enabled then return end
 	local number = input.KeyCode.Value - Enum.KeyCode.One.Value + 1
 	if number >= 1 and number <= 5 then
-		local id = entries[(page - 1) * 5 + number]
-		if id then if selected == id then selected = nil else selected = id end; refresh() end
+		selectSlot(number)
 	elseif input.KeyCode == Enum.KeyCode.LeftBracket then
 		turnPage(-1)
 	elseif input.KeyCode == Enum.KeyCode.RightBracket then
@@ -298,14 +410,23 @@ refreshPrompts = function()
 			local slot = prompt:GetAttribute("Slot")
 			local placed = state and state.placed and state.placed[tostring(slot)]
 			prompt.ActionText = placed and (lang == "tr" and "Robotu geri al" or "Take robot") or (lang == "tr" and "Robot yerleştir" or "Place robot")
-			if placed or selected then
-				prompt.ObjectText = Config.Bots[placed or selected].Name[lang]
+			if placed or inventory.selected then
+				prompt.ObjectText = Config.Bots[placed or inventory.selected].Name[lang]
 			else
 				prompt.Enabled = false
 			end
 		end
 	end
 end
+local function updateInventory()
+	local pickup
+	if not driving then pickup,lastPickup = lastPickup,nil end
+	inventory:update(state and state.bots, state and state.placed, pickup)
+	if lastPickup and (inventory.counts[lastPickup] or 0) <= 0 then lastPickup = nil end
+	refresh()
+	resizeForScreen()
+end
+
 remotes:WaitForChild("State").OnClientEvent:Connect(function(newState)
 	if state and newState.major then
 		for _, id in ipairs(Config.BotOrder) do
@@ -314,18 +435,16 @@ remotes:WaitForChild("State").OnClientEvent:Connect(function(newState)
 		end
 	end
 	state = newState.major
-	if not driving and lastPickup then selected,lastPickup = lastPickup,nil end
-	refresh()
+	updateInventory()
 end)
 
 task.delay(3, function()
- if state then return end
- local ok, result = pcall(function() return Request:InvokeServer("GetState") end)
- if ok and result and result.state and not state then
-  state = result.state.major
-  refresh()
-  refreshPrompts()
- end
+	if state then return end
+	local ok, result = pcall(function() return Request:InvokeServer("GetState") end)
+	if ok and result and result.state and not state then
+		state = result.state.major
+		updateInventory()
+	end
 end)
 
 local function bindPrompt(prompt)
@@ -349,8 +468,8 @@ local function bindPrompt(prompt)
 		local placed = state and state.placed and state.placed[tostring(slot)]
 		if placed then
 			Request:InvokeServer("RemoveBot", slot)
-		elseif selected then
-			Request:InvokeServer("PlaceBot", selected, slot)
+		elseif inventory.selected then
+			Request:InvokeServer("PlaceBot", inventory.selected, slot)
 		end
 	end)
 end
@@ -364,9 +483,11 @@ end
 local function watchCharacter(character)
 	local function syncDriving()
 		driving = character:GetAttribute("Driving") == true
-		if driving then selected = nil
-		elseif lastPickup then selected,lastPickup = lastPickup,nil end
-		refresh()
+		if driving then
+			inventory.selected = nil
+			dismiss()
+		end
+		updateInventory()
 	end
 	character:GetAttributeChangedSignal("Driving"):Connect(syncDriving)
 	syncDriving()
@@ -375,7 +496,10 @@ player.CharacterAdded:Connect(watchCharacter)
 if player.Character then watchCharacter(player.Character) end
 
 -- Menü açıkken çubuk ve kısayol tuşları devre dışı kalır.
-gui:GetPropertyChangedSignal("Enabled"):Connect(refreshPrompts)
+gui:GetPropertyChangedSignal("Enabled"):Connect(function()
+	if not gui.Enabled then dismiss() end
+	refreshPrompts()
+end)
 local windows = {}
 local function syncWindows()
 	for _,window in ipairs(windows) do

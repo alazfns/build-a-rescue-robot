@@ -1,3 +1,11 @@
+## 17 Aralık 2026 · [codex] Z1 · Envanter ve robot bilgi kartı
+
+- Robotlar önce yüksek nadirliğe, ardından yerelleştirilmiş ada göre sıralanıyor. Beşli sayfalarda seçim korunuyor. Son yuva boşalınca çubuk dolu sayfaya dönüyor. Model kutuya sığıyor, adet değişince kamera ve model korunuyor. Oklar 44 × 44 piksel.
+- Fareyle üzerine gelince veya 0,4 saniye basılı tutunca kart açılıyor. Ad, renkli nadirlik ve Config.BotIncome ile hesaplanan saniyelik taban gelir TR/EN gösteriliyor. Kısa dokunuş seçim yapıyor.
+- **Denendi** — Derleme, dört dosyada luacheck, Studio Play ve UnitTest 72/72. 0, 1, 5, 6 ve 21 türle sıralama, sayfa ve seçim denendi. Geçici test verisinde son sayfadaki tek robot yerleştirilince 2/2 → 1/1 geçişi ve adet değişiminde kameranın korunması doğrulandı. PC’de fare ve 1–5 tuşları, yatay iPhone 17 Pro emülasyonunda kısa ve uzun dokunuş, sayfa okları ve bırakınca kartın kapanması denendi. Panel görünürlüğü ve Driving değişimiyle kapanma kontrol edildi. iPhone 7 ve iPad A16 emülasyonunda yerleşim incelendi. Studio kopyası kaydedilmeden kapatıldı.
+- **Denenmedi** — Fiziksel cihazlar, İngilizce arayüzün görsel kontrolü ve gerçek görevde araca binme. Yerleştirme ve araç durumu test verisiyle sınandı.
+- Görüntüler · [PC](gorseller/test-Z1-pc.png) · [PC kartı](gorseller/test-Z1-kart-pc.png) · [Telefon](gorseller/test-Z1-telefon.png) · [Telefon kartı](gorseller/test-Z1-kart-telefon.png) · [Sayfa](gorseller/test-Z1-sayfa.png)
+
 ## 16 Aralık 2026 · [yagiz] Sonraki geliştirmeler
 
 [Görev listesine](ensonyagizyapilanlar.md#yapılacaklar) grafik, envanter, robot taşıma animasyonu ve üs geliştirmeleri eklendi. Yerleştirme önizlemesi ve robot bilgi kartı ayrı öneriler olarak kaydedildi. Altı madde de açık. Bu turda yalnızca belgeler güncellendi.

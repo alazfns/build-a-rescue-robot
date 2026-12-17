@@ -6,7 +6,8 @@ Tik, kod değişikliğinin tamamlandığını gösterir. Oyun içi sonuçlar her
 
 - [x] Alt çubuk artık robotların kendi modellerini gösteriyor. Seçilen kutu altın çerçeveli. Tek robot için adet rozeti gizli. Boş yuvalar yer kaplamıyor.
 - [x] Test edildi — Studio’da 21 robotun önizlemesi beş sayfada kontrol edildi. Aynı tipte yenileme modeli korudu. PC ve yatay iPhone 17 Pro emülasyonunda sayaçlar açık kaldı. Dokunmayla dördüncü robot seçildi. Birim testleri 66/66, kaynak eşleşmesi 52/52.
-- [ ] Test edilmedi — Yeni görsellerle fiziksel cihaz ve tablet kontrolü.
+- [x] Z1’de iPad A16 emülasyonunda yerleşim kontrol edildi.
+- [ ] Denenmedi — Fiziksel telefon ve tablet.
 
 ## Koloni ve üsler
 
@@ -107,14 +108,15 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 #### Yağız’ın istediği geliştirmeler
 
 - [ ] **Grafik geliştirmesi** — Koloni ve Mars’ta ışığı, malzemeleri ve renkleri iyileştir. Düşük grafik ayarında da yollar ve hedefler seçilebilsin. Aynı rotada önceki ve yeni FPS değerlerini karşılaştır.
-- [ ] **Envanter geliştirmesi** — Robot görsellerini ve adetleri küçük ekranlarda daha okunaklı yap. Sayfa oklarının dokunma alanını genişlet. Beşten fazla robot türüyle seçim ve sayfa geçişini kontrol et.
+- [x] **Envanter geliştirmesi** — Z1’de 0, 1, 5, 6 ve 21 türle sıralama, sayfa ve seçim denendi. 44 × 44 piksel oklar, model ve adet yerleşimi Studio’da kontrol edildi.
 - [ ] **Robotu elde tutma animasyonu** — Envanterden seçilen robotu karakterin ellerine hizala. Alma, yürürken taşıma ve standa bırakma geçişlerini canlandır. Seçim iptalinde ve araca binince animasyonu durdur.
 - [ ] **Üs geliştirmesi** — Robot stantlarını, kat girişlerini ve para toplama alanını daha kolay ayırt edilir hale getir. Tüm katlarda yürüyüş yolunu ve kamera görüşünü açık tut.
 
 #### Codex önerileri
 
 - [ ] **Yerleştirme önizlemesi** — Elde robot varken yakındaki uygun standı aydınlat. Dolu veya kilitli standı ayrı bir simgeyle belirt.
-- [ ] **Robot bilgi kartı** — Fareyle üzerine gelince veya telefonda basılı tutunca robotun adını ve saniyelik gelirini göster. Kart kapanınca alt çubuk sade kalsın.
+- [x] **Robot bilgi kartı** — Z1’de fareyle ve iPhone 17 Pro emülasyonunda 0,4 saniyelik basışla ad, nadirlik ve taban gelir görüldü. Bırakınca seçim değişmeden kapandı.
+- [ ] Denenmedi — Z1 kartının fiziksel cihazda ve İngilizce arayüzde görsel kontrolü. Gerçek görevde araca binme.
 
 #### Önceki turdan kalan kontroller
 
