@@ -317,11 +317,13 @@ returnBtn.Visible = false
 
 -- Bildirimler
 local toast = require(script.Parent:WaitForChild("RescueNotice"))
+local quietGuideToasts
 
 local function showResult(res)
 	if type(res) ~= "table" or not res.msg then
 		return
 	end
+	if res.ok and res.msg == "boarded" and quietGuideToasts and quietGuideToasts() then return end
 	local args = type(res.args) == "table" and res.args or {}
 	toast(L(res.msg, unpack(args)), res.ok and TH.green or TH.red)
 end
@@ -589,6 +591,24 @@ for _,child in ipairs(workspace:GetChildren()) do
 	if child:IsA("Folder") then task.spawn(watchSurface,child) end
 end
 
+quietGuideToasts = require(script.Parent:WaitForChild("FirstRescueGuide")).mount(gui, lang, TH, function()
+	local extras = gui.Parent:FindFirstChild("RescueExtras")
+	local progress = gui.Parent:FindFirstChild("RescueProgress")
+	local extrasPanel = extras and extras:FindFirstChild("ExtrasPanel")
+	local progressPanel = progress and progress:FindFirstChild("ProgressPanel")
+	local covered = panel.Visible or summary.Visible or (extrasPanel and extrasPanel.Visible)
+		or (progressPanel and progressPanel.Visible)
+	local drawer = menu:FindFirstChild("Drawer")
+	local rewards = gui:FindFirstChild("RewardCol")
+	local top = 10
+	if missionHud.Visible then
+		top = 10 + missionHud.Size.Y.Offset
+	elseif rewards and rewards.Visible and rewards.AnchorPoint.Y == 0 then
+		top = (10 + rewards.AbsoluteSize.Y) / math.max(uiScale.Scale, 0.01)
+	end
+	return state, covered or (menu.Visible and drawer and drawer.Visible), top
+end)
+
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
@@ -647,7 +667,9 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 7, 12)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
-		if s.run.missionId == "rubble_run" then toast(L("mission_hint"),TH.cyan) end
+		if s.run.missionId == "rubble_run" and not quietGuideToasts() then
+			toast(L("mission_hint"), TH.cyan)
+		end
 
 	end
 end)

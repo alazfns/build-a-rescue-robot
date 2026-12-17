@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000003F"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX00000040"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -2489,7 +2489,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000040"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000023"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000041"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000023"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8926,7 +8926,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000042"><Properties><string name="Name">StarterPlayer</string><float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000041"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000030"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">BaseHotbar</string><ProtectedString name="Source"><![CDATA[-- Üs robot hotbarı: seçim klavye/dokunmatik, pad kullanımı ProximityPrompt.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000043"><Properties><string name="Name">StarterPlayer</string><float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000042"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000031"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">BaseHotbar</string><ProtectedString name="Source"><![CDATA[-- Üs robot hotbarı: seçim klavye/dokunmatik, pad kullanımı ProximityPrompt.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -10602,7 +10602,193 @@ player:GetAttributeChangedSignal("FeelTest"):Connect(function()
 		rarityShake(v)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX00000029"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000029"><Properties><string name="Name">FirstRescueGuide</string><ProtectedString name="Source"><![CDATA[-- The guide reads the public HUD state and the player's own parked vehicle.
+local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
+local player = Players.LocalPlayer
+
+local WINDOW_SECONDS = 180
+local copy = {
+	en = {
+		find = "Follow the arrow to your vehicle.",
+		away = "Find the parking bay at your base.",
+		board = "Choose “Board vehicle”.",
+		move = "Drive forward to reach Mars.",
+		scan = "Drive toward a stronger signal.",
+		dig = "Move closer and choose “Excavate”.",
+		deliver = "Use “Deliver” at the green tower.",
+		place = "Pick a robot below. Use an empty stand at your base.",
+		close = "Hide tips",
+	},
+	tr = {
+		find = "Oku takip edip aracına git.",
+		away = "Adının yazdığı üssün park yerini bul.",
+		board = "“Araca bin” düğmesine bas.",
+		move = "Mars’a gitmek için ileri sür.",
+		scan = "Sinyal güçlenene kadar ilerle.",
+		dig = "Biraz daha yaklaş ve kazı yap.",
+		deliver = "Robotu yeşil kulede teslim et.",
+		place = "Alttan bir robot seç. Üssünde boş bir standa koy.",
+		close = "İpuçlarını gizle",
+	},
+}
+
+local Guide = {}
+
+function Guide.mount(gui, lang, theme, read)
+	local words = copy[lang] or copy.en
+	local deadline = os.clock() + WINDOW_SECONDS
+	local eligible, closed = nil, false
+	local card = Instance.new("Frame")
+	card.Name = "FirstRescueGuide"
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	card.Size = UDim2.fromOffset(484, 60)
+	card.BackgroundColor3 = theme.bg
+	card.BackgroundTransparency = 0.12
+	card.Visible = false
+	card.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 10)
+	corner.Parent = card
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Position = UDim2.fromOffset(14, 0)
+	label.Size = UDim2.new(1, -70, 1, 0)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextWrapped = true
+	label.TextSize = 21
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = theme.text
+	label.Parent = card
+
+	local arrow = Instance.new("TextLabel")
+	arrow.Name = "Direction"
+	arrow.Size = UDim2.fromOffset(36, 36)
+	arrow.Position = UDim2.fromOffset(8, 12)
+	arrow.BackgroundTransparency = 1
+	arrow.TextColor3 = theme.cyan
+	arrow.TextSize = 30
+	arrow.Font = Enum.Font.GothamBold
+	arrow.Text = "↑"
+	arrow.Parent = card
+
+	local close = Instance.new("TextButton")
+	close.Name = words.close
+	close.AnchorPoint = Vector2.new(1, 0)
+	close.Position = UDim2.fromScale(1, 0)
+	close.Size = UDim2.fromOffset(60, 60)
+	close.BackgroundTransparency = 1
+	close.Text = "×"
+	close.TextSize = 32
+	close.TextColor3 = theme.muted
+	close.Parent = card
+
+	local marker = Instance.new("Highlight")
+	marker.Name = "ParkedVehicleGuide"
+	marker.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	marker.FillTransparency = 1
+	marker.OutlineColor = theme.cyan
+	marker.Enabled = false
+	marker.Parent = workspace
+
+	local function finish()
+		if closed then return end
+		closed = true
+		card:Destroy()
+		marker:Destroy()
+	end
+	close.Activated:Connect(finish)
+
+	local function isEligible(state)
+		if eligible == nil and state then
+			local placed = state.major and state.major.placed
+			eligible = (state.totalRescued or 0) == 0 and (state.missionsCompleted or 0) == 0
+				and (not placed or next(placed) == nil)
+		end
+		return eligible == true
+	end
+
+	local function refresh()
+		local state, covered, top = read()
+		if not state then return end
+		local placed = state.major and state.major.placed
+		if not isEligible(state) or (placed and next(placed) ~= nil) then
+			finish()
+			return
+		end
+
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		local stage, vehicle
+		if not covered and root and humanoid and humanoid.Health > 0 then
+			local run = state.run
+			if run then
+				if run.missionId == "rubble_run" and not run.completed then
+					if run.carrying > 0 then
+						stage = "deliver"
+					else
+						stage = player:GetAttribute("MarsSignal") == 3 and "dig" or "scan"
+					end
+				end
+			elseif state.boarded then
+				stage = "move"
+			elseif (state.totalRescued or 0) > 0 then
+				stage = "place"
+			else
+				stage = "away"
+				for _, chassis in ipairs(CollectionService:GetTagged("ParkedVehicle")) do
+					if chassis:IsDescendantOf(workspace) and chassis:GetAttribute("OwnerId") == player.UserId then
+						if (root.Position - chassis.Position).Magnitude <= 10 then
+							stage = "board"
+						else
+							stage, vehicle = "find", chassis
+						end
+						break
+					end
+				end
+			end
+		end
+
+		-- Yön oku yalnız kendi aracına bakar. Kazı noktaları istemciye gelmez.
+		local camera = workspace.CurrentCamera
+		arrow.Visible = vehicle ~= nil and camera ~= nil
+		if arrow.Visible then
+			local delta = vehicle.Position - root.Position
+			local look = camera.CFrame.LookVector
+			local yaw = math.atan2(delta.X, -delta.Z) - math.atan2(look.X, -look.Z)
+			arrow.Rotation = math.deg(yaw)
+		end
+		marker.Adornee = vehicle and vehicle.Parent
+		marker.Enabled = vehicle ~= nil
+		card.Visible = stage ~= nil
+		if stage then
+			card.Position = UDim2.new(0.5, 0, 0, top + 6)
+			local inset = arrow.Visible and 52 or 14
+			label.Position = UDim2.fromOffset(inset, 0)
+			label.Size = UDim2.new(1, -inset - 62, 1, 0)
+			label.Text = words[stage]
+		end
+	end
+
+	task.spawn(function()
+		while not closed and os.clock() < deadline do
+			refresh()
+			if not closed then task.wait(0.2) end
+		end
+		finish()
+	end)
+
+	return function()
+		-- Keep the two old tutorial toasts quiet during this window, including after dismissal.
+		return os.clock() < deadline and isEligible(read())
+	end
+end
+
+return Guide
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000002A"><Properties><string name="Name">Graphics</string><ProtectedString name="Source"><![CDATA[local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
 local Input = game:GetService("UserInputService")
 local CollectionService = game:GetService("CollectionService")
@@ -10730,7 +10916,7 @@ task.spawn(function()
 	end
 end)
 CollectionService:GetInstanceRemovedSignal("PrismPaint"):Connect(function(part) painting[part] = nil end)
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000002A"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000002B"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (istemci): arayüz, görev HUD'u, bildirimler, küçük efektler.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve sunucu durumunu gösterir.
 
 local Players = game:GetService("Players")
@@ -11049,11 +11235,13 @@ returnBtn.Visible = false
 
 -- Bildirimler
 local toast = require(script.Parent:WaitForChild("RescueNotice"))
+local quietGuideToasts
 
 local function showResult(res)
 	if type(res) ~= "table" or not res.msg then
 		return
 	end
+	if res.ok and res.msg == "boarded" and quietGuideToasts and quietGuideToasts() then return end
 	local args = type(res.args) == "table" and res.args or {}
 	toast(L(res.msg, unpack(args)), res.ok and TH.green or TH.red)
 end
@@ -11321,6 +11509,24 @@ for _,child in ipairs(workspace:GetChildren()) do
 	if child:IsA("Folder") then task.spawn(watchSurface,child) end
 end
 
+quietGuideToasts = require(script.Parent:WaitForChild("FirstRescueGuide")).mount(gui, lang, TH, function()
+	local extras = gui.Parent:FindFirstChild("RescueExtras")
+	local progress = gui.Parent:FindFirstChild("RescueProgress")
+	local extrasPanel = extras and extras:FindFirstChild("ExtrasPanel")
+	local progressPanel = progress and progress:FindFirstChild("ProgressPanel")
+	local covered = panel.Visible or summary.Visible or (extrasPanel and extrasPanel.Visible)
+		or (progressPanel and progressPanel.Visible)
+	local drawer = menu:FindFirstChild("Drawer")
+	local rewards = gui:FindFirstChild("RewardCol")
+	local top = 10
+	if missionHud.Visible then
+		top = 10 + missionHud.Size.Y.Offset
+	elseif rewards and rewards.Visible and rewards.AnchorPoint.Y == 0 then
+		top = (10 + rewards.AbsoluteSize.Y) / math.max(uiScale.Scale, 0.01)
+	end
+	return state, covered or (menu.Visible and drawer and drawer.Visible), top
+end)
+
 local function applyState(s)
 	local oldCash = state and state.cash
 	state = s
@@ -11379,7 +11585,9 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 7, 12)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
-		if s.run.missionId == "rubble_run" then toast(L("mission_hint"),TH.cyan) end
+		if s.run.missionId == "rubble_run" and not quietGuideToasts() then
+			toast(L("mission_hint"), TH.cyan)
+		end
 
 	end
 end)
@@ -11675,7 +11883,7 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002B"><Properties><string name="Name">OrbitPanel</string><ProtectedString name="Source"><![CDATA[-- Paylaşılan panel kaplaması. Yalnız menü oluşturulurken çalışır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002C"><Properties><string name="Name">OrbitPanel</string><ProtectedString name="Source"><![CDATA[-- Paylaşılan panel kaplaması. Yalnız menü oluşturulurken çalışır.
 local function wash(parent, from, to, angle)
 	local g = Instance.new("UIGradient")
 	g.Color = ColorSequence.new(from,to)
@@ -11714,7 +11922,7 @@ return function(obj,theme)
 		end
 	end
 end
-]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000002C"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
+]]></ProtectedString></Properties></Item><Item class="LocalScript" referent="RBX0000002D"><Properties><string name="Name">Progress</string><ProtectedString name="Source"><![CDATA[-- Progress (v2.0 Major Update, istemci): REBIRTH, TANKLAR, KOZMETİK, ROBOT ÜSSÜ, INDEX, ÖDÜLLER, GİRİŞ panelleri,
 -- nadir robot duyuruları, kutu açılış kartı, tezgâh etiketleri + HUD, sohbet etiketleri, başlık çevirisi.
 -- İstemci hiçbir ekonomik karar vermez; yalnız istek gönderir ve state.major'ı gösterir.
 
@@ -13291,7 +13499,7 @@ task.spawn(function()
 		end
 	end
 end)
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002D"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">RescueHud</string><ProtectedString name="Source"><![CDATA[-- Küçük ikonlar yerel UI parçalarıyla çizilir. Harici görsel veya kare döngüsü yok.
 local Hud = {}
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
@@ -13642,7 +13850,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 end
 
 return Hud
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002E"><Properties><string name="Name">RescueNotice</string><ProtectedString name="Source"><![CDATA[-- Tek bildirim alanı, en fazla iki satır. Dokunma hedeflerini kapatmaz.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">RescueNotice</string><ProtectedString name="Source"><![CDATA[-- Tek bildirim alanı, en fazla iki satır. Dokunma hedeflerini kapatmaz.
 local pg = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
 local tween = game:GetService("TweenService")
 local gui = Instance.new("ScreenGui")
@@ -13700,7 +13908,7 @@ return function(message, tint)
 		if label.Parent then remove(label) end
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">RobotCarry</string><ProtectedString name="Source"><![CDATA[-- Her istemci kendi kamerası için çizer. Ağdan yalnız doğrulanmış robot kimliği gelir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000030"><Properties><string name="Name">RobotCarry</string><ProtectedString name="Source"><![CDATA[-- Her istemci kendi kamerası için çizer. Ağdan yalnız doğrulanmış robot kimliği gelir.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local CollectionService = game:GetService("CollectionService")
@@ -13920,7 +14128,7 @@ function Carry.select(id,request)
 end
 
 return Carry
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000043"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000003E"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000003C"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">Ares_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000044"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000003F"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000003D"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">Ares_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	local ares = require(game.ServerScriptService.Server.Services.Ares)
 	local expect = t.expect
@@ -13993,7 +14201,7 @@ return Carry
 		expect.falsy(ares.CanDig(run))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">BaseFloors_Test</string><ProtectedString name="Source"><![CDATA[-- Profil kilidini ve gerçekten kaydedilen veriyi bellek içi bir depoyla sına.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000033"><Properties><string name="Name">BaseFloors_Test</string><ProtectedString name="Source"><![CDATA[-- Profil kilidini ve gerçekten kaydedilen veriyi bellek içi bir depoyla sına.
 return function(t)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	local modules = Instance.new("Folder")
@@ -14249,7 +14457,7 @@ return function(t)
 	end)
 	modules:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000033"><Properties><string name="Name">Cargo_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">Cargo_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local robot = require(game.ServerScriptService.Server.Services.RobotService)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	t.test("cargo pads stay distinct through the maximum crane and Grip upgrade", function()
@@ -14281,7 +14489,7 @@ end
 		t.expect.equal(pads, maximum)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -14615,7 +14823,7 @@ return function(t)
 		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000036"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local config = require(shared.Config)
 	local module = game.ServerScriptService.Server.Services.ReleaseFlags:Clone()
@@ -14734,7 +14942,7 @@ end
 	end)
 	module:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000036"><Properties><string name="Name">HotbarInventory_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000037"><Properties><string name="Name">HotbarInventory_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local Config = require(shared.Config)
 	local Inventory = require(shared.HotbarInventory)
@@ -14809,7 +15017,7 @@ end
 		expect.equal(bar.entries[2],"nebula")
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000037"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000038"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local tanks = require(shared.TankModels)
 	local config = require(shared.Config)
@@ -14885,7 +15093,7 @@ end
 		t.expect.equal(config.OfflineRate, 0)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000038"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000039"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
 -- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
 return function(t)
 	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -14968,7 +15176,7 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000039"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003A"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
 return function(t)
 	local services = game:GetService("ServerScriptService").Server.Services
 	local dataModule = services.DataService:Clone()
@@ -15161,7 +15369,7 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003A"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003B"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local security = require(game.ServerScriptService.Server.Services.Security)
 	local expect = t.expect
 
@@ -15188,7 +15396,7 @@ end
 		expect.falsy(security.IsValidVisitUserId(0 / 0, true))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003B"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003C"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -15281,7 +15489,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000003D"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000003E"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -15391,4 +15599,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000044"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000048"><Properties><string name="Name">Lighting</string><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool><string name="TimeOfDay">14:15:00</string><float name="Brightness">2.5</float><float name="ExposureCompensation">-0.08</float><bool name="GlobalShadows">true</bool><Color3 name="Ambient"><R>0.46</R><G>0.53</G><B>0.64</B></Color3><Color3 name="OutdoorAmbient"><R>0.59</R><G>0.67</G><B>0.78</B></Color3><float name="EnvironmentDiffuseScale">0.32</float><float name="EnvironmentSpecularScale">0.42</float><token name="Technology">1</token></Properties><Item class="ColorGradingEffect" referent="RBX00000045"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">0</token></Properties></Item><Item class="BloomEffect" referent="RBX00000046"><Properties><string name="Name">Bloom</string><float name="Intensity">0.055</float><float name="Size">14</float><float name="Threshold">2.2</float></Properties></Item><Item class="Atmosphere" referent="RBX00000047"><Properties><string name="Name">Atmosphere</string><float name="Density">0.245</float><float name="Offset">0.12</float><float name="Haze">0.75</float><Color3 name="Color"><R>0.74</R><G>0.87</G><B>1</B></Color3><Color3 name="Decay"><R>0.45</R><G>0.62</G><B>0.85</B></Color3></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000045"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000049"><Properties><string name="Name">Lighting</string><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool><string name="TimeOfDay">14:15:00</string><float name="Brightness">2.5</float><float name="ExposureCompensation">-0.08</float><bool name="GlobalShadows">true</bool><Color3 name="Ambient"><R>0.46</R><G>0.53</G><B>0.64</B></Color3><Color3 name="OutdoorAmbient"><R>0.59</R><G>0.67</G><B>0.78</B></Color3><float name="EnvironmentDiffuseScale">0.32</float><float name="EnvironmentSpecularScale">0.42</float><token name="Technology">1</token></Properties><Item class="ColorGradingEffect" referent="RBX00000046"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">0</token></Properties></Item><Item class="BloomEffect" referent="RBX00000047"><Properties><string name="Name">Bloom</string><float name="Intensity">0.055</float><float name="Size">14</float><float name="Threshold">2.2</float></Properties></Item><Item class="Atmosphere" referent="RBX00000048"><Properties><string name="Name">Atmosphere</string><float name="Density">0.245</float><float name="Offset">0.12</float><float name="Haze">0.75</float><Color3 name="Color"><R>0.74</R><G>0.87</G><B>1</B></Color3><Color3 name="Decay"><R>0.45</R><G>0.62</G><B>0.85</B></Color3></Properties></Item></Item></roblox>

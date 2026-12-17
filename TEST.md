@@ -1,3 +1,11 @@
+## 17 Aralık 2026 · [yagiz] İlk üç dakika
+
+- [x] Test edildi — İlk kurtarmasını yapmamış oyuncular için kapatılabilir Türkçe ve İngilizce rehber eklendi. Kamera yönüne göre ok, kendi aracını işaretleme, sürüş, sinyal, kazı, teslim ve yerleştirme adımları var. İlk yerleştirmede veya 180 saniye sonunda kapanıyor.
+
+Studio PC 1452 × 764 ve iPhone 17 Pro emülasyonu 750 × 381. Telefonda Türkçe adımlar sırasıyla göründü, metinler sığdı. Dört robot teslim edildi. Rehber özette gizlendi ve dönüşte ilk stant yerleştirmesiyle kapandı. Geçici test kodu hedefler arasında karakteri taşıdı ve oyun servislerini çağırdı. Süre gerçek oyuncunun ilerleme süresi olarak yorumlanmamalı. Kurtarma geçmişi olan test profilinde rehber çıkmadı. PC’de × düğmesi tıklanarak kapatıldı. Ayrı testte İngilizce sürüş metni göründü, hızlandırılmış saatle 179. saniyede açık, 180 sonrasında kapalı olduğu doğrulandı. Studio 77/77, Lua 56/56 ve XML kaynakları eşleşti. Açılış kamerasında rehber hangar yazısının bir bölümünün önünde kalabiliyor.
+
+- [ ] Alaz ile sonraki kontrol — İlk kez oynayan birinin yardımsız ilk biniş, kazı, teslim ve yerleştirme sürelerini gözlemle. Fiziksel mobil cihaz ve sekiz bağımsız istemciyle performansı karşılaştır.
+
 ## 17 Aralık 2026 · [yagiz] Dolu üslerde istemci yükü
 
 - [x] Test edildi — Stand komutları yalnız oyuncunun arsasında güncelleniyor. RobotCarry oyuncu listesini her karede kopyalamıyor. Boşta duran oyuncular için kol ve gövde araması atlanıyor.

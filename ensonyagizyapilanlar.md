@@ -1,5 +1,10 @@
 # Yağız • Koloni ve Mars | 14 Aralık 2026
 
+## 17 Aralık 2026 · [yagiz] İlk üç dakika
+
+- [x] Test edildi — İlk kurtarmasını yapmamış oyuncular için kapatılabilir Türkçe ve İngilizce rehber eklendi. Kamera yönüne göre ok, kendi aracını işaretleme, sürüş, sinyal, kazı, teslim ve yerleştirme adımları var. İlk yerleştirmede veya 180 saniye sonunda kapanıyor.
+
+
 ## 17 Aralık 2026 · [yagiz] Dolu üslerde istemci yükü
 
 - [x] Test edildi — Stand komutları yalnız oyuncunun arsasında güncelleniyor. RobotCarry oyuncu listesini her karede kopyalamıyor. Boşta duran oyuncular için kol ve gövde araması atlanıyor.
