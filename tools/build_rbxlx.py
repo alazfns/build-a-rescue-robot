@@ -79,6 +79,10 @@ def lighting_item():
 
     def build(name, node):
         props = "".join(prop(k, v) for k, v in node["$properties"].items())
+        # Studio, eksik Technology alanını eski uyumluluk modu sayıp her açılışta
+        # dönüştürme penceresi gösteriyor. Soft profilini Studio gibi Voxel ile kaydet.
+        if node["$className"] == "Lighting" and node["$properties"].get("LightingStyle") == "Soft":
+            props += '<token name="Technology">1</token>'
         children = "".join(build(k, v) for k, v in node.items() if not k.startswith("$"))
         return item(node["$className"], name, children, properties=props)
 

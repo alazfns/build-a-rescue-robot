@@ -1,3 +1,16 @@
+## 17 Aralık 2026 · [yagiz] Z3 sürüş karşılaştırması ve açılış düzeltmesi
+
+- [x] **Test edildi** — Studio, aydınlatma teknolojisi eksik olan Z3 dosyasını açarken dönüştürme penceresi gösteriyordu. Derleyici artık Soft profili için Studio’nun kaydettiği Voxel değerini yazıyor. Yeni kopya uyarısız açıldı. Studio’nun ayrı tr-tr tarih dosyası uyarısı günlükte kaldı.
+- [x] **Test edildi** — Başlangıç aracıyla üç kumul da geçildi. Her geçişte araç yamacın başına kondu ve oyun içi sürüş koduna sabit ileri yön verildi. Yerel Z ekseninde tepenin iki tarafı geçildi. Aşağıdaki değerler yaklaşık 3,5–4,3 saniyelik tek geçişlerde kare sayısının süreye bölümüdür.
+
+| Kumul merkezi (X, Z) | Z2 PC (93c9ddd) | Z3 PC | Z3 iPhone 17 Pro emülasyonu |
+|---|---:|---:|---:|
+| 94, 94 | 59,95 | 59,99 | 59,97 |
+| 159, 49 | 60,01 | 60,00 | 60,00 |
+| 153, 153 | 59,96 | 59,99 | 60,00 |
+
+Masaüstü karşılaştırması aynı makinede, aynı başlangıç aracıyla yapıldı. Bu kısa örneklerde belirgin FPS farkı görülmedi. Emülatör 750 × 381, dokunmatik açık. Test kopyasında oyunun kalite girdisi 1’e ayarlandı. ReducedFX açık, gölgeler kapalıydı. Studio’nun çizim kalitesi ve kullanıcının ayarları değiştirilmedi. Gerçek telefon performansı ölçülmedi.
+
 ## 17 Aralık 2026 · [yagiz] Stand işlemleri ve kayıt kontrolü
 
 - [x] **Düzeltildi ve test edildi** — BaseService artık ölü, araca binmiş veya Humanoid bileşeni olmayan karakterlerin standı değiştirmesini engelliyor. Gecikmiş yerleştirme ve geri alma istekleri yakındayken de reddedildi. Yürürken yerleştirme ve geri alma çalıştı.
