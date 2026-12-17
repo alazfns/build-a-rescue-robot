@@ -1313,18 +1313,17 @@ task.spawn(function()
 	local quick = menu:WaitForChild("Quick")
 	local defs = {
 		{ "tanks", "p_dock_tanks", TH.orange },
-		{ "bots", "p_dock_bots", TH.green },
 		{ "rebirth", "p_dock_rebirth", TH.purple },
 		{ "cosmetics", "p_dock_cos", TH.pink },
 		{ "index", "p_dock_index", TH.cyan },
 	}
 	for i, d in ipairs(defs) do
-		local b = button((d[1] == "rebirth" or d[1] == "bots") and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
+		local b = button((d[1] == "rebirth") and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
 			toggle(d[1])
 		end)
 		b.LayoutOrder = i
-		if d[1] == "rebirth" or d[1] == "bots" then
-			Hud.tile(b, d[1], d[1] == "bots" and 3 or 4)
+		if d[1] == "rebirth" then
+			Hud.tile(b, d[1], 3)
 		else
 			fit(b, 18, 9)
 		end
@@ -1520,8 +1519,42 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- durum
+local floorPrompt
+local function updateFloorPrompt()
+	local bases = workspace:FindFirstChild("Bases")
+	local level = (M().floors or 1) + 1
+	local def = Config.BaseFloors[level]
+	local entry
+	if bases and def and state and not state.run and not state.boarded then
+		for _, plot in ipairs(bases:GetChildren()) do
+			if plot:GetAttribute("OwnerId") == player.UserId then
+				entry = plot:FindFirstChild("Entry" .. level)
+				break
+			end
+		end
+	end
+	if floorPrompt and floorPrompt.Parent == entry and entry then return end
+	if floorPrompt then floorPrompt:Destroy() floorPrompt = nil end
+	if not entry then return end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "UnlockLevel"
+	prompt.ActionText = L("p_floor_buy",level,tostring(def.Price))
+	prompt.ObjectText = tostring(def.Rebirths) .. " Rebirth"
+	prompt.HoldDuration = 0.65
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 8
+	prompt.Triggered:Connect(function()
+		if entry.Parent and entry.Parent:GetAttribute("OwnerId") == player.UserId then
+			invoke("UnlockFloor",level)
+		end
+	end)
+	prompt.Parent = entry
+	floorPrompt = prompt
+end
+
 local function onState(s)
 	state = s
+	task.defer(updateFloorPrompt)
 
 	updateRewardButtons()
 	updateDots()
@@ -1541,6 +1574,18 @@ local function onState(s)
 	end
 end
 Remotes:WaitForChild("State").OnClientEvent:Connect(onState)
+task.spawn(function()
+	local bases = workspace:WaitForChild("Bases")
+	local function watch(plot)
+		plot:GetAttributeChangedSignal("OwnerId"):Connect(updateFloorPrompt)
+		plot.ChildAdded:Connect(function(child)
+			if child.Name:match("^Entry") then task.defer(updateFloorPrompt) end
+		end)
+	end
+	for _, plot in ipairs(bases:GetChildren()) do watch(plot) end
+	bases.ChildAdded:Connect(watch)
+	updateFloorPrompt()
+end)
 task.spawn(function()
 	for _ = 1, 30 do
 		task.wait(2)

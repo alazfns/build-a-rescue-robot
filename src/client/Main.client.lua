@@ -262,6 +262,7 @@ local missionHud = make("Frame", {
 	BackgroundTransparency = 0.08,
 	Visible = false,
 }, gui)
+local missionScale = make("UIScale", {Scale = 0.84}, missionHud)
 corner(missionHud, 16)
 stroke(missionHud, TH.cyan, 2)
 local hudTitle = text(missionHud, {
@@ -304,7 +305,7 @@ local function updateSignal()
 end
 player:GetAttributeChangedSignal("MarsSignal"):Connect(updateSignal)
 
-local returnBtn = button(gui, L("return_garage"), TH.red, UDim2.fromOffset(240, 56), function()
+local returnBtn = button(gui, L("return_garage"), TH.red, UDim2.fromOffset(162, 46), function()
 	task.spawn(function()
 		Request:InvokeServer("ReturnToGarage")
 	end)
@@ -313,6 +314,12 @@ end)
 returnBtn.AnchorPoint = Vector2.new(1, 0.5)
 returnBtn.Position = UDim2.new(1, -16, 0.5, 0)
 returnBtn.TextColor3 = TH.text
+returnBtn.TextSize = 16
+local function fitReturn()
+	returnBtn.Size = UDim2.fromOffset(162, math.max(46, 40 / uiScale.Scale))
+end
+uiScale:GetPropertyChangedSignal("Scale"):Connect(fitReturn)
+fitReturn()
 returnBtn.Visible = false
 
 -- Bildirimler
@@ -602,7 +609,7 @@ quietGuideToasts = require(script.Parent:WaitForChild("FirstRescueGuide")).mount
 	local rewards = gui:FindFirstChild("RewardCol")
 	local top = 10
 	if missionHud.Visible then
-		top = 10 + missionHud.Size.Y.Offset
+		top = 10 + missionHud.Size.Y.Offset * missionScale.Scale
 	elseif rewards and rewards.Visible and rewards.AnchorPoint.Y == 0 then
 		top = (10 + rewards.AbsoluteSize.Y) / math.max(uiScale.Scale, 0.01)
 	end
@@ -667,15 +674,14 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 7, 12)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
-		if s.run.missionId == "rubble_run" and not quietGuideToasts() then
-			toast(L("mission_hint"), TH.cyan)
-		end
+
 
 	end
 end)
 
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	args = type(args) == "table" and args or {}
+	if key == "mission_started" then return end
 	if string.sub(tostring(key), 1, 2) == "x_" then
 		return -- Progress.client.lua işler
 	end

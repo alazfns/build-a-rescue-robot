@@ -963,6 +963,19 @@ Config.OfflineCapHours = 2
 Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
 Config.PlotRows = { 124, 286 }
+-- X, Z, genişlik ve uzunluk hem çizim hem yaya hızında ortak.
+Config.SpeedLanes = {
+	{0, 137.5, 10, 103},
+	{-137, 205, 238, 10},
+	{137, 205, 238, 10},
+}
+function Config.OnSpeedLane(pos)
+	if pos.Y < 0 or pos.Y > 8 then return false end
+	for _, lane in ipairs(Config.SpeedLanes) do
+		if math.abs(pos.X-lane[1]) <= lane[3]/2 and math.abs(pos.Z-lane[2]) <= lane[4]/2 then return true end
+	end
+	return false
+end
 Config.PlotCols = { -75, 75, -225, 225 }
 
 -- Global liderlik panoları (OrderedDataStore)
@@ -5952,6 +5965,7 @@ function MoveZoneService.Update(player)
 	local inZone = contains(root.Position)
 	local canJump = not (inZone and settings.DisableJump)
 	local speed = inZone and settings.WalkSpeed or settings.NormalWalkSpeed
+	if Config.OnSpeedLane(root.Position) then speed = 44 end
 	local jumpPower = canJump and StarterPlayer.CharacterJumpPower or 0
 	local jumpHeight = canJump and StarterPlayer.CharacterJumpHeight or 0
 	if human.WalkSpeed ~= speed then human.WalkSpeed = speed end
@@ -7997,6 +8011,19 @@ function Spaceport.Build(hub, config, decor, block)
 	end
 	for i=-10,10 do
 		if i~=0 then stripe(i*30,mid,15,1,amber) end
+	end
+	for _, lane in ipairs(config.SpeedLanes) do
+		local horizontal = lane[3] > lane[4]
+		local length = math.max(lane[3],lane[4])
+		local angle = horizontal and (lane[1] > 0 and math.pi/2 or -math.pi/2) or 0
+		local frame = cf(lane[1],0.23,lane[2])*rot(0,angle,0)
+		part("SpeedBelt",v(10,0.04,length),frame,ink)
+		for _,side in ipairs({-1,1}) do
+			part("BeltEdge",v(0.35,0.05,length),frame*cf(side*4.8,0.04,0),teal,glow)
+			for z=-length/2+6,length/2-3,12 do
+				part("BeltArrow",v(4.4,0.04,0.85),frame*cf(side*1.8,0.05,z)*rot(0,side*0.55,0),ice)
+			end
+		end
 	end
 	disc("Junction",0,0.14,mid,32,0.04,teal)
 	disc("Inset",0,0.18,mid,29,0.04,ink)
@@ -11180,6 +11207,7 @@ local missionHud = make("Frame", {
 	BackgroundTransparency = 0.08,
 	Visible = false,
 }, gui)
+local missionScale = make("UIScale", {Scale = 0.84}, missionHud)
 corner(missionHud, 16)
 stroke(missionHud, TH.cyan, 2)
 local hudTitle = text(missionHud, {
@@ -11222,7 +11250,7 @@ local function updateSignal()
 end
 player:GetAttributeChangedSignal("MarsSignal"):Connect(updateSignal)
 
-local returnBtn = button(gui, L("return_garage"), TH.red, UDim2.fromOffset(240, 56), function()
+local returnBtn = button(gui, L("return_garage"), TH.red, UDim2.fromOffset(162, 46), function()
 	task.spawn(function()
 		Request:InvokeServer("ReturnToGarage")
 	end)
@@ -11231,6 +11259,12 @@ end)
 returnBtn.AnchorPoint = Vector2.new(1, 0.5)
 returnBtn.Position = UDim2.new(1, -16, 0.5, 0)
 returnBtn.TextColor3 = TH.text
+returnBtn.TextSize = 16
+local function fitReturn()
+	returnBtn.Size = UDim2.fromOffset(162, math.max(46, 40 / uiScale.Scale))
+end
+uiScale:GetPropertyChangedSignal("Scale"):Connect(fitReturn)
+fitReturn()
 returnBtn.Visible = false
 
 -- Bildirimler
@@ -11520,7 +11554,7 @@ quietGuideToasts = require(script.Parent:WaitForChild("FirstRescueGuide")).mount
 	local rewards = gui:FindFirstChild("RewardCol")
 	local top = 10
 	if missionHud.Visible then
-		top = 10 + missionHud.Size.Y.Offset
+		top = 10 + missionHud.Size.Y.Offset * missionScale.Scale
 	elseif rewards and rewards.Visible and rewards.AnchorPoint.Y == 0 then
 		top = (10 + rewards.AbsoluteSize.Y) / math.max(uiScale.Scale, 0.01)
 	end
@@ -11585,15 +11619,14 @@ Remotes:WaitForChild("State").OnClientEvent:Connect(function(s)
 				cam.CFrame = CFrame.lookAt((hrp.CFrame * CFrame.new(0, 7, 12)).Position, hrp.Position + Vector3.new(0, 3, 0))
 			end
 		end)
-		if s.run.missionId == "rubble_run" and not quietGuideToasts() then
-			toast(L("mission_hint"), TH.cyan)
-		end
+
 
 	end
 end)
 
 Remotes:WaitForChild("Notify").OnClientEvent:Connect(function(key, args)
 	args = type(args) == "table" and args or {}
+	if key == "mission_started" then return end
 	if string.sub(tostring(key), 1, 2) == "x_" then
 		return -- Progress.client.lua işler
 	end
@@ -13237,18 +13270,17 @@ task.spawn(function()
 	local quick = menu:WaitForChild("Quick")
 	local defs = {
 		{ "tanks", "p_dock_tanks", TH.orange },
-		{ "bots", "p_dock_bots", TH.green },
 		{ "rebirth", "p_dock_rebirth", TH.purple },
 		{ "cosmetics", "p_dock_cos", TH.pink },
 		{ "index", "p_dock_index", TH.cyan },
 	}
 	for i, d in ipairs(defs) do
-		local b = button((d[1] == "rebirth" or d[1] == "bots") and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
+		local b = button((d[1] == "rebirth") and quick or dock, L(d[2]), d[3], UDim2.fromOffset(91, 44), function()
 			toggle(d[1])
 		end)
 		b.LayoutOrder = i
-		if d[1] == "rebirth" or d[1] == "bots" then
-			Hud.tile(b, d[1], d[1] == "bots" and 3 or 4)
+		if d[1] == "rebirth" then
+			Hud.tile(b, d[1], 3)
 		else
 			fit(b, 18, 9)
 		end
@@ -13444,8 +13476,42 @@ task.spawn(function()
 end)
 
 ---------------------------------------------------------------- durum
+local floorPrompt
+local function updateFloorPrompt()
+	local bases = workspace:FindFirstChild("Bases")
+	local level = (M().floors or 1) + 1
+	local def = Config.BaseFloors[level]
+	local entry
+	if bases and def and state and not state.run and not state.boarded then
+		for _, plot in ipairs(bases:GetChildren()) do
+			if plot:GetAttribute("OwnerId") == player.UserId then
+				entry = plot:FindFirstChild("Entry" .. level)
+				break
+			end
+		end
+	end
+	if floorPrompt and floorPrompt.Parent == entry and entry then return end
+	if floorPrompt then floorPrompt:Destroy() floorPrompt = nil end
+	if not entry then return end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "UnlockLevel"
+	prompt.ActionText = L("p_floor_buy",level,tostring(def.Price))
+	prompt.ObjectText = tostring(def.Rebirths) .. " Rebirth"
+	prompt.HoldDuration = 0.65
+	prompt.RequiresLineOfSight = false
+	prompt.MaxActivationDistance = 8
+	prompt.Triggered:Connect(function()
+		if entry.Parent and entry.Parent:GetAttribute("OwnerId") == player.UserId then
+			invoke("UnlockFloor",level)
+		end
+	end)
+	prompt.Parent = entry
+	floorPrompt = prompt
+end
+
 local function onState(s)
 	state = s
+	task.defer(updateFloorPrompt)
 
 	updateRewardButtons()
 	updateDots()
@@ -13465,6 +13531,18 @@ local function onState(s)
 	end
 end
 Remotes:WaitForChild("State").OnClientEvent:Connect(onState)
+task.spawn(function()
+	local bases = workspace:WaitForChild("Bases")
+	local function watch(plot)
+		plot:GetAttributeChangedSignal("OwnerId"):Connect(updateFloorPrompt)
+		plot.ChildAdded:Connect(function(child)
+			if child.Name:match("^Entry") then task.defer(updateFloorPrompt) end
+		end)
+	end
+	for _, plot in ipairs(bases:GetChildren()) do watch(plot) end
+	bases.ChildAdded:Connect(watch)
+	updateFloorPrompt()
+end)
 task.spawn(function()
 	for _ = 1, 30 do
 		task.wait(2)
@@ -13557,6 +13635,7 @@ function Hud.tile(button, key, slot, responsive)
 	local function place()
 		local index = slot - 1
 		local columns = 2
+		if key == "rebirth" then button.Position = UDim2.fromOffset(56,102) return end
 		if responsive and button.Parent.Size.X.Offset > 214 then
 			columns = 4
 		end
@@ -13806,7 +13885,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 	local function layout()
 		local screen = gui.AbsoluteSize
 		local w,h = screen.X,screen.Y
-		local unit = math.clamp(math.min(w/1140,h/720),0.59,1.1)
+		local unit = math.clamp(math.min(w/1140,h/720),0.53,1.0)
 		local touch = UserInputService.TouchEnabled
 		local blocked = false
 		for _,p in ipairs(panels) do if p.Visible then blocked=true end end
@@ -13818,8 +13897,8 @@ function Hud.mount(gui, menu, quick, stats, scale)
 		ms.Scale = math.min(unit,math.max(0.1,(w-32)/475))/u
 		toggle.Size = UDim2.fromOffset(math.max(45,math.ceil(45/(ms.Scale*u))),80)
 		if open then expand(true) end
-		ss.Scale = math.min(unit,w/580)/u
-		ts.Scale = math.clamp(math.min(w/1250,h/790),0.56,0.96)/u
+		ss.Scale = math.min(unit*0.93,w/580)/u
+		ts.Scale = math.clamp(math.min(w/1360,h/860),0.50,0.88)/u
 		if h >= 480 and w >= 850 then
 			-- Geniş ekranda dünya tabelası ortada, bildirimler sağ altta kalır.
 			top.Size = UDim2.fromOffset(214,214)
@@ -13858,12 +13937,12 @@ gui.Name,gui.ResetOnSpawn,gui.DisplayOrder = "RescueNotices",false,55
 gui.Parent = pg
 local rail = Instance.new("Frame")
 rail.BackgroundTransparency = 1
-rail.Size = UDim2.new(0.41,0,0,78)
+rail.Size = UDim2.new(0.30,0,0,60)
 rail.AnchorPoint = Vector2.new(1,1)
-rail.Position = UDim2.new(1,-12,0.71,0)
+rail.Position = UDim2.new(1,-12,0.5,-42)
 rail.Parent = gui
 local bounds = Instance.new("UISizeConstraint",rail)
-bounds.MaxSize = Vector2.new(312,78)
+bounds.MaxSize = Vector2.new(260,60)
 local list = Instance.new("UIListLayout",rail)
 list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 list.SortOrder = Enum.SortOrder.LayoutOrder
@@ -13883,7 +13962,7 @@ return function(message, tint)
 	serial = serial+1
 	local label = Instance.new("TextLabel")
 	label.LayoutOrder = serial
-	label.Size = UDim2.new(1,0,0,36)
+	label.Size = UDim2.new(1,0,0,28)
 	label.BackgroundColor3 = Color3.fromRGB(13,26,49)
 	label.BackgroundTransparency = 0.19
 	label.TextColor3 = Color3.fromRGB(245,251,255)
@@ -13894,7 +13973,7 @@ return function(message, tint)
 	local pad = Instance.new("UIPadding",label)
 	pad.PaddingLeft,pad.PaddingRight = UDim.new(0,9),UDim.new(0,7)
 	pad.PaddingTop,pad.PaddingBottom = UDim.new(0,3),UDim.new(0,3)
-	Instance.new("UITextSizeConstraint",label).MaxTextSize = 15
+	Instance.new("UITextSizeConstraint",label).MaxTextSize = 13
 	local line = Instance.new("UIStroke",label)
 	line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	line.Color,line.Transparency = tint or Color3.fromRGB(68,223,234),0.3

@@ -1,3 +1,9 @@
+## 17 Aralık 2026 · [yagiz] Küçük ekranlar ve üs hız bantları
+
+- [x] Robotlarım kısayolu kaldırıldı. Envanter korundu. Kat satın alma üs girişlerindeki basılı tutma işlemine taşındı. Mars paneli, dönüş düğmesi ve menüler küçültüldü. Başlangıçta üst üste gelen iki bildirim kaldırıldı. Üs yollarına üç hız bandı eklendi.
+
+[Ölçümler ve sınırlar](TEST.md)
+
 ## 17 Aralık 2026 · [yagiz] İlk üç dakika
 
 - [x] Test edildi — İlk kurtarmasını yapmamış oyuncular için kapatılabilir Türkçe ve İngilizce rehber eklendi. Kamera yönüne göre ok, kendi aracını işaretleme, sürüş, sinyal, kazı, teslim ve yerleştirme adımları var. İlk yerleştirmede veya 180 saniye sonunda kapanıyor.

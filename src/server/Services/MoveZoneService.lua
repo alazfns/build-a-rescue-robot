@@ -33,6 +33,7 @@ function MoveZoneService.Update(player)
 	local inZone = contains(root.Position)
 	local canJump = not (inZone and settings.DisableJump)
 	local speed = inZone and settings.WalkSpeed or settings.NormalWalkSpeed
+	if Config.OnSpeedLane(root.Position) then speed = 44 end
 	local jumpPower = canJump and StarterPlayer.CharacterJumpPower or 0
 	local jumpHeight = canJump and StarterPlayer.CharacterJumpHeight or 0
 	if human.WalkSpeed ~= speed then human.WalkSpeed = speed end

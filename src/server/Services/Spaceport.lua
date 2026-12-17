@@ -54,6 +54,19 @@ function Spaceport.Build(hub, config, decor, block)
 	for i=-10,10 do
 		if i~=0 then stripe(i*30,mid,15,1,amber) end
 	end
+	for _, lane in ipairs(config.SpeedLanes) do
+		local horizontal = lane[3] > lane[4]
+		local length = math.max(lane[3],lane[4])
+		local angle = horizontal and (lane[1] > 0 and math.pi/2 or -math.pi/2) or 0
+		local frame = cf(lane[1],0.23,lane[2])*rot(0,angle,0)
+		part("SpeedBelt",v(10,0.04,length),frame,ink)
+		for _,side in ipairs({-1,1}) do
+			part("BeltEdge",v(0.35,0.05,length),frame*cf(side*4.8,0.04,0),teal,glow)
+			for z=-length/2+6,length/2-3,12 do
+				part("BeltArrow",v(4.4,0.04,0.85),frame*cf(side*1.8,0.05,z)*rot(0,side*0.55,0),ice)
+			end
+		end
+	end
 	disc("Junction",0,0.14,mid,32,0.04,teal)
 	disc("Inset",0,0.18,mid,29,0.04,ink)
 	for _,s in ipairs({-1,1}) do

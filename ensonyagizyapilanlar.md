@@ -1,5 +1,13 @@
 # Yağız • Koloni ve Mars | 14 Aralık 2026
 
+## 17 Aralık 2026 · [yagiz] Küçük ekranlar ve üs hız bantları
+
+- [x] Robotlarım kısayolu kaldırıldı. Envanter korundu. Kat satın alma üs girişlerindeki basılı tutma işlemine taşındı. Mars paneli, dönüş düğmesi ve menüler küçültüldü. Başlangıçta üst üste gelen iki bildirim kaldırıldı. Üs yollarına üç hız bandı eklendi.
+
+
+- [x] Studio’da test edildi. 77/77 kontrol geçti. Bantlarda hız 44, çıkışta 28. İki kat açıldı. Mars paneli 271 × 67, dönüş 100 × 40. Bildirimle arada 22 piksel kaldı.
+- [ ] Fiziksel telefon, tablet ve misafir arsasında kat istemi kontrolü yapılacak. Bantlar yaya hızını artırıyor. Hareketli bant animasyonu eklenmedi.
+
 ## 17 Aralık 2026 · [yagiz] İlk üç dakika
 
 - [x] Test edildi — İlk kurtarmasını yapmamış oyuncular için kapatılabilir Türkçe ve İngilizce rehber eklendi. Kamera yönüne göre ok, kendi aracını işaretleme, sürüş, sinyal, kazı, teslim ve yerleştirme adımları var. İlk yerleştirmede veya 180 saniye sonunda kapanıyor.

@@ -1,3 +1,11 @@
+## 17 Aralık 2026 · [yagiz] Küçük ekranlar ve üs hız bantları
+
+- [x] Robotlarım kısayolu kaldırıldı. Envanter korundu. Kat satın alma üs girişlerindeki basılı tutma işlemine taşındı. Mars paneli, dönüş düğmesi ve menüler küçültüldü. Başlangıçta üst üste gelen iki bildirim kaldırıldı. Üs yollarına üç hız bandı eklendi.
+
+Studio 77/77. Robotlarım yok, Rebirth mevcut. Entry2 ve Entry3 üzerinden 2.500 ve 7.500 düşüldü. Üç bantta yaya hızı 44, çıkışta 28. Bantlar çift yönlü hız verir, oyuncuyu kendiliğinden taşımaz. Mars paneli 271 × 67, dönüş 100 × 40, bildirim alanıyla arası 22 piksel. Bilgi satırı sığdı. XML 56/56.
+
+- [ ] Fiziksel telefon, tablet ve yabancı arsa kontrolü. Eski menüdeki üs ziyaret kısayolu kaldırıldı, ziyaret için yürünebilir yollar mevcut. Ayrı ziyaret kısayolu istenirse yeni konum değerlendirilecek.
+
 ## 17 Aralık 2026 · [yagiz] İlk üç dakika
 
 - [x] Test edildi — İlk kurtarmasını yapmamış oyuncular için kapatılabilir Türkçe ve İngilizce rehber eklendi. Kamera yönüne göre ok, kendi aracını işaretleme, sürüş, sinyal, kazı, teslim ve yerleştirme adımları var. İlk yerleştirmede veya 180 saniye sonunda kapanıyor.

@@ -609,6 +609,19 @@ Config.OfflineCapHours = 2
 Config.OfflineRate = 0 -- Üretim yalnız aktif oyun sırasında.
 Config.BankCapHours = 4                          -- toplanmayan Gold en fazla bu kadar birikir
 Config.PlotRows = { 124, 286 }
+-- X, Z, genişlik ve uzunluk hem çizim hem yaya hızında ortak.
+Config.SpeedLanes = {
+	{0, 137.5, 10, 103},
+	{-137, 205, 238, 10},
+	{137, 205, 238, 10},
+}
+function Config.OnSpeedLane(pos)
+	if pos.Y < 0 or pos.Y > 8 then return false end
+	for _, lane in ipairs(Config.SpeedLanes) do
+		if math.abs(pos.X-lane[1]) <= lane[3]/2 and math.abs(pos.Z-lane[2]) <= lane[4]/2 then return true end
+	end
+	return false
+end
 Config.PlotCols = { -75, 75, -225, 225 }
 
 -- Global liderlik panoları (OrderedDataStore)

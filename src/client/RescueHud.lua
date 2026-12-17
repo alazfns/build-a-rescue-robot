@@ -56,6 +56,7 @@ function Hud.tile(button, key, slot, responsive)
 	local function place()
 		local index = slot - 1
 		local columns = 2
+		if key == "rebirth" then button.Position = UDim2.fromOffset(56,102) return end
 		if responsive and button.Parent.Size.X.Offset > 214 then
 			columns = 4
 		end
@@ -305,7 +306,7 @@ function Hud.mount(gui, menu, quick, stats, scale)
 	local function layout()
 		local screen = gui.AbsoluteSize
 		local w,h = screen.X,screen.Y
-		local unit = math.clamp(math.min(w/1140,h/720),0.59,1.1)
+		local unit = math.clamp(math.min(w/1140,h/720),0.53,1.0)
 		local touch = UserInputService.TouchEnabled
 		local blocked = false
 		for _,p in ipairs(panels) do if p.Visible then blocked=true end end
@@ -317,8 +318,8 @@ function Hud.mount(gui, menu, quick, stats, scale)
 		ms.Scale = math.min(unit,math.max(0.1,(w-32)/475))/u
 		toggle.Size = UDim2.fromOffset(math.max(45,math.ceil(45/(ms.Scale*u))),80)
 		if open then expand(true) end
-		ss.Scale = math.min(unit,w/580)/u
-		ts.Scale = math.clamp(math.min(w/1250,h/790),0.56,0.96)/u
+		ss.Scale = math.min(unit*0.93,w/580)/u
+		ts.Scale = math.clamp(math.min(w/1360,h/860),0.50,0.88)/u
 		if h >= 480 and w >= 850 then
 			-- Geniş ekranda dünya tabelası ortada, bildirimler sağ altta kalır.
 			top.Size = UDim2.fromOffset(214,214)
