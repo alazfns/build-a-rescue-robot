@@ -109,12 +109,13 @@ Tek Studio penceresinde iki ayrı Play oturumu çalıştı. Geçici kopyalarda b
 
 - [ ] **Grafik geliştirmesi** — Koloni ve Mars’ta ışığı, malzemeleri ve renkleri iyileştir. Düşük grafik ayarında da yollar ve hedefler seçilebilsin. Aynı rotada önceki ve yeni FPS değerlerini karşılaştır.
 - [x] **Envanter geliştirmesi** — Z1’de 0, 1, 5, 6 ve 21 türle sıralama, sayfa ve seçim denendi. 44 × 44 piksel oklar, model ve adet yerleşimi Studio’da kontrol edildi.
-- [ ] **Robotu elde tutma animasyonu** — Envanterden seçilen robotu karakterin ellerine hizala. Alma, yürürken taşıma ve standa bırakma geçişlerini canlandır. Seçim iptalinde ve araca binince animasyonu durdur.
-- [ ] **Üs geliştirmesi** — Robot stantlarını, kat girişlerini ve para toplama alanını daha kolay ayırt edilir hale getir. Tüm katlarda yürüyüş yolunu ve kamera görüşünü açık tut.
+- [x] **Robotu elde tutma animasyonu** — Z2’de R6 ve R15 ile elde tutma, yürüyüş, üç katta bırakma ve iptal, ölüm, üs çıkışı ve araç binişinde temizlik denendi.
+- [x] **Üs geliştirmesi** — Z2’de standlar, kat girişleri ve kasa yenilendi. Üç katta 26 yuva ve park korundu. Araç ve sergilenen robotlar hariç 98 → 78 parça ölçüldü.
 
 #### Codex önerileri
 
-- [ ] **Yerleştirme önizlemesi** — Elde robot varken yakındaki uygun standı aydınlat. Dolu veya kilitli standı ayrı bir simgeyle belirt.
+- [x] **Yerleştirme önizlemesi** — Z2’de uygun boş standın vurgusu ve yarı saydam robot PC ve telefon emülasyonunda görüldü. Dolu ve kilitli retleri denendi. Farklı sahipli test arsasında önizleme çıkmadı.
+- [ ] Denenmedi — Z2 için iki bağımsız istemci, gerçek oyuncu ayrılışı, fiziksel telefon ve iki rampanın tamamında yürüyüş. Gözlemci denemesi tek istemcide yapıldı. [Test kaydı](GUNLUK.md).
 - [x] **Robot bilgi kartı** — Z1’de fareyle ve iPhone 17 Pro emülasyonunda 0,4 saniyelik basışla ad, nadirlik ve taban gelir görüldü. Bırakınca seçim değişmeden kapandı.
 - [ ] Denenmedi — Z1 kartının fiziksel cihazda ve İngilizce arayüzde görsel kontrolü. Gerçek görevde araca binme.
 

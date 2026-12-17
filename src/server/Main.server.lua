@@ -267,6 +267,13 @@ local function onCharacter(player, char)
 	if not hum or not hrp or char ~= player.Character then
 		return
 	end
+	local function clearCarry()
+		char:SetAttribute("CarriedBot", nil)
+	end
+	hum.Died:Connect(clearCarry)
+	char:GetAttributeChangedSignal("Driving"):Connect(function()
+		if char:GetAttribute("Driving") then clearCarry() end
+	end)
 	if not char:GetAttribute("Driving") then
 		local home = player:GetAttribute("RespawnAtBase") and BaseService.ParkingExit(player)
 		player:SetAttribute("RespawnAtBase", nil)
@@ -365,6 +372,11 @@ function handlers.BuySkin(player, id)
 		return { ok = false }
 	end
 	return ProgressService.BuySkin(player, id)
+end
+
+function handlers.CarryBot(player, id)
+	if id ~= nil and not Security.IsShortString(id, 40) then return { ok = false } end
+	return { ok = BaseService.Carry(player, id) }
 end
 
 function handlers.PlaceBot(player, botId, slot)

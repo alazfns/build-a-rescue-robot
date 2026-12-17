@@ -1418,6 +1418,8 @@ local function translateBaseLabel(d)
 		if bot and rarity then
 			translated = L("base_bot_info", N(bot.Name), N(rarity.Name), tostring(Config.BotIncome(botId)))
 		end
+	elseif base == "collect" then
+		translated = L("p_collect")
 	elseif base == "empty" then
 		translated = L("base_empty_label")
 	elseif base == "owner" then

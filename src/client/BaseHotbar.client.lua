@@ -9,6 +9,7 @@ local shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(shared:WaitForChild("Config"))
 local Inventory = require(shared:WaitForChild("HotbarInventory"))
 local Strings = require(shared:WaitForChild("Strings"))
+local Carry = require(script.Parent:WaitForChild("RobotCarry"))
 local BotModels = require(shared:WaitForChild("BotModels"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Request = remotes:WaitForChild("Request")
@@ -47,34 +48,34 @@ local refreshPrompts
 local prev, nextPage
 local lastPickup
 
-local function buildBot(botId)
+local function buildBot(botId, scale)
+	scale = scale or 0.65
 	local container = Instance.new("Model")
 	container.Name = "SelectedRescueBot"
-	local pieces = {}
+
 	local function piece(name, size, x, y, z, color, material, rotation, shape)
 		local p = Instance.new("Part")
 		p.Name = name
-		p.Size = size * 0.65
+		p.Size = size * scale
 		p.Color = color
 		p.Material = material or Enum.Material.SmoothPlastic
 		p.Anchored = true
 		p.CanCollide = false
 		p.CanQuery = false
 		p.CanTouch = false
+		p.CastShadow = false
 		if shape then p.Shape = shape end
-		local localCf = CFrame.new(x * 0.65, y * 0.65, z * 0.65) * (rotation or CFrame.new())
-		p.CFrame = localCf
-		pieces[#pieces + 1] = { part = p, cf = localCf }
+		p.CFrame = CFrame.new(x * scale, y * scale, z * scale) * (rotation or CFrame.new())
 		p.Parent = container
 		return p
 	end
 	local ok = pcall(BotModels.Build, botId, piece)
-	if not ok or #pieces == 0 then
+	if not ok or not container:FindFirstChild("Body") then
 		local def = Config.Bots[botId]
 		piece("Body", Vector3.new(2, 2, 2), 0, 1, 0, def.Color)
 	end
 
-	return container, pieces
+	return container
 end
 
 -- Önizlemede yalnız robot türü değiştiğinde yeni model ve kamera kurulur.
@@ -367,27 +368,7 @@ task.spawn(function()
 	resizeForScreen()
 end)
 
-local held, heldPieces, heldId
-local function updateHeld()
-	local visibleId = gui.Enabled and inventory.selected or nil
-	if visibleId ~= heldId then
-		if held then held:Destroy() end
-		held, heldPieces, heldId = nil, nil, visibleId
-		if visibleId then
-			held, heldPieces = buildBot(visibleId)
-			held.Parent = workspace.CurrentCamera
-		end
-	end
-	if held then
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if root then
-			local base = root.CFrame * CFrame.new(1.4, 0.2, -1.6) * CFrame.Angles(0, math.rad(180), 0)
-			for _, item in ipairs(heldPieces) do item.part.CFrame = base * item.cf end
-		end
-	end
-end
-RunService.RenderStepped:Connect(updateHeld)
+Carry.start(buildBot)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or driving or not gui.Enabled then return end
@@ -403,20 +384,93 @@ end)
 
 local hooked = {}
 local watched = {}
-refreshPrompts = function()
-	for prompt, plot in pairs(hooked) do
-		if prompt.Parent and prompt:IsDescendantOf(workspace) then
-			prompt.Enabled = gui.Enabled and not driving and plot:GetAttribute("OwnerId") == player.UserId
-			local slot = prompt:GetAttribute("Slot")
-			local placed = state and state.placed and state.placed[tostring(slot)]
-			prompt.ActionText = placed and (lang == "tr" and "Robotu geri al" or "Take robot") or (lang == "tr" and "Robot yerleştir" or "Place robot")
-			if placed or inventory.selected then
-				prompt.ObjectText = Config.Bots[placed or inventory.selected].Name[lang]
-			else
-				prompt.Enabled = false
+local shown, preview, outline, previewId
+local inside = false
+
+local function clearPreview()
+	if preview then preview:Destroy() end
+	if outline then outline:Destroy() end
+	preview, outline, previewId = nil,nil,nil
+end
+
+local function drawPreview()
+	local id = inventory.selected
+	local pad = shown and shown.Parent
+	local plot = shown and hooked[shown]
+	if not pad or not plot or plot:GetAttribute("OwnerId") ~= player.UserId or not inside
+		or not shown.Enabled or not id or not state or not gui.Enabled or driving
+		or shown:GetAttribute("Slot") > state.slots or pad:GetAttribute("Occupant")
+		or (state.placed and state.placed[tostring(shown:GetAttribute("Slot"))]) then
+		clearPreview()
+		return
+	end
+	if previewId == id and outline and outline.Adornee == pad then return end
+	clearPreview()
+	previewId = id
+	outline = Instance.new("Highlight")
+	outline.Adornee = pad
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.FillColor = Color3.fromRGB(67, 255, 165)
+	outline.FillTransparency = 0.66
+	outline.OutlineColor = Color3.fromRGB(206,255,214)
+	outline.Parent = pad
+	preview = buildBot(id,1.6)
+	preview.Name = "StandPreview"
+	local origin = pad.CFrame * CFrame.new(0,pad.Size.Y/2,0) * CFrame.Angles(0,math.pi,0)
+	for _,part in ipairs(preview:GetChildren()) do
+		part.CFrame = origin * part.CFrame
+		part.Transparency = 0.39
+	end
+	preview.Parent = workspace.CurrentCamera
+end
+
+local function clearSelection()
+	inventory.selected, lastPickup, shown = nil,nil,nil
+	dismiss()
+	clearPreview()
+	refresh()
+end
+
+-- Üs sınırı, döndürülmüş karşı parsellerde de aynı zemin parçasından okunur.
+local elapsed = 0
+RunService.Heartbeat:Connect(function(dt)
+	elapsed = elapsed + dt
+	if elapsed < 0.08 then return end
+	elapsed = 0
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local wasInside = inside
+	inside = false
+	if root then
+		for plot in pairs(watched) do
+			local floor = plot:FindFirstChild("Floor")
+			if floor and plot:GetAttribute("OwnerId") == player.UserId then
+				local pos = floor.CFrame:PointToObjectSpace(root.Position)
+				inside = math.abs(pos.X) <= floor.Size.X/2 and math.abs(pos.Z) <= floor.Size.Z/2
+				break
 			end
 		end
 	end
+	if wasInside and not inside and inventory.selected then clearSelection() end
+	if shown then drawPreview() end
+end)
+
+refreshPrompts = function()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local active = gui.Enabled and not driving and hum ~= nil and hum.Health > 0
+	Carry.select(active and inventory.selected or nil, Request)
+	for prompt, plot in pairs(hooked) do
+		if prompt.Parent and prompt:IsDescendantOf(workspace) then
+			local slot = prompt:GetAttribute("Slot")
+			local placed = state and state.placed and state.placed[tostring(slot)]
+			prompt.ActionText = placed and (lang == "tr" and "Robotu geri al" or "Take robot") or (lang == "tr" and "Robot yerleştir" or "Place robot")
+			prompt.Enabled = active and plot:GetAttribute("OwnerId") == player.UserId
+				and state ~= nil and slot <= state.slots and (placed or inventory.selected) ~= nil
+			if prompt.Enabled then
+				prompt.ObjectText = Config.Bots[placed or inventory.selected].Name[lang]
+			end
+		end
+	end
+	drawPreview()
 end
 local function updateInventory()
 	local pickup
@@ -461,7 +515,21 @@ local function bindPrompt(prompt)
 	end
 	prompt.Enabled = false
 	if plot:GetAttribute("OwnerId") == player.UserId then task.defer(refreshPrompts) end
-	prompt.Destroying:Connect(function() hooked[prompt] = nil end)
+	local function hide()
+		if shown == prompt then
+			shown = nil
+			clearPreview()
+		end
+	end
+	prompt.PromptShown:Connect(function()
+		shown = prompt
+		drawPreview()
+	end)
+	prompt.PromptHidden:Connect(hide)
+	prompt.Destroying:Connect(function()
+		hide()
+		hooked[prompt] = nil
+	end)
 	prompt.Triggered:Connect(function()
 		if plot:GetAttribute("OwnerId") ~= player.UserId then return end
 		local slot = prompt:GetAttribute("Slot")
@@ -480,17 +548,25 @@ if bases then
 	bases.DescendantAdded:Connect(bindPrompt)
 end
 
+player.CharacterRemoving:Connect(clearSelection)
 local function watchCharacter(character)
 	local function syncDriving()
+		if player.Character ~= character then return end
 		driving = character:GetAttribute("Driving") == true
 		if driving then
-			inventory.selected = nil
-			dismiss()
+			clearSelection()
 		end
 		updateInventory()
 	end
 	character:GetAttributeChangedSignal("Driving"):Connect(syncDriving)
 	syncDriving()
+	local hum = character:WaitForChild("Humanoid",10)
+	if hum and player.Character == character then
+		hum.Died:Connect(function()
+			if player.Character == character then clearSelection() end
+		end)
+		refreshPrompts()
+	end
 end
 player.CharacterAdded:Connect(watchCharacter)
 if player.Character then watchCharacter(player.Character) end

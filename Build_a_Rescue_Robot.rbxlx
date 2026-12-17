@@ -1,4 +1,4 @@
-<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000003E"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4"><Item class="ReplicatedStorage" referent="RBX0000003F"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX0000000E"><Properties><string name="Name">Shared</string></Properties><Item class="ModuleScript" referent="RBX00000001"><Properties><string name="Name">BotModels</string><ProtectedString name="Source"><![CDATA[-- BotModels: kurtarilacak kucuk robotlarin govdesini cizer (yaklasik 2 genislik, 3-3.5 yukseklik).
 -- Kullanim: BotModels.Build(botId, piece) -> Body parcasi
 --   piece(name, size, x, y, z, color, material, rot, shape) -> Part  (cagiranin verdigi fonksiyon)
 --   Koordinatlar robotun yerel uzayi: y = 0 robotun tabani, on = -Z.
@@ -2489,7 +2489,7 @@ return setmetatable({}, {
 		end
 		error("No preset found with index \"" .. i .. "\"")
 	end;
-})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX0000003F"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000023"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
+})]]></ProtectedString></Properties></Item></Item></Item></Item></Item><Item class="ServerScriptService" referent="RBX00000040"><Properties><string name="Name">ServerScriptService</string></Properties><Item class="Folder" referent="RBX00000023"><Properties><string name="Name">Server</string></Properties><Item class="Script" referent="RBX0000000F"><Properties><string name="Name">Main</string><ProtectedString name="Source"><![CDATA[-- Main (sunucu): servisleri başlatır, remote'ları kurar, istekleri doğrular.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -2758,6 +2758,13 @@ local function onCharacter(player, char)
 	if not hum or not hrp or char ~= player.Character then
 		return
 	end
+	local function clearCarry()
+		char:SetAttribute("CarriedBot", nil)
+	end
+	hum.Died:Connect(clearCarry)
+	char:GetAttributeChangedSignal("Driving"):Connect(function()
+		if char:GetAttribute("Driving") then clearCarry() end
+	end)
 	if not char:GetAttribute("Driving") then
 		local home = player:GetAttribute("RespawnAtBase") and BaseService.ParkingExit(player)
 		player:SetAttribute("RespawnAtBase", nil)
@@ -2856,6 +2863,11 @@ function handlers.BuySkin(player, id)
 		return { ok = false }
 	end
 	return ProgressService.BuySkin(player, id)
+end
+
+function handlers.CarryBot(player, id)
+	if id ~= nil and not Security.IsShortString(id, 40) then return { ok = false } end
+	return { ok = BaseService.Carry(player, id) }
 end
 
 function handlers.PlaceBot(player, botId, slot)
@@ -3443,6 +3455,36 @@ local function short(n)
 	return tostring(n)
 end
 
+-- Kenar, işaret ve yazıları mevcut yüzeylere çiz. Yürüme hacmine parça ekleme.
+local function plate(base, color, inside)
+	base.Color = color
+	local face = make("SurfaceGui", {
+		Name = "Plate", Face = Enum.NormalId.Top, LightInfluence = 0.15, MaxDistance = 120,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 32,
+	}, base)
+	local center = make("Frame", {
+		Position = UDim2.fromScale(0.04, 0.05), Size = UDim2.fromScale(0.92, 0.9),
+		BackgroundColor3 = inside, BorderSizePixel = 0,
+	}, face)
+	make("UICorner", { CornerRadius = UDim.new(0.12, 0) }, center)
+	-- Top yüzündeki yazıları girişe (+Z) döndür.
+	local ratio = base.Size.X/base.Size.Z
+	return make("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5),
+		Size = UDim2.fromScale(ratio,1/ratio), Rotation = 90, BackgroundTransparency = 1 }, center)
+end
+
+local emptyColor = Color3.fromRGB(81, 205, 245)
+local function markStand(p, botId)
+	local color = botId and Config.Rarities[Config.Bots[botId].Rarity].Color or emptyColor
+	p.pad.Color = color
+	p.pad:SetAttribute("Occupant", botId)
+	p.icon.Text = botId and "✓" or "+"
+	p.icon.Position = botId and UDim2.fromScale(0.71,0.59) or UDim2.fromScale(0.24,0.02)
+	p.icon.Size = botId and UDim2.fromScale(0.25,0.35) or UDim2.fromScale(0.52,0.56)
+	p.icon.TextColor3 = color
+	p.panel.Parent.BackgroundColor3 = botId and Color3.fromRGB(23, 53, 83) or Color3.fromRGB(34, 99, 147)
+end
+
 -- Üst katların ön kenarı z=18'de biter. Park, kasa ve kapı açıkta kalır.
 -- Rampalar sırayla sağ ve solda, +12'den -16'ya yükselir. Son 12 stud düz sahanlıktır.
 local function buildUpperFloor(folder, cf, level, navy, blue, yellow)
@@ -3470,10 +3512,13 @@ local function buildUpperFloor(folder, cf, level, navy, blue, yellow)
 	for _, edge in ipairs({ -1, 1 }) do
 		part(ramp, "Handrail", Vector3.new(0.4, 2, length), slope * CFrame.new(edge * 4.8, 1, 0), yellow)
 	end
-	local marker = part(ramp, "Direction", Vector3.new(5, 0.04, 7), slope * CFrame.new(0, 0, 10), blue, nil, false)
-	local top = make("SurfaceGui", { Face = Enum.NormalId.Top, MaxDistance = 85, LightInfluence = 0 }, marker)
-	label(top, { Text = "↑  " .. level, TextColor3 = yellow })
-	return { deck = deck, ramp = ramp, front = front, number = number, color = blue }
+	local entry = part(folder, "Entry" .. level, Vector3.new(9, 0.08, 4),
+		cf * CFrame.new(side * 31, y - FLOOR_HEIGHT + 0.45, 14.5), yellow, nil, false)
+	local arrow = label(plate(entry, yellow, navy), { TextColor3 = yellow })
+	local sign = billboard(entry, UDim2.fromOffset(110, 27), Vector3.new(0, 4, 0), 78)
+	local badge = label(sign, { BackgroundColor3 = navy, BackgroundTransparency = 0.08, TextColor3 = yellow })
+	make("UICorner", { CornerRadius = UDim.new(0.24, 0) }, badge)
+	return { deck = deck, ramp = ramp, number = number, entry = entry, arrow = arrow, badge = badge }
 end
 
 local function showFloors(plot, floors)
@@ -3481,8 +3526,13 @@ local function showFloors(plot, floors)
 		local open = level <= floors
 		f.deck.Parent = open and plot.folder or nil
 		f.ramp.Parent = open and f.deck or nil
-		f.front.Color = open and f.color or Color3.fromRGB(64, 77, 96)
-		f.number.Text = (open and "▲  " or "🔒  ") .. string.format("%02d", level)
+		-- Kapalı kat gizli kalır. Kilit ve yuva aralığı bir alt kattaki giriştedir.
+		f.entry.Parent = level <= floors + 1 and plot.folder or nil
+		local range = string.format("%02d–%02d", Config.BaseCapacity(level - 1) + 1, Config.BaseCapacity(level))
+		f.number.Text = string.format("▲  %02d", level)
+		f.arrow.Text = (open and "▲  " or "🔒  ") .. level
+		f.badge.Text = (open and "▲ " or "🔒 ") .. level .. "  |  " .. range
+		f.entry.Color = open and Color3.fromRGB(255, 205, 52) or Color3.fromRGB(148, 161, 184)
 	end
 end
 
@@ -3531,20 +3581,15 @@ local function buildPlot(index, cf, container)
 	local floor = part(folder, "Floor", Vector3.new(76, 0.4, 62), cf * CFrame.new(0, 0.2, 0), navy)
 	floor.Transparency = 1
 	local floorFrame = cf * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, math.pi / 2, 0)
-	local border = part(folder, "Border", Vector3.new(64, 0.2, 78), floorFrame, navy, nil, false)
-	local floorPattern = surface(border, Enum.NormalId.Top)
-	local floorColors = { Color3.fromRGB(43, 99, 147), Color3.fromRGB(36, 112, 131), Color3.fromRGB(48, 83, 131) }
-	for row = 0, 3 do
-		for col = 0, 3 do
-			local x = 0.015 + col * 0.22 + math.floor(col / 2) * 0.09
-			tile(floorPattern, x + 0.004, 0.015 + row * 0.243, 0.212, 0.236, floorColors[(col + row * 2) % #floorColors + 1])
+	part(folder, "Border", Vector3.new(64, 0.2, 78), floorFrame, navy, nil, false)
+	-- Büyük tek SurfaceGui yarı saydam robotun önüne çizilebiliyor.
+	-- Dört opak karo ve iki kılavuz şerit aynı yürüyüş koridorunu açık tutar.
+	for _, side in ipairs({-1,1}) do
+		for _, row in ipairs({-1,1}) do
+			local color = side == row and Color3.fromRGB(43,99,147) or Color3.fromRGB(36,112,131)
+			brick("FloorBrick", Vector3.new(33,0.1,30), CFrame.new(side*21,0.205,row*15.4), color)
 		end
-	end
-	tile(floorPattern, 0.455, 0.015, 0.09, 0.965, Color3.fromRGB(47, 65, 92))
-	for _, x in ipairs({ 0.458, 0.532 }) do
-		for row = 0, 4 do
-			tile(floorPattern, x, 0.035 + row * 0.19, 0.01, 0.13, yellow)
-		end
+		brick("LaneEdge", Vector3.new(0.38,0.1,60), CFrame.new(side*3.6,0.205,0), yellow)
 	end
 
 	-- arka duvar ve tabela (katı)
@@ -3607,9 +3652,11 @@ local function buildPlot(index, cf, container)
 			local z = 13 - row * (def.Slots == 10 and 9 or 11)
 			local pcf = cf * CFrame.new(x, (level - 1) * FLOOR_HEIGHT, z)
 			local pad = part(parent, "Pad" .. i, Vector3.new(9, 0.35, 8), pcf * CFrame.new(0, 0.525, 0), navy, nil, false)
-			local rim = part(parent, "PadRim" .. i, Vector3.new(9.4, 0.2, 8.4), pcf * CFrame.new(0, 0.45, 0),
-				Color3.fromRGB(60, 64, 78), Enum.Material.SmoothPlastic, false)
-			local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 65)
+			local panel = plate(pad, emptyColor, blue)
+			local icon = label(panel, {})
+			label(panel, { Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.34),
+				Text = string.format("%02d", i) })
+			local bb = billboard(pad, UDim2.new(4, 46, 1.2, 14), Vector3.new(0, 7.5, 0), 42)
 			local info = label(bb, { Text = "" })
 			local slotPrompt = make("ProximityPrompt", {
 				Name = "RobotSlotPrompt", Enabled = false, ActionText = "Place robot", ObjectText = "Empty robot pad",
@@ -3617,7 +3664,8 @@ local function buildPlot(index, cf, container)
 				HoldDuration = 0, MaxActivationDistance = 10, RequiresLineOfSight = false,
 			}, pad)
 			slotPrompt:SetAttribute("Slot", i)
-			pads[i] = { cf = pcf, pad = pad, rim = rim, info = info, prompt = slotPrompt }
+			pads[i] = { cf = pcf, pad = pad, panel = panel, icon = icon, info = info, prompt = slotPrompt }
+			markStand(pads[i])
 		end
 	end
 
@@ -3625,8 +3673,17 @@ local function buildPlot(index, cf, container)
 	local cashCF = CFrame.new(22, 0, 24)
 	local collector = part(folder, "Collector", Vector3.new(12, 0.35, 8), cf * cashCF * CFrame.new(0, 0.575, 0), navy, nil, false)
 	collector.CanTouch = true
-	local cbb = billboard(collector, UDim2.new(12, 0, 3, 0), Vector3.new(0, 5, 0), 120)
-	local bankLabel = label(cbb, { TextColor3 = Color3.fromRGB(120, 255, 160), Text = "$0" })
+	local mint = Color3.fromRGB(113, 255, 164)
+	local emerald = Color3.fromRGB(9, 115, 80)
+	label(plate(collector, mint, emerald), { Text = "›  $  ‹", TextColor3 = mint })
+	local cbb = billboard(collector, UDim2.fromOffset(124, 52), Vector3.new(0, 5, 0), 85)
+	local panel = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 51, 55) }, cbb)
+	make("UICorner", { CornerRadius = UDim.new(0.18, 0) }, panel)
+	make("UIStroke", { Color = mint, Thickness = 2 }, panel)
+	local title = label(panel, { Text = "COLLECT", Size = UDim2.fromScale(1, 0.32), Position = UDim2.fromScale(0, 0.05) })
+	title:SetAttribute("Base", "collect")
+	local bankLabel = label(panel, { TextColor3 = mint, Text = "$0", Position = UDim2.fromScale(0.04, 0.37),
+		Size = UDim2.fromScale(0.92, 0.58) })
 	local collecting = {}
 	collector.Touched:Connect(function(hit)
 		local character = hit and hit.Parent
@@ -3711,6 +3768,20 @@ local function placedCount(data, botId)
 	return n
 end
 
+-- Yalnız tür kimliği çoğaltılır. Poz ve model her izleyicide yerel olarak çizilir.
+function BaseService.Carry(player, id)
+	local character = player.Character
+	if not character then return false end
+	if id ~= nil then
+		local data = DataService.Get(player)
+		local hum = character:FindFirstChildOfClass("Humanoid")
+		if not data or not Config.Bots[id] or not hum or hum.Health <= 0 or character:GetAttribute("Driving")
+			or (data.Bots[id] or 0) <= placedCount(data, id) then return false end
+	end
+	character:SetAttribute("CarriedBot", id)
+	return true
+end
+
 ---------------------------------------------------------------- görünüm
 local function clearPadModel(p)
 	if p.model then
@@ -3753,7 +3824,7 @@ local function buildBotModel(parent, botId, cf)
 	return model
 end
 
-function BaseService.Refresh(player)
+function BaseService.Refresh(player, newSlot)
 	local i = plotOf[player]
 	local plot = i and plots[i]
 	local data = DataService.Get(player)
@@ -3765,13 +3836,19 @@ function BaseService.Refresh(player)
 	for idx, p in ipairs(plot.pads) do
 		local unlocked = idx <= slots
 		local botId = unlocked and data.Base.Placed[tostring(idx)] or nil
-		p.rim.Color = unlocked and (botId and Config.Rarities[Config.Bots[botId].Rarity].Color or Color3.fromRGB(70, 200, 255)) or Color3.fromRGB(60, 64, 78)
+		markStand(p, botId)
 		if p.bot ~= botId then
 			clearPadModel(p)
 			if botId then
 				-- robot girişe (+Z) bakar
 				p.model = buildBotModel(p.pad.Parent, botId, p.cf * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, math.pi, 0))
 				p.bot = botId
+				if idx == newSlot then
+					p.model:SetAttribute("PieceCount", #p.model:GetChildren())
+					p.model:SetAttribute("PlacedAt", workspace:GetServerTimeNow())
+					p.model:SetAttribute("PlacedBy", player.UserId)
+					p.model:AddTag("StandArrival")
+				end
 			end
 		end
 		if botId then
@@ -3869,14 +3946,14 @@ function BaseService.PlayerRemoving(player)
 			clearPadModel(p)
 			p.info:SetAttribute("Bot", nil)
 			p.info.Text = ""
-			p.rim.Color = Color3.fromRGB(60, 64, 78)
+			markStand(p)
 			p.prompt.Enabled = false
 		end
 		plot.owner = nil
 		plot.nameLabel.Text = "EMPTY BASE"
 		plot.nameLabel:SetAttribute("Base", "empty")
 		plot.nameLabel:SetAttribute("Owner", nil)
-		plot.bankLabel.Text = ""
+		plot.bankLabel.Text = "$0"
 		plot.folder:SetAttribute("OwnerId", nil)
 	end
 	plotOf[player] = nil
@@ -3908,7 +3985,10 @@ function BaseService.Place(player, botId, slotIndex)
 		return { ok = false, msg = "base_no_bot" }
 	end
 	data.Base.Placed[key] = botId
-	BaseService.Refresh(player)
+	if character:GetAttribute("CarriedBot") == botId and free == 1 then
+		character:SetAttribute("CarriedBot", nil)
+	end
+	BaseService.Refresh(player, slotIndex)
 	BaseService.OnChanged(player)
 	return { ok = true, msg = "base_placed" }
 end
@@ -8817,7 +8897,7 @@ function WorldService.BreakDebris(model)
 end
 
 return WorldService
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000041"><Properties><string name="Name">StarterPlayer</string><float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000040"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX0000002F"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">BaseHotbar</string><ProtectedString name="Source"><![CDATA[-- Üs robot hotbarı: seçim klavye/dokunmatik, pad kullanımı ProximityPrompt.
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterPlayer" referent="RBX00000042"><Properties><string name="Name">StarterPlayer</string><float name="CameraMinZoomDistance">8</float><float name="CameraMaxZoomDistance">14</float></Properties><Item class="StarterPlayerScripts" referent="RBX00000041"><Properties><string name="Name">StarterPlayerScripts</string></Properties><Item class="Folder" referent="RBX00000030"><Properties><string name="Name">Client</string></Properties><Item class="LocalScript" referent="RBX00000024"><Properties><string name="Name">BaseHotbar</string><ProtectedString name="Source"><![CDATA[-- Üs robot hotbarı: seçim klavye/dokunmatik, pad kullanımı ProximityPrompt.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8828,6 +8908,7 @@ local shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(shared:WaitForChild("Config"))
 local Inventory = require(shared:WaitForChild("HotbarInventory"))
 local Strings = require(shared:WaitForChild("Strings"))
+local Carry = require(script.Parent:WaitForChild("RobotCarry"))
 local BotModels = require(shared:WaitForChild("BotModels"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Request = remotes:WaitForChild("Request")
@@ -8866,34 +8947,34 @@ local refreshPrompts
 local prev, nextPage
 local lastPickup
 
-local function buildBot(botId)
+local function buildBot(botId, scale)
+	scale = scale or 0.65
 	local container = Instance.new("Model")
 	container.Name = "SelectedRescueBot"
-	local pieces = {}
+
 	local function piece(name, size, x, y, z, color, material, rotation, shape)
 		local p = Instance.new("Part")
 		p.Name = name
-		p.Size = size * 0.65
+		p.Size = size * scale
 		p.Color = color
 		p.Material = material or Enum.Material.SmoothPlastic
 		p.Anchored = true
 		p.CanCollide = false
 		p.CanQuery = false
 		p.CanTouch = false
+		p.CastShadow = false
 		if shape then p.Shape = shape end
-		local localCf = CFrame.new(x * 0.65, y * 0.65, z * 0.65) * (rotation or CFrame.new())
-		p.CFrame = localCf
-		pieces[#pieces + 1] = { part = p, cf = localCf }
+		p.CFrame = CFrame.new(x * scale, y * scale, z * scale) * (rotation or CFrame.new())
 		p.Parent = container
 		return p
 	end
 	local ok = pcall(BotModels.Build, botId, piece)
-	if not ok or #pieces == 0 then
+	if not ok or not container:FindFirstChild("Body") then
 		local def = Config.Bots[botId]
 		piece("Body", Vector3.new(2, 2, 2), 0, 1, 0, def.Color)
 	end
 
-	return container, pieces
+	return container
 end
 
 -- Önizlemede yalnız robot türü değiştiğinde yeni model ve kamera kurulur.
@@ -9186,27 +9267,7 @@ task.spawn(function()
 	resizeForScreen()
 end)
 
-local held, heldPieces, heldId
-local function updateHeld()
-	local visibleId = gui.Enabled and inventory.selected or nil
-	if visibleId ~= heldId then
-		if held then held:Destroy() end
-		held, heldPieces, heldId = nil, nil, visibleId
-		if visibleId then
-			held, heldPieces = buildBot(visibleId)
-			held.Parent = workspace.CurrentCamera
-		end
-	end
-	if held then
-		local character = player.Character
-		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if root then
-			local base = root.CFrame * CFrame.new(1.4, 0.2, -1.6) * CFrame.Angles(0, math.rad(180), 0)
-			for _, item in ipairs(heldPieces) do item.part.CFrame = base * item.cf end
-		end
-	end
-end
-RunService.RenderStepped:Connect(updateHeld)
+Carry.start(buildBot)
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed or driving or not gui.Enabled then return end
@@ -9222,20 +9283,93 @@ end)
 
 local hooked = {}
 local watched = {}
-refreshPrompts = function()
-	for prompt, plot in pairs(hooked) do
-		if prompt.Parent and prompt:IsDescendantOf(workspace) then
-			prompt.Enabled = gui.Enabled and not driving and plot:GetAttribute("OwnerId") == player.UserId
-			local slot = prompt:GetAttribute("Slot")
-			local placed = state and state.placed and state.placed[tostring(slot)]
-			prompt.ActionText = placed and (lang == "tr" and "Robotu geri al" or "Take robot") or (lang == "tr" and "Robot yerleştir" or "Place robot")
-			if placed or inventory.selected then
-				prompt.ObjectText = Config.Bots[placed or inventory.selected].Name[lang]
-			else
-				prompt.Enabled = false
+local shown, preview, outline, previewId
+local inside = false
+
+local function clearPreview()
+	if preview then preview:Destroy() end
+	if outline then outline:Destroy() end
+	preview, outline, previewId = nil,nil,nil
+end
+
+local function drawPreview()
+	local id = inventory.selected
+	local pad = shown and shown.Parent
+	local plot = shown and hooked[shown]
+	if not pad or not plot or plot:GetAttribute("OwnerId") ~= player.UserId or not inside
+		or not shown.Enabled or not id or not state or not gui.Enabled or driving
+		or shown:GetAttribute("Slot") > state.slots or pad:GetAttribute("Occupant")
+		or (state.placed and state.placed[tostring(shown:GetAttribute("Slot"))]) then
+		clearPreview()
+		return
+	end
+	if previewId == id and outline and outline.Adornee == pad then return end
+	clearPreview()
+	previewId = id
+	outline = Instance.new("Highlight")
+	outline.Adornee = pad
+	outline.DepthMode = Enum.HighlightDepthMode.Occluded
+	outline.FillColor = Color3.fromRGB(67, 255, 165)
+	outline.FillTransparency = 0.66
+	outline.OutlineColor = Color3.fromRGB(206,255,214)
+	outline.Parent = pad
+	preview = buildBot(id,1.6)
+	preview.Name = "StandPreview"
+	local origin = pad.CFrame * CFrame.new(0,pad.Size.Y/2,0) * CFrame.Angles(0,math.pi,0)
+	for _,part in ipairs(preview:GetChildren()) do
+		part.CFrame = origin * part.CFrame
+		part.Transparency = 0.39
+	end
+	preview.Parent = workspace.CurrentCamera
+end
+
+local function clearSelection()
+	inventory.selected, lastPickup, shown = nil,nil,nil
+	dismiss()
+	clearPreview()
+	refresh()
+end
+
+-- Üs sınırı, döndürülmüş karşı parsellerde de aynı zemin parçasından okunur.
+local elapsed = 0
+RunService.Heartbeat:Connect(function(dt)
+	elapsed = elapsed + dt
+	if elapsed < 0.08 then return end
+	elapsed = 0
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	local wasInside = inside
+	inside = false
+	if root then
+		for plot in pairs(watched) do
+			local floor = plot:FindFirstChild("Floor")
+			if floor and plot:GetAttribute("OwnerId") == player.UserId then
+				local pos = floor.CFrame:PointToObjectSpace(root.Position)
+				inside = math.abs(pos.X) <= floor.Size.X/2 and math.abs(pos.Z) <= floor.Size.Z/2
+				break
 			end
 		end
 	end
+	if wasInside and not inside and inventory.selected then clearSelection() end
+	if shown then drawPreview() end
+end)
+
+refreshPrompts = function()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	local active = gui.Enabled and not driving and hum ~= nil and hum.Health > 0
+	Carry.select(active and inventory.selected or nil, Request)
+	for prompt, plot in pairs(hooked) do
+		if prompt.Parent and prompt:IsDescendantOf(workspace) then
+			local slot = prompt:GetAttribute("Slot")
+			local placed = state and state.placed and state.placed[tostring(slot)]
+			prompt.ActionText = placed and (lang == "tr" and "Robotu geri al" or "Take robot") or (lang == "tr" and "Robot yerleştir" or "Place robot")
+			prompt.Enabled = active and plot:GetAttribute("OwnerId") == player.UserId
+				and state ~= nil and slot <= state.slots and (placed or inventory.selected) ~= nil
+			if prompt.Enabled then
+				prompt.ObjectText = Config.Bots[placed or inventory.selected].Name[lang]
+			end
+		end
+	end
+	drawPreview()
 end
 local function updateInventory()
 	local pickup
@@ -9280,7 +9414,21 @@ local function bindPrompt(prompt)
 	end
 	prompt.Enabled = false
 	if plot:GetAttribute("OwnerId") == player.UserId then task.defer(refreshPrompts) end
-	prompt.Destroying:Connect(function() hooked[prompt] = nil end)
+	local function hide()
+		if shown == prompt then
+			shown = nil
+			clearPreview()
+		end
+	end
+	prompt.PromptShown:Connect(function()
+		shown = prompt
+		drawPreview()
+	end)
+	prompt.PromptHidden:Connect(hide)
+	prompt.Destroying:Connect(function()
+		hide()
+		hooked[prompt] = nil
+	end)
 	prompt.Triggered:Connect(function()
 		if plot:GetAttribute("OwnerId") ~= player.UserId then return end
 		local slot = prompt:GetAttribute("Slot")
@@ -9299,17 +9447,25 @@ if bases then
 	bases.DescendantAdded:Connect(bindPrompt)
 end
 
+player.CharacterRemoving:Connect(clearSelection)
 local function watchCharacter(character)
 	local function syncDriving()
+		if player.Character ~= character then return end
 		driving = character:GetAttribute("Driving") == true
 		if driving then
-			inventory.selected = nil
-			dismiss()
+			clearSelection()
 		end
 		updateInventory()
 	end
 	character:GetAttributeChangedSignal("Driving"):Connect(syncDriving)
 	syncDriving()
+	local hum = character:WaitForChild("Humanoid",10)
+	if hum and player.Character == character then
+		hum.Died:Connect(function()
+			if player.Character == character then clearSelection() end
+		end)
+		refreshPrompts()
+	end
 end
 player.CharacterAdded:Connect(watchCharacter)
 if player.Character then watchCharacter(player.Character) end
@@ -12885,6 +13041,8 @@ local function translateBaseLabel(d)
 		if bot and rarity then
 			translated = L("base_bot_info", N(bot.Name), N(rarity.Name), tostring(Config.BotIncome(botId)))
 		end
+	elseif base == "collect" then
+		translated = L("p_collect")
 	elseif base == "empty" then
 		translated = L("base_empty_label")
 	elseif base == "owner" then
@@ -13449,7 +13607,222 @@ return function(message, tint)
 		if label.Parent then remove(label) end
 	end)
 end
-]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000042"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000003D"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000003B"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000030"><Properties><string name="Name">Ares_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000002F"><Properties><string name="Name">RobotCarry</string><ProtectedString name="Source"><![CDATA[-- Her istemci kendi kamerası için çizer. Ağdan yalnız doğrulanmış robot kimliği gelir.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+local me = Players.LocalPlayer
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Carry = {}
+local actors = {}
+local selected, buildBot
+local function ease(t)
+	return t*t*(3-2*t)
+end
+
+local function destroy(a)
+	for _,arm in ipairs(a.arms) do
+		if arm.ik then
+			arm.ik:Destroy()
+			arm.target:Destroy()
+		elseif arm.joint.Parent and arm.original then
+			arm.joint.Transform = arm.original
+		end
+	end
+	a.model:Destroy()
+end
+
+local function create(character, hum, torso, id)
+	local r6 = hum.RigType == Enum.HumanoidRigType.R6
+	local arms = {}
+	for _,name in ipairs({"Left","Right"}) do
+		local upper = character:FindFirstChild(name .. (r6 and " Arm" or "UpperArm"))
+		local hand = r6 and upper or character:FindFirstChild(name.."Hand")
+		local shoulder = r6 and torso:FindFirstChild(name.." Shoulder")
+		if not upper or not hand or (r6 and not shoulder) then return end
+		table.insert(arms,{side=name == "Left" and -1 or 1, upper=upper, hand=hand, joint=shoulder})
+	end
+	local model = buildBot(id)
+	model.WorldPivot = CFrame.identity
+	local center, size = model:GetBoundingBox()
+	model.WorldPivot = center
+	local scale = math.min(torso.Size.X*0.84/size.X, torso.Size.Z*1.28/size.Z,
+		torso.Size.Y*(r6 and 0.95 or 1.28)/size.Y)
+	model:ScaleTo(scale)
+	local width = size.X*scale
+	local reach = torso.Size.Z/2 + size.Z*scale/2 + 0.26*torso.Size.Z
+	local height = torso.Size.Y*(r6 and 0.04 or -0.15)
+	for _,arm in ipairs(arms) do
+		local x = arm.side*(width*0.43 + arm.hand.Size.X*0.31)
+		arm.grip = Vector3.new(x,height, -reach)
+		if not r6 then
+			local target = Instance.new("Attachment")
+			target.Name = "CarryTarget"
+			target.Position = arm.grip
+			target.Parent = torso
+			local ik = Instance.new("IKControl")
+			ik.Name = "CarryArm"
+			ik.Type = Enum.IKControlType.Position
+			ik.ChainRoot = arm.upper
+			ik.EndEffector = arm.hand
+			ik.Target = target
+			ik.Weight = 0
+			ik.SmoothTime = 0.045
+			ik.Parent = hum
+			arm.ik, arm.target = ik, target
+		else
+			-- R6'nın tek parçalı kolu için omuzun yerel eksenine dön.
+			local basis = arm.joint:IsA("AnimationConstraint") and arm.joint.Attachment0.CFrame.Rotation or arm.joint.C0.Rotation
+			local tilt = math.atan((math.abs(x)-torso.Size.X/2-arm.upper.Size.X/2)/arm.upper.Size.Y)
+			arm.pose = basis:Inverse() * CFrame.Angles(math.rad(75),0,arm.side*tilt) * basis
+		end
+	end
+	model.Parent = workspace.CurrentCamera
+	return {torso=torso, torsoSize=torso.Size, id=id, arms=arms, model=model,
+		offset=Vector3.new(0,height,-reach), phase=0, walk=0, weight=0}
+end
+
+-- Animator önceki karedeki R6 pozunu devralmasın.
+local function beforeAnimation(dt)
+	for _,pl in ipairs(Players:GetPlayers()) do
+		local char = pl.Character
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		local torso = char and (char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso"))
+		local ready = torso and char.Parent and hum and hum.Health > 0 and not char:GetAttribute("Driving")
+		local id = selected
+		if pl ~= me then id = char and char:GetAttribute("CarriedBot") end
+		local a = actors[pl]
+		if a and (not ready or a.torso ~= torso or a.torsoSize ~= torso.Size or (id and a.id ~= id)) then
+			destroy(a)
+			a, actors[pl] = nil, nil
+		end
+		if ready and id and not a then
+			a = create(char,hum,torso,id)
+			actors[pl] = a
+		end
+		if a then
+			a.weight = math.clamp(a.weight + (id and dt/0.23 or -dt/0.16),0,1)
+			local speed = (torso.AssemblyLinearVelocity*Vector3.new(1,0,1)).Magnitude
+			a.walk = a.walk + (math.clamp(speed/10,0,1)-a.walk)*math.min(1,dt*10)
+			a.phase = a.phase + dt*math.min(12,speed*0.6)
+			local lift = ease(a.weight)
+			a.bob = Vector3.new(0.055*math.sin(a.phase)*a.walk,
+				0.055*math.sin(2*a.phase)*a.walk - (1-lift)*0.65,0)*torso.Size.Z
+			for _,arm in ipairs(a.arms) do
+				if arm.ik then
+					arm.target.Position = arm.grip + a.bob
+					arm.ik.Weight = lift
+				elseif arm.original and arm.joint.Parent then
+					arm.joint.Transform = arm.original
+					arm.original = nil
+				end
+			end
+			if not id and a.weight <= 0 then
+				destroy(a)
+				actors[pl] = nil
+			end
+		end
+	end
+end
+
+local function poseR6()
+	for _,a in pairs(actors) do
+		for _,arm in ipairs(a.arms) do
+			if arm.joint and arm.joint.Parent then
+				arm.original = arm.joint.Transform
+				arm.joint.Transform = arm.original:Lerp(arm.pose,ease(a.weight))
+			end
+		end
+	end
+end
+
+local function render()
+	local camera = workspace.CurrentCamera
+	if not camera then return end
+	for pl,a in pairs(actors) do
+		local frame = a.torso.CFrame * CFrame.new(a.offset+a.bob)
+			* CFrame.Angles(0,0,0.045*a.walk*math.sin(a.phase))
+		local visible = not a.placing and (camera.CFrame.Position-frame.Position).Magnitude > 1.6
+		if pl == me and a.torso.LocalTransparencyModifier > 0.6 then visible = false end
+		local parent = visible and camera or nil
+		if a.model.Parent ~= parent then a.model.Parent = parent end
+		a.model:PivotTo(frame)
+	end
+end
+
+-- Yalnız sunucunun gerçekten yerleştirdiği modeli hareket ettir. Eski kayıtlar sabit kalır.
+local function arrive(model)
+	if not model:IsDescendantOf(workspace) or workspace:GetServerTimeNow()-(model:GetAttribute("PlacedAt") or 0) > 1 then return end
+	local userId = model:GetAttribute("PlacedBy")
+	if not userId then return end
+	local pl = Players:GetPlayerByUserId(userId)
+	-- Etiket modelin parçalarından önce gelebilir.
+	local count = model:GetAttribute("PieceCount") or 1
+	local deadline = os.clock()+0.5
+	while model.Parent and #model:GetChildren() < count and os.clock() < deadline do
+		RunService.PreRender:Wait()
+	end
+	if not model.Parent or #model:GetChildren() < count then return end
+	local a = actors[pl]
+	local root = pl and pl.Character and pl.Character:FindFirstChild("HumanoidRootPart")
+	if not root or not model:FindFirstChild("Body") then return end
+	local finish = model:GetPivot()
+	local start = a and a.model:GetPivot() or root.CFrame*CFrame.new(0,0,-1.5)
+	if (start.Position-finish.Position).Magnitude > 18 then return end
+	-- Elde ve uçuşta aynı robotu iki kez gösterme.
+	if a and model.Name == "Bot_" .. a.id then
+		a.placing = model
+		a.model.Parent = nil
+	end
+	local t = 0
+	while model.Parent and t < 1 do
+		local u = ease(t)
+		model:ScaleTo(0.36 + u*0.64)
+		model:PivotTo(start:Lerp(finish,u) + Vector3.new(0,math.sin(math.pi*u)*1.1,0))
+		t = t + RunService.PreRender:Wait()/0.28
+	end
+	if model.Parent then
+		model:ScaleTo(1)
+		model:PivotTo(finish)
+	end
+	if a and a.placing == model then
+		a.placing = nil
+		a.weight = 0
+	end
+end
+
+function Carry.start(builder)
+	buildBot = builder
+	RunService.PreAnimation:Connect(beforeAnimation)
+	RunService.PreSimulation:Connect(poseR6)
+	RunService.PreRender:Connect(render)
+	CollectionService:GetInstanceAddedSignal("StandArrival"):Connect(arrive)
+	Players.PlayerRemoving:Connect(function(pl)
+		if actors[pl] then destroy(actors[pl]) end
+		actors[pl] = nil
+	end)
+end
+
+-- Hızlı seçimlerde ara istekleri birleştir. Son iptal de sunucuya ulaşır.
+local sending = false
+function Carry.select(id,request)
+	if selected == id then return end
+	selected = id
+	if sending then return end
+	sending = true
+	task.spawn(function()
+		while true do
+			local sent = selected
+			local ok, res = pcall(request.InvokeServer,request,"CarryBot",sent)
+			if sent == selected and (not ok or not res or res.msg ~= "slow_down") then break end
+			task.wait(Config.RequestInterval + 0.02)
+		end
+		sending = false
+	end)
+end
+
+return Carry
+]]></ProtectedString></Properties></Item></Item></Item></Item><Item class="ServerStorage" referent="RBX00000043"><Properties><string name="Name">ServerStorage</string></Properties><Item class="Folder" referent="RBX0000003E"><Properties><string name="Name">UnitTest</string></Properties><Item class="Folder" referent="RBX0000003C"><Properties><string name="Name">Cases</string></Properties><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">Ares_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	local ares = require(game.ServerScriptService.Server.Services.Ares)
 	local expect = t.expect
@@ -13498,7 +13871,7 @@ end
 		expect.falsy(ares.CanDig(run))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000031"><Properties><string name="Name">BaseFloors_Test</string><ProtectedString name="Source"><![CDATA[-- Profil kilidini ve gerçekten kaydedilen veriyi bellek içi bir depoyla sına.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">BaseFloors_Test</string><ProtectedString name="Source"><![CDATA[-- Profil kilidini ve gerçekten kaydedilen veriyi bellek içi bir depoyla sına.
 return function(t)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	local modules = Instance.new("Folder")
@@ -13563,6 +13936,37 @@ return function(t)
 		bases.PlayerRemoving(player)
 	end)
 
+	t.test("only a spare owned robot can be carried and a stand accepts it once", function()
+		local player, data = load()
+		visit(player)
+		local hum = Instance.new("Humanoid")
+		hum.Parent = player.Character
+		local plot = sandbox.Bases.Plot1
+		data.Bots.bolt = 1
+		expect.falsy(bases.Carry(player,"unknown"))
+		expect.falsy(bases.Carry(player,"nova"))
+		player.Character:SetAttribute("Driving",true)
+		expect.falsy(bases.Carry(player,"bolt"))
+		player.Character:SetAttribute("Driving",nil)
+		expect.truthy(bases.Carry(player,"bolt"))
+		expect.equal(player.Character:GetAttribute("CarriedBot"),"bolt")
+		expect.truthy(bases.Carry(player,nil))
+		expect.equal(player.Character:GetAttribute("CarriedBot"),nil)
+		expect.truthy(bases.Carry(player,"bolt"))
+		player.Character.HumanoidRootPart.Position = plot.Pad1.Position + Vector3.new(0,20,0)
+		expect.equal(bases.Place(player,"bolt",9).msg,"base_slot_locked")
+		stand(player,1)
+		expect.truthy(bases.Place(player,"bolt",1).ok)
+		expect.equal(plot.Pad1:GetAttribute("Occupant"),"bolt")
+		expect.equal(player.Character:GetAttribute("CarriedBot"),nil)
+		expect.falsy(bases.Carry(player,"bolt"))
+		expect.equal(bases.Place(player,"bolt",1).msg,"base_pad_occupied")
+		expect.truthy(bases.Remove(player,1).ok)
+		expect.equal(plot.Pad1:GetAttribute("Occupant"),nil)
+		bases.PlayerRemoving(player)
+		player.Character:Destroy()
+	end)
+
 	t.test("legacy purchased slots and placements keep their indices", function()
 		local player, data = load({
 			Bots = { bolt = 2 }, Base = { SlotsBought = 4, Bank = 75, Placed = { ["1"] = "bolt", ["8"] = "bolt" } },
@@ -13625,6 +14029,14 @@ return function(t)
 	t.test("all three floors survive save and reload and pay until removal", function()
 		local player, data, store = load({ Base = { Floors = 3 }, Bots = { bolt = 3 } })
 		visit(player)
+		local plot = sandbox.Bases.Plot1
+		for i=1,26 do
+			local pad = plot:FindFirstChild("Pad"..i,true)
+			expect.equal(pad.RobotSlotPrompt:GetAttribute("Slot"),i)
+			expect.falsy(pad.CanCollide)
+		end
+		expect.falsy(plot.Entry2.CanCollide)
+		expect.falsy(plot.Entry3.CanCollide)
 		for _, i in ipairs({ 1, 9, 26 }) do
 			stand(player,i)
 			expect.truthy(bases.Place(player, "bolt", i).ok)
@@ -13652,7 +14064,7 @@ return function(t)
 	end)
 	modules:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000032"><Properties><string name="Name">Cargo_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000033"><Properties><string name="Name">Cargo_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local robot = require(game.ServerScriptService.Server.Services.RobotService)
 	local config = require(game.ReplicatedStorage.Shared.Config)
 	t.test("cargo pads stay distinct through the maximum crane and Grip upgrade", function()
@@ -13684,7 +14096,7 @@ end
 		t.expect.equal(pads, maximum)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000033"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">Config_Test</string><ProtectedString name="Source"><![CDATA[-- Config_Test: Config.lua'daki sayıların ve formüllerin sözleşmesi.
 -- Beklenen değerler Config'teki yorumlardan ve README/PLAN'daki kurallardan alındı, koddan değil.
 -- Config'e yeni robot, tank, kozmetik ya da ödül eklenince bu testler çalıştırılır (TEST.md "Birim testleri").
 return function(t)
@@ -14018,7 +14430,7 @@ return function(t)
 		expect.equal(#Config.PlotRows * #Config.PlotCols, 8)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000034"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">Economy_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local config = require(shared.Config)
 	local module = game.ServerScriptService.Server.Services.ReleaseFlags:Clone()
@@ -14137,7 +14549,7 @@ end
 	end)
 	module:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000035"><Properties><string name="Name">HotbarInventory_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000036"><Properties><string name="Name">HotbarInventory_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local Config = require(shared.Config)
 	local Inventory = require(shared.HotbarInventory)
@@ -14212,7 +14624,7 @@ end
 		expect.equal(bar.entries[2],"nebula")
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000036"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000037"><Properties><string name="Name">MarsRescue_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local shared = game.ReplicatedStorage.Shared
 	local tanks = require(shared.TankModels)
 	local config = require(shared.Config)
@@ -14288,7 +14700,7 @@ end
 		t.expect.equal(config.OfflineRate, 0)
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000037"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000038"><Properties><string name="Name">ProgressService_Test</string><ProtectedString name="Source"><![CDATA[-- ProgressService_Test: robot zarı (RollBot). Tohumlu Random ile tekrarlanabilir.
 -- Sözleşme (ProgressService yorumu): nadirlik Config.Rarities olasılıklarıyla seçilir, minRarity altı elenir.
 return function(t)
 	local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
@@ -14371,7 +14783,7 @@ return function(t)
 		expect.truthy((count.secret or 0) / N < 0.003, "secret too common: " .. tostring(count.secret))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000038"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000039"><Properties><string name="Name">ReceiptPersistence_Test</string><ProtectedString name="Source"><![CDATA[-- Kayıt ve Robux fişi aynı profil yazımında tamamlanır.
 return function(t)
 	local services = game:GetService("ServerScriptService").Server.Services
 	local dataModule = services.DataService:Clone()
@@ -14564,7 +14976,7 @@ return function(t)
 	shopModule:Destroy()
 	dataModule:Destroy()
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX00000039"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003A"><Properties><string name="Name">Security_Test</string><ProtectedString name="Source"><![CDATA[return function(t)
 	local security = require(game.ServerScriptService.Server.Services.Security)
 	local expect = t.expect
 
@@ -14591,7 +15003,7 @@ end
 		expect.falsy(security.IsValidVisitUserId(0 / 0, true))
 	end)
 end
-]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003A"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
+]]></ProtectedString></Properties></Item><Item class="ModuleScript" referent="RBX0000003B"><Properties><string name="Name">Strings_Test</string><ProtectedString name="Source"><![CDATA[-- Strings_Test: metin tablolarının sözleşmesi (Strings.lua + StringsMajor.lua).
 -- Türkçe oyuncu İngilizce metin görmesin; çeviride %d/%s sayısı ve sırası aynı kalsın
 -- (yoksa string.format pcall'a düşer ve oyuncu ham şablonu görür).
 return function(t)
@@ -14684,7 +15096,7 @@ return function(t)
 		expect.empty(bad, "missing names")
 	end)
 end
-]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000003C"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
+]]></ProtectedString></Properties></Item></Item><Item class="ModuleScript" referent="RBX0000003D"><Properties><string name="Name">RunUnitTest</string><ProtectedString name="Source"><![CDATA[-- RunUnitTest: ServerStorage.UnitTest.Cases altındaki test modüllerini çalıştırır.
 -- Kaynak: Roblox Studio MCP "rbx-unit-test" skill'indeki hazır koşucu; Lua 5.1 sözdizimine çevrildi (+= yok).
 -- Her test modülü function(t) döndürür; t.test(ad, fn) ve t.expect kullanır.
 -- Kullanım (Play sırasında, sunucuda):
@@ -14794,4 +15206,4 @@ return function(filter, timeout)
 	print(string.format("[SUMMARY] %d run, %d passed, %d failed, %.3fs", totals.run, totals.passed, totals.failed, os.clock() - sessionStart))
 	return totals
 end
-]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000043"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000046"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000044"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000045"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>
+]]></ProtectedString></Properties></Item></Item></Item><Item class="TextChatService" referent="RBX00000044"><Properties><string name="Name">TextChatService</string><token name="ChatVersion">1</token></Properties></Item><Item class="Lighting" referent="RBX00000047"><Properties><string name="Name">Lighting</string><token name="Technology">1</token><token name="LightingStyle">1</token><bool name="PrioritizeLightingQuality">false</bool></Properties><Item class="ColorGradingEffect" referent="RBX00000045"><Properties><string name="Name">ColorGrading</string><token name="TonemapperPreset">1</token></Properties></Item><Item class="BloomEffect" referent="RBX00000046"><Properties><string name="Name">Bloom</string><float name="Intensity">0</float><float name="Size">24</float><float name="Threshold">0.95</float></Properties></Item></Item></roblox>

@@ -77,6 +77,36 @@ local function short(n)
 	return tostring(n)
 end
 
+-- Kenar, işaret ve yazıları mevcut yüzeylere çiz. Yürüme hacmine parça ekleme.
+local function plate(base, color, inside)
+	base.Color = color
+	local face = make("SurfaceGui", {
+		Name = "Plate", Face = Enum.NormalId.Top, LightInfluence = 0.15, MaxDistance = 120,
+		SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud, PixelsPerStud = 32,
+	}, base)
+	local center = make("Frame", {
+		Position = UDim2.fromScale(0.04, 0.05), Size = UDim2.fromScale(0.92, 0.9),
+		BackgroundColor3 = inside, BorderSizePixel = 0,
+	}, face)
+	make("UICorner", { CornerRadius = UDim.new(0.12, 0) }, center)
+	-- Top yüzündeki yazıları girişe (+Z) döndür.
+	local ratio = base.Size.X/base.Size.Z
+	return make("Frame", { AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.5),
+		Size = UDim2.fromScale(ratio,1/ratio), Rotation = 90, BackgroundTransparency = 1 }, center)
+end
+
+local emptyColor = Color3.fromRGB(81, 205, 245)
+local function markStand(p, botId)
+	local color = botId and Config.Rarities[Config.Bots[botId].Rarity].Color or emptyColor
+	p.pad.Color = color
+	p.pad:SetAttribute("Occupant", botId)
+	p.icon.Text = botId and "✓" or "+"
+	p.icon.Position = botId and UDim2.fromScale(0.71,0.59) or UDim2.fromScale(0.24,0.02)
+	p.icon.Size = botId and UDim2.fromScale(0.25,0.35) or UDim2.fromScale(0.52,0.56)
+	p.icon.TextColor3 = color
+	p.panel.Parent.BackgroundColor3 = botId and Color3.fromRGB(23, 53, 83) or Color3.fromRGB(34, 99, 147)
+end
+
 -- Üst katların ön kenarı z=18'de biter. Park, kasa ve kapı açıkta kalır.
 -- Rampalar sırayla sağ ve solda, +12'den -16'ya yükselir. Son 12 stud düz sahanlıktır.
 local function buildUpperFloor(folder, cf, level, navy, blue, yellow)
@@ -104,10 +134,13 @@ local function buildUpperFloor(folder, cf, level, navy, blue, yellow)
 	for _, edge in ipairs({ -1, 1 }) do
 		part(ramp, "Handrail", Vector3.new(0.4, 2, length), slope * CFrame.new(edge * 4.8, 1, 0), yellow)
 	end
-	local marker = part(ramp, "Direction", Vector3.new(5, 0.04, 7), slope * CFrame.new(0, 0, 10), blue, nil, false)
-	local top = make("SurfaceGui", { Face = Enum.NormalId.Top, MaxDistance = 85, LightInfluence = 0 }, marker)
-	label(top, { Text = "↑  " .. level, TextColor3 = yellow })
-	return { deck = deck, ramp = ramp, front = front, number = number, color = blue }
+	local entry = part(folder, "Entry" .. level, Vector3.new(9, 0.08, 4),
+		cf * CFrame.new(side * 31, y - FLOOR_HEIGHT + 0.45, 14.5), yellow, nil, false)
+	local arrow = label(plate(entry, yellow, navy), { TextColor3 = yellow })
+	local sign = billboard(entry, UDim2.fromOffset(110, 27), Vector3.new(0, 4, 0), 78)
+	local badge = label(sign, { BackgroundColor3 = navy, BackgroundTransparency = 0.08, TextColor3 = yellow })
+	make("UICorner", { CornerRadius = UDim.new(0.24, 0) }, badge)
+	return { deck = deck, ramp = ramp, number = number, entry = entry, arrow = arrow, badge = badge }
 end
 
 local function showFloors(plot, floors)
@@ -115,8 +148,13 @@ local function showFloors(plot, floors)
 		local open = level <= floors
 		f.deck.Parent = open and plot.folder or nil
 		f.ramp.Parent = open and f.deck or nil
-		f.front.Color = open and f.color or Color3.fromRGB(64, 77, 96)
-		f.number.Text = (open and "▲  " or "🔒  ") .. string.format("%02d", level)
+		-- Kapalı kat gizli kalır. Kilit ve yuva aralığı bir alt kattaki giriştedir.
+		f.entry.Parent = level <= floors + 1 and plot.folder or nil
+		local range = string.format("%02d–%02d", Config.BaseCapacity(level - 1) + 1, Config.BaseCapacity(level))
+		f.number.Text = string.format("▲  %02d", level)
+		f.arrow.Text = (open and "▲  " or "🔒  ") .. level
+		f.badge.Text = (open and "▲ " or "🔒 ") .. level .. "  |  " .. range
+		f.entry.Color = open and Color3.fromRGB(255, 205, 52) or Color3.fromRGB(148, 161, 184)
 	end
 end
 
@@ -165,20 +203,15 @@ local function buildPlot(index, cf, container)
 	local floor = part(folder, "Floor", Vector3.new(76, 0.4, 62), cf * CFrame.new(0, 0.2, 0), navy)
 	floor.Transparency = 1
 	local floorFrame = cf * CFrame.new(0, 0.05, 0) * CFrame.Angles(0, math.pi / 2, 0)
-	local border = part(folder, "Border", Vector3.new(64, 0.2, 78), floorFrame, navy, nil, false)
-	local floorPattern = surface(border, Enum.NormalId.Top)
-	local floorColors = { Color3.fromRGB(43, 99, 147), Color3.fromRGB(36, 112, 131), Color3.fromRGB(48, 83, 131) }
-	for row = 0, 3 do
-		for col = 0, 3 do
-			local x = 0.015 + col * 0.22 + math.floor(col / 2) * 0.09
-			tile(floorPattern, x + 0.004, 0.015 + row * 0.243, 0.212, 0.236, floorColors[(col + row * 2) % #floorColors + 1])
+	part(folder, "Border", Vector3.new(64, 0.2, 78), floorFrame, navy, nil, false)
+	-- Büyük tek SurfaceGui yarı saydam robotun önüne çizilebiliyor.
+	-- Dört opak karo ve iki kılavuz şerit aynı yürüyüş koridorunu açık tutar.
+	for _, side in ipairs({-1,1}) do
+		for _, row in ipairs({-1,1}) do
+			local color = side == row and Color3.fromRGB(43,99,147) or Color3.fromRGB(36,112,131)
+			brick("FloorBrick", Vector3.new(33,0.1,30), CFrame.new(side*21,0.205,row*15.4), color)
 		end
-	end
-	tile(floorPattern, 0.455, 0.015, 0.09, 0.965, Color3.fromRGB(47, 65, 92))
-	for _, x in ipairs({ 0.458, 0.532 }) do
-		for row = 0, 4 do
-			tile(floorPattern, x, 0.035 + row * 0.19, 0.01, 0.13, yellow)
-		end
+		brick("LaneEdge", Vector3.new(0.38,0.1,60), CFrame.new(side*3.6,0.205,0), yellow)
 	end
 
 	-- arka duvar ve tabela (katı)
@@ -241,9 +274,11 @@ local function buildPlot(index, cf, container)
 			local z = 13 - row * (def.Slots == 10 and 9 or 11)
 			local pcf = cf * CFrame.new(x, (level - 1) * FLOOR_HEIGHT, z)
 			local pad = part(parent, "Pad" .. i, Vector3.new(9, 0.35, 8), pcf * CFrame.new(0, 0.525, 0), navy, nil, false)
-			local rim = part(parent, "PadRim" .. i, Vector3.new(9.4, 0.2, 8.4), pcf * CFrame.new(0, 0.45, 0),
-				Color3.fromRGB(60, 64, 78), Enum.Material.SmoothPlastic, false)
-			local bb = billboard(pad, UDim2.new(8, 0, 2.2, 0), Vector3.new(0, 7.5, 0), 65)
+			local panel = plate(pad, emptyColor, blue)
+			local icon = label(panel, {})
+			label(panel, { Position = UDim2.fromScale(0, 0.62), Size = UDim2.fromScale(1, 0.34),
+				Text = string.format("%02d", i) })
+			local bb = billboard(pad, UDim2.new(4, 46, 1.2, 14), Vector3.new(0, 7.5, 0), 42)
 			local info = label(bb, { Text = "" })
 			local slotPrompt = make("ProximityPrompt", {
 				Name = "RobotSlotPrompt", Enabled = false, ActionText = "Place robot", ObjectText = "Empty robot pad",
@@ -251,7 +286,8 @@ local function buildPlot(index, cf, container)
 				HoldDuration = 0, MaxActivationDistance = 10, RequiresLineOfSight = false,
 			}, pad)
 			slotPrompt:SetAttribute("Slot", i)
-			pads[i] = { cf = pcf, pad = pad, rim = rim, info = info, prompt = slotPrompt }
+			pads[i] = { cf = pcf, pad = pad, panel = panel, icon = icon, info = info, prompt = slotPrompt }
+			markStand(pads[i])
 		end
 	end
 
@@ -259,8 +295,17 @@ local function buildPlot(index, cf, container)
 	local cashCF = CFrame.new(22, 0, 24)
 	local collector = part(folder, "Collector", Vector3.new(12, 0.35, 8), cf * cashCF * CFrame.new(0, 0.575, 0), navy, nil, false)
 	collector.CanTouch = true
-	local cbb = billboard(collector, UDim2.new(12, 0, 3, 0), Vector3.new(0, 5, 0), 120)
-	local bankLabel = label(cbb, { TextColor3 = Color3.fromRGB(120, 255, 160), Text = "$0" })
+	local mint = Color3.fromRGB(113, 255, 164)
+	local emerald = Color3.fromRGB(9, 115, 80)
+	label(plate(collector, mint, emerald), { Text = "›  $  ‹", TextColor3 = mint })
+	local cbb = billboard(collector, UDim2.fromOffset(124, 52), Vector3.new(0, 5, 0), 85)
+	local panel = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 51, 55) }, cbb)
+	make("UICorner", { CornerRadius = UDim.new(0.18, 0) }, panel)
+	make("UIStroke", { Color = mint, Thickness = 2 }, panel)
+	local title = label(panel, { Text = "COLLECT", Size = UDim2.fromScale(1, 0.32), Position = UDim2.fromScale(0, 0.05) })
+	title:SetAttribute("Base", "collect")
+	local bankLabel = label(panel, { TextColor3 = mint, Text = "$0", Position = UDim2.fromScale(0.04, 0.37),
+		Size = UDim2.fromScale(0.92, 0.58) })
 	local collecting = {}
 	collector.Touched:Connect(function(hit)
 		local character = hit and hit.Parent
@@ -345,6 +390,20 @@ local function placedCount(data, botId)
 	return n
 end
 
+-- Yalnız tür kimliği çoğaltılır. Poz ve model her izleyicide yerel olarak çizilir.
+function BaseService.Carry(player, id)
+	local character = player.Character
+	if not character then return false end
+	if id ~= nil then
+		local data = DataService.Get(player)
+		local hum = character:FindFirstChildOfClass("Humanoid")
+		if not data or not Config.Bots[id] or not hum or hum.Health <= 0 or character:GetAttribute("Driving")
+			or (data.Bots[id] or 0) <= placedCount(data, id) then return false end
+	end
+	character:SetAttribute("CarriedBot", id)
+	return true
+end
+
 ---------------------------------------------------------------- görünüm
 local function clearPadModel(p)
 	if p.model then
@@ -387,7 +446,7 @@ local function buildBotModel(parent, botId, cf)
 	return model
 end
 
-function BaseService.Refresh(player)
+function BaseService.Refresh(player, newSlot)
 	local i = plotOf[player]
 	local plot = i and plots[i]
 	local data = DataService.Get(player)
@@ -399,13 +458,19 @@ function BaseService.Refresh(player)
 	for idx, p in ipairs(plot.pads) do
 		local unlocked = idx <= slots
 		local botId = unlocked and data.Base.Placed[tostring(idx)] or nil
-		p.rim.Color = unlocked and (botId and Config.Rarities[Config.Bots[botId].Rarity].Color or Color3.fromRGB(70, 200, 255)) or Color3.fromRGB(60, 64, 78)
+		markStand(p, botId)
 		if p.bot ~= botId then
 			clearPadModel(p)
 			if botId then
 				-- robot girişe (+Z) bakar
 				p.model = buildBotModel(p.pad.Parent, botId, p.cf * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, math.pi, 0))
 				p.bot = botId
+				if idx == newSlot then
+					p.model:SetAttribute("PieceCount", #p.model:GetChildren())
+					p.model:SetAttribute("PlacedAt", workspace:GetServerTimeNow())
+					p.model:SetAttribute("PlacedBy", player.UserId)
+					p.model:AddTag("StandArrival")
+				end
 			end
 		end
 		if botId then
@@ -503,14 +568,14 @@ function BaseService.PlayerRemoving(player)
 			clearPadModel(p)
 			p.info:SetAttribute("Bot", nil)
 			p.info.Text = ""
-			p.rim.Color = Color3.fromRGB(60, 64, 78)
+			markStand(p)
 			p.prompt.Enabled = false
 		end
 		plot.owner = nil
 		plot.nameLabel.Text = "EMPTY BASE"
 		plot.nameLabel:SetAttribute("Base", "empty")
 		plot.nameLabel:SetAttribute("Owner", nil)
-		plot.bankLabel.Text = ""
+		plot.bankLabel.Text = "$0"
 		plot.folder:SetAttribute("OwnerId", nil)
 	end
 	plotOf[player] = nil
@@ -542,7 +607,10 @@ function BaseService.Place(player, botId, slotIndex)
 		return { ok = false, msg = "base_no_bot" }
 	end
 	data.Base.Placed[key] = botId
-	BaseService.Refresh(player)
+	if character:GetAttribute("CarriedBot") == botId and free == 1 then
+		character:SetAttribute("CarriedBot", nil)
+	end
+	BaseService.Refresh(player, slotIndex)
 	BaseService.OnChanged(player)
 	return { ok = true, msg = "base_placed" }
 end

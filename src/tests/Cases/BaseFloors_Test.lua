@@ -63,6 +63,37 @@ return function(t)
 		bases.PlayerRemoving(player)
 	end)
 
+	t.test("only a spare owned robot can be carried and a stand accepts it once", function()
+		local player, data = load()
+		visit(player)
+		local hum = Instance.new("Humanoid")
+		hum.Parent = player.Character
+		local plot = sandbox.Bases.Plot1
+		data.Bots.bolt = 1
+		expect.falsy(bases.Carry(player,"unknown"))
+		expect.falsy(bases.Carry(player,"nova"))
+		player.Character:SetAttribute("Driving",true)
+		expect.falsy(bases.Carry(player,"bolt"))
+		player.Character:SetAttribute("Driving",nil)
+		expect.truthy(bases.Carry(player,"bolt"))
+		expect.equal(player.Character:GetAttribute("CarriedBot"),"bolt")
+		expect.truthy(bases.Carry(player,nil))
+		expect.equal(player.Character:GetAttribute("CarriedBot"),nil)
+		expect.truthy(bases.Carry(player,"bolt"))
+		player.Character.HumanoidRootPart.Position = plot.Pad1.Position + Vector3.new(0,20,0)
+		expect.equal(bases.Place(player,"bolt",9).msg,"base_slot_locked")
+		stand(player,1)
+		expect.truthy(bases.Place(player,"bolt",1).ok)
+		expect.equal(plot.Pad1:GetAttribute("Occupant"),"bolt")
+		expect.equal(player.Character:GetAttribute("CarriedBot"),nil)
+		expect.falsy(bases.Carry(player,"bolt"))
+		expect.equal(bases.Place(player,"bolt",1).msg,"base_pad_occupied")
+		expect.truthy(bases.Remove(player,1).ok)
+		expect.equal(plot.Pad1:GetAttribute("Occupant"),nil)
+		bases.PlayerRemoving(player)
+		player.Character:Destroy()
+	end)
+
 	t.test("legacy purchased slots and placements keep their indices", function()
 		local player, data = load({
 			Bots = { bolt = 2 }, Base = { SlotsBought = 4, Bank = 75, Placed = { ["1"] = "bolt", ["8"] = "bolt" } },
@@ -125,6 +156,14 @@ return function(t)
 	t.test("all three floors survive save and reload and pay until removal", function()
 		local player, data, store = load({ Base = { Floors = 3 }, Bots = { bolt = 3 } })
 		visit(player)
+		local plot = sandbox.Bases.Plot1
+		for i=1,26 do
+			local pad = plot:FindFirstChild("Pad"..i,true)
+			expect.equal(pad.RobotSlotPrompt:GetAttribute("Slot"),i)
+			expect.falsy(pad.CanCollide)
+		end
+		expect.falsy(plot.Entry2.CanCollide)
+		expect.falsy(plot.Entry3.CanCollide)
 		for _, i in ipairs({ 1, 9, 26 }) do
 			stand(player,i)
 			expect.truthy(bases.Place(player, "bolt", i).ok)
